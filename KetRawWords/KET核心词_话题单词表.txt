@@ -1,0 +1,1341 @@
+﻿《KET核心词图解+联想巧记速练》话题分类词汇
+每行格式：英文（竖线分隔）词性 + 中文；原书未标词性的短语只保留中文
+
+1 Food and Drink 食物和饮
+apple | n 苹果
+banana | n 香蕉
+bean | n 豆
+biscuit | n 饼干
+bread | n 面包
+breakfast | n 早餐
+burger | n 汉堡
+butter | n 黄油
+cabbage | n 卷心菜
+cake | n 蛋糕
+can | n 罐头；罐
+candy | n 糖果
+carrot | n 胡萝卜
+cereal | n 谷类食物
+cheese | n 奶酪
+chicken | n 鸡肉
+chilli | n 辣椒
+chips | n 薯条
+chocolate | n 巧克力
+coconut | n 椰子
+coffee | n 咖啡
+Coke | n 可口可乐
+cola | n 可乐
+cookie | n 曲奇饼干
+cream | n 奶油
+cucumber | n 黄瓜
+curry | n 咖喱
+dessert | n 甜品
+dinner | n 晚餐；正餐
+dish | n 盘；一盘食物
+duck | n 鸭肉
+egg | n 鸡蛋
+fish | n 鱼；鱼肉
+flour | n 面粉
+food | n 食物
+French fries | （美式英语）炸薯条
+fruit | n 水果
+garlic | n 大蒜
+grape | n 葡萄
+ham | n 火腿
+honey | n 蜂蜜
+ice cream | n 冰激凌
+jam | n 果酱
+juice | n 果汁
+lamb | n 羊肉
+lemon | n 柠檬
+lemonade | n 柠檬水
+lunch | n 午餐
+mango | n 芒果
+meal | n 一餐；一顿饭
+meat | n 肉；肉类
+melon | n 甜瓜
+milk | n 牛奶
+mineral water | 矿泉水
+mushroom | n 蘑菇
+omelette | n 煎蛋卷
+onion | n 洋葱
+orange | n 橙
+pasta | n 意大利面食
+pear | n 梨
+pepper | n 胡椒；辣椒
+pie | n 派
+pizza | n 比萨
+potato | n 土豆
+rice | n 大米
+roll | n 面包卷
+salad | n 沙拉
+sandwich | n 三明治
+sausage | n 香肠
+snack | n 点心，小吃，快餐
+soft drink | 软饮料（不含酒精）
+soup | n 汤
+steak | n 牛排
+strawberry | n 草莓
+sugar | n 糖
+tea | n 茶
+toast | n 吐司
+tomato | n 西红柿
+turkey | n 火鸡
+vegetable | n 蔬菜
+yogurt | n 酸奶；酵母乳
+
+2 Sports 运动
+ball | n 球
+badminton | n 羽毛球
+baseball | n 棒球
+basketball | n 篮球
+bat | n 球拍；球棒
+boxing | n 拳击
+cricket | n 板球（运动）
+cycling | n 骑自行车
+diving | n 潜水
+fishing | n 钓鱼
+fishing rod | 钓鱼竿
+football | n 足球
+glove | n 手套
+goal | n 球门；得分
+golf | n 高尔夫球运动
+helmet | n 头盔
+hockey | n 曲棍球
+jogging | n 慢跑
+marathon | n 马拉松赛跑
+match | n/v 比赛
+net | n 网
+play | n 比赛; v 比赛
+player | n 运动员
+pool | n 游泳池
+race | v 比赛; n 竞赛
+racket | n （网球、羽毛球等的）球拍
+ride | n 骑；乘; v 骑马；乘车
+rugby | n 英式橄榄球
+running | n 跑步
+sailing | n 帆船运动
+skate | v 滑冰
+skateboard | n 滑板
+ski | v 滑雪
+skiing | n 滑雪
+snowboard | n 滑雪板
+snowboarding | n 单板滑雪运动
+stadium | n 体育场
+surf | v 冲浪
+surfboard | n 冲浪板
+swimming | n 游泳
+swimming pool | 游泳池
+swimsuit | n 泳衣
+table tennis | 乒乓球
+team | n 队；组
+tennis | n 网球
+throw | v 投，扔，抛
+track | n 跑道
+volleyball | n 排球
+windsurfing | n 帆板运动
+winner | n 胜利者
+
+3 Cooking 烹饪
+add | v 增加
+bake | v 烘焙；烤
+barbecue | n/v 户外烧烤
+beat | v 快速搅拌（奶油、蛋等）使成糊状（或泡沫状）；打
+boil | v 煮沸，烧开
+burn | v 燃烧
+cook | v 烹调
+cut | v 切
+fry | v 油炸；油煎
+instructions | n 用法说明，操作指南
+mix | v 混合
+pour | v 灌；倒
+recipe | n 烹饪法；食谱
+roast | v 烘，烤
+stir | v 搅拌
+taste | v 尝
+
+4 Travel and Public Transport 旅行与公共交通
+airport | n 机场
+arrival | n 到达
+backpack | n 背包; v 背包旅行
+baggage collection | 行李领取处
+board | v 上船（或飞机、公共汽车、火车等）
+boarding pass | 登机牌
+by air | 乘飞机
+by land | 由陆路
+by rail | 乘火车；由铁路
+by road | 由公路
+by sea | 乘船；走水路
+check-in | n 登记；登记处
+comfortable | adj 舒服的
+convenient | adj 方便的，便利的
+crowded | adj 拥挤的
+dangerous | adj 危险的
+delay | v/n 延期；耽搁
+driver | n 司机
+empty | adj 空的；空闲的
+fare | n 票价
+fasten one's safety belt | 系好安全带
+flight | n 班机
+flight attendant | （客机的）乘务员
+gate | n 登机门
+journey | n 旅程；旅行
+land | v 着陆
+leave | v 离开
+lost property | 遗失物；失物招领处
+lounge | n 休息室
+luggage | n 行李
+map | n 地图
+noisy | adj 吵闹的
+passenger | n 乘客
+pilot | n 飞行员
+platform | n 站台
+return | v 返回; n 回来；往返票
+quiet | adj 安静的
+safe | adj 安全的
+safety | n 安全
+seat | n 座位
+station | n 车站
+suitcase | n 行李箱
+take off | 起飞
+terminal | n 终点站，枢纽站
+timetable | n 时刻表
+tour | n/v 旅行；（短暂的）参观
+tourist | n 旅行者
+traffic | n 交通
+traffic lights | 交通信号灯
+trip | n 旅行
+visit | n/v 访问；参观
+visitor | n 来访者，参观者
+uncomfortable | adj 不舒服的
+waiting room | 候车室
+
+5 Subjects 学科
+art | n 艺术
+biology | n 生物学
+boring | adj 无聊的
+chemistry | n 化学
+difficult | adj 困难的
+dull | adj 无趣的，乏味的
+easy | adj 容易的
+English | n 英语
+enjoyable | adj 愉快的
+geography | n 地理
+hard | adj 困难的
+history | n 历史
+important | adj 重要的
+information technology | 信息技术
+interesting | adj 有趣的
+language | n 语言
+literature | n 文学
+maths/mathematics | n 数学
+music | n 音乐
+physics | n 物理学
+science | n 科学
+sport | n 体育运动
+useful | adj 有用的
+useless | adj 无用的
+
+6 Health and Medicine 健康与医疗
+accident | n 事故
+ache | v 疼痛; n 疼痛
+ambulance | n 救护车
+appointment | n 预约
+bandage | n 绷带
+be injured | 受伤
+break (a nose) | 折断（鼻子）
+burn (yourself) | 烫伤
+catch (an illness) | 得了…病
+check | v 检查；核查
+cold | n 感冒
+dentist | n 牙医
+doctor | n 医生
+feel | v/n 感觉
+glasses | n 眼镜
+hospital | n 医院
+hurt | v 伤害; n 危害；痛苦
+ill | adj 有病的
+medicine | n 药物
+nurse | n 护士
+pain | n 疼痛
+patient | n 病人
+prescription | n 处方；药方
+put on weight | 增肥
+sick | adj 生病的；想吐的
+stomach ache | n 胃痛
+toothache | n 牙疼
+
+7 House and Home 房屋与家
+address | n 地址
+air-conditioning | n 空调系统
+alarm clock | 闹钟
+apartment | n （美式英语）公寓
+armchair | n 扶手椅
+balcony | n 阳台
+basement | n 地下室
+basin | n 洗脸盆
+bath | n 浴缸；洗澡; v 洗澡
+bathroom | n 浴室
+bed | n 床
+bedroom | n 卧室
+blanket | n 毯子，毛毯
+bookcase | n 书架
+bowl | n 碗
+cabinet | n 贮藏柜
+carpet | n 地毯
+CD | n 光盘
+CD player | CD播放机
+ceiling | n 天花板
+central heating | 中央暖气系统
+chair | n 椅子
+chest of drawer | 抽屉柜
+chimney | n 烟囱
+cleaning product | 清洁用品
+closet | n 壁橱
+clothes line | 晒衣绳
+computer | n 电脑
+convenient | adj 方便的
+cooker | n 炊具
+cup | n 杯子（常带有柄）
+cupboard | n 橱柜
+curtain | n 窗帘
+dining room | 餐厅
+door | n 门；门口
+downstairs | adv 往楼下，在楼下
+drawer | n 抽屉
+DVD | n DVD光碟
+DVD player | DVD影碟机
+entrance | n 入口
+flat | n （英式英语）公寓
+floor | n 地板
+fridge | n 电冰箱
+frying pan | 煎锅
+furniture | n 家具
+garage | n 车库
+garden | n 花园
+gate | n 大门
+hall | n 大厅；礼堂
+heating | n 供暖；暖气
+key | n 钥匙
+kitchen | n 厨房
+knife | n 刀
+lamp | n 灯
+lawn | n 草地
+living room | 客厅；起居室
+microwave | n 微波炉
+mirror | n 镜子
+MP3 player | MP3播放器
+mug | n 马克杯
+neat | adj 整洁的
+oven | n 烤箱
+pillow | n 枕头
+radio | n 收音机
+refrigerator | n 电冰箱
+roof | n 屋顶
+room | n 房间；空间
+sheet | n 床单
+shelf | n 架子，搁板
+shower | n 淋浴
+sink | n 洗碗槽
+sitting room | 起居室，客厅
+sofa | n 沙发
+space | n 空间
+switch | n （机器、电灯等的） 开关
+table | n 桌子
+tap | n （水）龙头
+tidy | v 整理; adj 整齐的
+toilet | n 厕所
+tool | n 工具
+toothpaste | n 牙膏
+towel | n 毛巾
+toy | n 玩具
+video recorder | 录像机
+wall | n 围墙；墙壁
+wardrobe | n 衣柜
+washing machine | 洗衣机
+
+8 Clothes and Accessories 服装与配饰
+bag | n 袋子
+bathing suit | （美式英语）泳衣
+belt | n 腰带
+blouse | n 女士短上衣，衬衫
+boots | n 靴子
+bracelet | n 手镯，手链
+button | n 纽扣
+cap | n 帽子
+clothes | n 衣服
+coat | n 外套
+collar | n 衣领
+comfortable | adj 舒服的
+costume | n 服装；戏服
+cotton | n 棉
+dress | n 连衣裙
+earring | n 耳环
+fashion | n 时尚；时装
+fashionable | adj 时尚的
+fit | v 适合
+get dressed | 穿上衣服
+glove | n 手套
+gold | adj 金制的；金色的; n 金；金色
+handbag | n 手提包
+handkerchief | n 手帕
+hat | n 帽子
+jacket | n 夹克
+jeans | n 牛仔裤
+jewellery | n 珠宝；首饰
+jumper | n 针织套衫
+kit | n （某运动的）全套衣服和装备
+leather | n 皮革
+lipstick | n 唇膏；口红
+loose | adj 宽松的
+match | n/v 匹配
+necklace | n 项链
+old-fashioned | adj 过时的
+pocket | n 口袋
+pullover | n 套头衫
+purse | n 钱包
+put on | 穿上
+raincoat | n 雨衣
+ring | n 戒指
+scarf | n 围巾；披巾
+shirt | n 衬衫
+shoes | n （shoe的复数）鞋子
+shorts | n 短裤
+silk | n 丝绸
+silver | adj 银制的；银色的; n 银；银色
+skirt | n 裙子
+sock | n 短袜
+suit | n 套装；西服
+sunglasses | n 太阳镜
+sweater | n 毛衣
+take off | 脱下
+tie | n 领带；领结
+tight | adj 紧的；紧身的; n （pl.）连裤袜
+trainer | n 运动鞋
+trousers | n 裤子
+try on | 试穿
+T-shirt | n T恤衫
+uniform | n 制服
+valuable | adj 贵重的，值钱的
+wear | v 穿（衣服、鞋），戴
+wear out | 穿破
+woolen | adj 羊毛的
+
+9 Colours 颜色
+black | adj 黑色的; n 黑色
+blue | adj 蓝色的; n 蓝色
+brown | adj 棕色的; n 棕色
+dark | adj 深色的
+golden | adj 金色的
+green | adj 绿色的; n 绿色
+grey | adj 灰色的; n 灰色
+light | adj 浅色的
+orange | adj 橙色的; n 橙；橙色
+pale | adj 苍白的
+pink | adj 粉红的; n 粉红色
+purple | adj 紫色的; n 紫色
+red | adj 红色的; n 红色
+silver | adj 银色的
+white | adj 白色的; n 白色
+yellow | adj 黄色的; n 黄色
+
+10 Feelings and Experiences 感觉与经历
+afraid | adj 害怕的
+alone | adv 独自地; adj 独自的
+amazed | adj 吃惊的，惊奇的
+angry | adj 生气的
+annoyed | adj 烦恼的，恼怒的
+anxious | adj 焦虑的
+ashamed | adj 羞愧的
+be fond of | 喜爱
+be keen on | 喜爱
+bored | adj 无聊的，厌烦的
+brilliant | adj 技艺高的；非常好的
+calm | adj 平静的，镇定的
+cool | adj 酷的
+depressed | adj 沮丧的
+difficult | adj 困难的
+disappointed | adj 失望的
+dislike | v 讨厌
+embarrassed | adj 尴尬的
+favourite | adj 特别喜爱的
+fine | adj 美好的；可以接受的
+friendly | adj 友好的
+frightened | adj 害怕的
+great | adj 伟大的；美好的
+hate | v 厌恶，讨厌
+look forward to | 期待
+love | v 喜爱；热爱
+lucky | adj 幸运的
+miserable | adj 痛苦的
+pleased | adj 高兴的，满意的
+relaxed | adj 放松的
+satisfied | adj 感到满意的
+sorry | adj 对不起的，抱歉的
+sure | adj 确信；必定
+surprised | adj 惊讶的
+terrible | adj 可怕的；糟糕的
+unhappy | adj 不高兴的，不满意的
+upset | adj 心烦意乱的
+worried | adj 担心的
+
+11 Hobbies 爱好
+build | v 建造
+buy | v 购买
+collect | v 收集
+cooking | n 烹饪
+cycling | n 骑自行车运动
+exchange | v/n 交换；交流
+horse-riding | n 骑马
+increase | n/v 增加
+keep fit | 保持健康
+painting | n 画画
+perform | v 表演
+photography | n 摄影
+practice | n 练习
+skiing | n 滑雪
+
+12 Leisure Activities 休闲活动
+camping | n 野营
+campsite | n 野营地
+climbing | n 爬山
+clothing | n 衣服，（尤指某种）服装
+club | n 社团，俱乐部
+dancing | n 跳舞
+equipment | n 设备
+fee | n 费用
+life jacket | 救生衣
+member | n 会员
+membership | n 会员身份
+sailing | n 帆船运动
+society | n 社团
+swimming costume | （英式英语）泳衣
+tent | n 帐篷
+
+13 Documents and Texts 文件与文本
+advertisement/ad | n 广告
+article | n 文章
+card | n 卡片
+comic | n 连环漫画
+diary | n 日记
+diploma | n 毕业文凭
+form | n 表格
+licence | n 许可证；执照
+menu | n 菜单
+message | n 信息
+passport | n 护照
+postcard | n 明信片
+text | n 文本；课文
+
+14 Learning a Language 学习一种语言
+reading | n 阅读；阅读材料
+say | v 说
+speaking | n 说话；谈话
+spelling | n 拼写
+vocabulary | n 词汇
+writing | n 写作
+
+15 The Countryside 乡下
+beach | n 海滩
+branch | n 树枝
+cave | n 洞穴
+coast | n 海岸
+earth | n 土；泥土
+egg | n 鸡蛋
+farm | n 农场
+farmer | n 农民
+field | n 田地
+fish | n 鱼; v 钓（鱼），捕（鱼）
+flower | n 花
+forest | n 森林
+garden | n 花园
+grass | n 草；草地
+hill | n 小山
+island | n 岛屿
+lake | n 湖
+leaf | n 叶子
+moon | n 月亮
+ocean | n 海洋
+path | n 小路
+pet | n 宠物
+plant | n 植物
+river | n 河
+rock | n 岩石
+rose | n 玫瑰
+sand | n 沙子
+sea | n 海
+seaside | n 海边
+sky | n 天空
+snow | n 雪
+space | n 空间；太空
+star | n 星星
+sun | n 太阳
+village | n 村庄
+wave | n 波浪
+wet | adj 潮湿的
+wood | n 树林；木材
+
+16 Film and the Arts 电影和艺术
+act | v 表演
+actor | n 演员
+actress | n 女演员
+ballet | n 芭蕾舞
+box office | 票房
+cartoon | n 卡通片
+character | n 性格；角色
+clap | v/n 拍手，鼓掌
+classical/pop/rock music | 古典/流行/摇滚音乐
+comedy | n 喜剧
+concert | n 演唱会
+dance | n/v 跳舞
+drama | n 戏剧
+drum | n 鼓
+exhibition | n 展览
+film | n 电影
+guitar | n 吉他
+instrument | n 乐器
+jazz | n 爵士乐
+keyboard | n （钢琴或其他乐器的）键盘
+make-up | n 化妆品
+music | n 音乐
+musician | n 音乐家
+mystery | n 神秘；谜
+novel | n （长篇）小说
+perform | v 表演
+performance | n 表演
+piano | n 钢琴
+play | v 扮演；演奏; n 戏剧
+poem | n 诗
+produce | v 创作，制造
+role | n 角色
+romantic | adj 浪漫的
+scene | n （戏剧的）一场
+scenery | n 舞台布景
+science fiction | 科幻小说
+show | n 演出
+sound | n 声音
+stage | n 舞台
+ticket | n 票
+violin | n 小提琴
+
+17 Special Occasions 特殊场合
+anniversary | n 周年纪念日
+band | n 乐队
+bride | n 新娘
+cake | n 蛋糕
+disco | n 迪斯科舞厅
+guest | n 客人
+invitation | n 邀请
+neighbour | n 邻居
+party | n 派对
+reception | n 招待会
+ring | n 戒指
+speech | n 演讲；发言
+wedding | n 婚礼
+
+18 Work and Jobs 工作与职业
+actor | n 演员
+actress | n 女演员
+architect | n 建筑师
+artist | n 艺术家，画家
+boss | n 老板
+businessman | n 商人
+businesswoman | n 女商人
+carpenter | n 木匠
+career | n 职业；生涯
+chef | n 厨师；厨师长
+chemist | n 药剂师
+cleaner | n 清洁工
+dancer | n 舞蹈家
+dentist | n 牙医
+designer | n 设计师
+detective | n 侦探
+disc jockey (DJ) | 电台的音乐节目主持人
+doctor (Dr.) | n 医生
+engineer | n 工程师
+employment | n 雇佣；就业
+farmer | n 农民
+film star | 电影明星
+fire fighter | 救火队员
+flight attendant | （客机的）乘务员
+football player | 足球运动员
+hairdresser | n 美发师
+income | n 收入
+journalist | n 记者
+judge | n 裁判；法官
+lawyer | n 律师
+librarian | n 图书管理员
+mechanic | n 技工
+novelist | n 小说家
+nurse | n 护士
+occupation | n 职业，工作
+painter | n 画家
+pay | n 工资
+photographer | n 摄影师
+physician | n 医师；内科医生
+poet | n 诗人
+police officer | 警官；警员
+porter | n 搬运工人
+publisher | n 出版人
+receptionist | n 接待员
+salary | n （按月发的）薪水
+sales assistant | 销售助理
+secretary | n 秘书
+security guard | 保安人员
+singer | n 歌手
+trade | n 贸易
+tour guide | 导游
+wage | n （通常指按周领的）工资
+waiter | n 服务员
+waitress | n 女服务员
+worker | n 工人
+writer | n 作家；作者
+
+19 Animals 动物
+bark | v 狗叫; n 狗叫声
+bat | n 蝙蝠
+bear | n 熊
+bee | n 蜜蜂
+bird | n 鸟
+bull | n 公牛
+butterfly | n 蝴蝶
+camel | n 骆驼
+cat | n 猫
+chicken | n 鸡
+cow | n 奶牛；母牛
+dog | n 狗
+dolphin | n 海豚
+duck | n 鸭子
+elephant | n 大象
+fish | n 鱼
+fur | n 毛皮
+giraffe | n 长颈鹿
+goat | n 山羊
+horse | n 马
+insect | n 昆虫
+kitten | n 小猫
+lamb | n 羔羊
+lion | n 狮子
+monkey | n 猴子
+mouse | n 老鼠
+parrot | n 鹦鹉
+pet | n 宠物
+pig | n 猪
+rabbit | n 兔子
+sea creature | 海洋生物
+sheep | n 绵羊
+snake | n 蛇
+tiger | n 老虎
+turkey | n 火鸡
+whale | n 鲸
+wild animals | 野生动物
+wing | n 翅膀；翼
+zebra | n 斑马
+
+20 Shopping 购物
+assistant | n 助手
+bill | n 账单
+buy | v 购买
+car park | （英式英语）露天停车场
+cash | n 现金
+cent | n 分，美分
+change | n 零钱
+charge | n 费用
+cheap | adj 便宜的
+close | v 关闭；结束
+cost | v 花费; n 费用；成本
+credit card | 信用卡
+customer | n 顾客
+department store | 百货商店
+dollar | n 美元
+discount | v 打折; n 折扣
+dry-cleaner's | n 干洗店
+euro | n 欧元
+expensive | adj 昂贵的
+for sale | 待售
+go shopping | 去购物
+grocery store | 杂货店
+hairdresser | n 美发师
+jeweller | n 珠宝商；珠宝店
+mall | n 大规模购物中心
+manager | n 经理
+parking lot | （美式英语）露天停车场
+pay | v 支付；给以报酬
+penny | n 便士
+pound | n 英镑
+price | n 价格
+receipt | n 发票
+salesman | n 销售人员
+shop assistant | 售货员
+spend | v 花费
+take away | n 外卖餐馆；外卖食物
+travel agent | 旅行社
+
+21 Communication 沟通
+call | n 电话; v 打电话
+cellphone | n （美式英语）手机，移动电话
+chat | n/v 聊天，闲谈
+conversation | n 会话
+email | n 电子邮件; v 给…发电子邮件
+letter | n 信
+mobile (phone) | （英式英语）手机
+note | n 便条
+phone | n 电话; v 打电话
+speak | v 讲话
+telephone | n 电话
+text message | （手机的）短信
+write | v 写
+
+22 Computer 电脑
+app | n 手机软件
+blog | n 博客
+click | n/v （用鼠标）点击
+dot | n 点；小点；小圆点
+download | v 下载
+game | n 游戏
+Internet | n 互联网
+keyboard | n 键盘
+laptop | n 笔记本电脑
+memory | n （计算机的）内存
+mouse | n 鼠标
+net | n 互联网
+online | adj/adv 在线（的）；联机（的）
+password | n 密码
+PC (personal computer) | 个人电脑
+program | n 程序
+save | v 保存
+screen | n 屏幕
+software | n 软件
+surf | v 上网冲浪
+web | n 网络
+web page | 网页
+website | n 网站
+
+23 Teaching and Studying 教课与学习
+advanced | adj 高级的
+beginner | n 初学者
+bell | n 铃；钟
+blackboard | n 黑板
+board | n 黑板
+book | n 书本
+bookshelf | n 书架
+break | n 间歇
+class | n 班级
+classmate | n 同班同学
+classroom | n 教室
+clever | adj 聪明的
+college | n 学院；大学
+course | n 课程；科目
+desk | n 书桌
+dictionary | n 字典；词典
+eraser | n （美式英语）橡皮
+fail an exam | 考试不及格
+failure | n 失败
+fair | adj 公平的
+grade | n 成绩等级；年级; v 给…评分
+hand in homework | 交作业
+homework | n 家庭作业
+intelligent | adj 聪明的
+kind | adj 和蔼的
+laboratory | n 实验室
+learn | v 学习
+lesson | n 课
+library | n 图书馆
+make progress | 取得进步
+mark | n 分数
+mark homework | 批改作业
+method | n 方法
+note | n 笔记
+notebook | n 笔记本
+pass an exam | 考试及格
+pupil | n 小学生
+report | n/v 报告
+read | v 阅读；朗读
+remember | v 记得
+result | n 结果
+revise | v 复习
+rubber | n 橡皮；黑板擦
+ruler | n 尺子
+school | n 学校；学院
+secondary school | 中学
+serious | adj 严肃的；认真的
+strict | adj 严格的；严厉的
+student | n 学生
+study | n 学习；学业；书房; v 学习
+subject | n 科目
+take an exam | 参加考试
+teach | v 教学
+teacher | n 教师
+term | n 学期
+test | n/v 测试；试验
+textbook | n 课本
+trainer | n 教练员
+university | n 大学
+
+24 Families and Friends 家人与朋友
+aunt | n 伯母；姑母；姨母；舅母；婶母
+bring up | 抚养长大
+brother | n 哥哥；弟弟
+cousin | n 堂兄弟；堂姐妹；表兄弟；表姐妹
+dad | n 爸爸
+daughter | n 女儿
+father | n 父亲
+friend | n 朋友
+get on | 进展，进步
+get up | 起床
+give up | 放弃
+grandchild | n 孙子（女）；外孙（女）
+grand(d)ad | n 爷爷；外公
+granddaughter | n （外）孙女
+grandfather | n （外）祖父
+grandma | n 奶奶；外婆
+grandmother | n （外）祖母
+grandpa | n 爷爷；外公
+grandparent | n （外）祖父；（外）祖母
+grandson | n 外孙；孙子
+granny | n 奶奶；外婆
+grow up | 成长；长大
+guy | n 小伙子，家伙
+husband | n 丈夫
+look after | 照看；照顾
+look forward to | 期盼
+mother | n 母亲
+mum | n 妈妈
+nephew | n 侄子；外甥
+niece | n 外甥女；侄女
+parents | n 父母
+penfriend | n 笔友
+sister | n 姐姐；妹妹
+son | n 儿子
+uncle | n 舅父；伯父；叔父；姨父；姑父
+wife | n 妻子
+
+25 Continents, Countries and Languages 大洲、国家和语言
+Africa | n 非洲
+American | n 美国人
+Arabic | n 阿拉伯语
+Argentina | n 阿根廷
+Asia | n 亚洲
+Australia | n 澳大利亚
+Austria | n 奥地利
+Brazil | n 巴西
+Canada | n 加拿大
+Canadian | n 加拿大人
+Danish | n 丹麦语
+Denmark | n 丹麦
+Egypt | n 埃及
+English | n 英语
+Europe | n 欧洲
+France | n 法国
+French | n 法语；法国人
+German | n 德国人；德语
+Germany | n 德国
+Greece | n 希腊
+India | n 印度
+Italian | n 意大利语；意大利人
+Italy | n 意大利
+Japan | n 日本
+Japanese | n 日本人；日语
+Kenya | n 肯尼亚
+Mexico | n 墨西哥
+North America | 北美洲
+Norway | n 挪威
+Poland | n 波兰
+Polish | n 波兰语；波兰人
+Portugal | n 葡萄牙
+Portuguese | n 葡萄牙语；葡萄牙人
+Russia | n 俄罗斯
+Russian | n 俄语；俄罗斯人
+South America | 南美洲
+South Korea | n 韩国
+Spain | n 西班牙
+Spanish | n 西班牙语；西班牙人
+Sweden | n 瑞典
+Swedish | n 瑞典语；瑞典人
+Swiss | n 瑞士人
+Switzerland | n 瑞士
+Thailand | n 泰国
+the Arctic | 北极
+the Netherlands | 荷兰
+the USA | 美国
+Turkey | n 土耳其
+
+26 Weather 天气
+bright | adj 明亮的
+clear | adj 晴朗的
+cloudy | adj 多云的，阴天的
+cold | adj 寒冷的
+cool | adj 凉爽的
+dry | adj 干的
+fog | n 雾
+foggy | adj 有雾的
+heat | n 热
+heavy | adj 大量的；猛烈的
+high | adj 高的
+hot | adj 热的
+ice | n 冰
+icy | adj 冰冷的；被冰覆盖的
+light | adj 明亮的，光线充足的 （外）光；光线
+low | adj 低的
+mild | adj 温和的
+rain | n 雨; v 下雨
+rainy | adj 下雨的
+snow | n 雪
+snowy | adj 雪白的，下雪多的，被雪覆盖的
+storm | n 暴风雨
+stormy | adj 暴风雨的
+strong | adj （自然力）强的
+sun | n 太阳
+sunny | adj 阳光充足的
+sunshine | n 阳光
+temperature | n 温度
+thunder | n 雷声; v 打雷
+thunderstorm | n 雷暴
+warm | adj 温暖的
+wet | adj 潮湿的
+wind | n 风
+windy | adj 有风的
+
+27 The Environment 环境
+climate change | 气候变化
+coal | n 煤
+countryside | n 乡村
+environment | n 环境
+flood | n 洪水
+fuel | n 燃料
+glass | n 玻璃
+global warming | 全球变暖
+litter | n 垃圾
+metal | n 金属
+nature | n 自然
+paper | n 纸
+petrol | n 汽油
+plant | n 植物
+plastic | n 塑料
+pollution | n 污染
+public transport | 公共交通
+rainforest | n （热带）雨林
+rubbish | n 垃圾
+tin | n 罐头盒
+transport | n 交通运输系统
+waste | n 浪费；废弃物; v 浪费
+wildlife | n 野生生物
+
+28 Directions, Seasons, Months 方位、季节、月份
+April | n 四月
+August | n 八月
+autumn | n 秋天
+December | n 十二月
+east | n 东方
+fall | n 秋天
+February | n 二月
+January | n 一月
+July | n 七月
+June | n 六月
+March | n 三月
+May | n 五月
+north | n 北方
+northeast | n 东北
+northwest | n 西北
+November | n 十一月
+October | n 十月
+September | n 九月
+south | n 南方
+southeast | n 东南
+southwest | n 西南
+spring | n 春天
+summer | n 夏天
+west | n 西方
+winter | n 冬天
+
+29 Time 时间
+after | prep （时间、地点或顺序）在…之后; adv 以后
+afternoon | n 下午
+a.m. | 上午
+before | adv/prep/conj 在…之前；以前
+calendar | n 日历
+century | n 世纪
+clock | n 时钟
+date | n 日期
+day | n 一天
+evening | n 傍晚，晚上
+half | n 一半; adj 一半的
+hour | n 小时
+midnight | n 午夜
+minute | n 分钟；片刻
+moment | n 时刻；片刻
+month | n 月，月份；一个月的时间
+morning | n 早晨，上午
+night | n 晚上
+noon | n 中午
+now | adv 现在，此刻
+o'clock | adv （表示整点）…点钟
+p.m. | 下午
+quarter | n 四分之一；一刻钟
+second | n 秒
+today | n/adv 今天
+tomorrow | n/adv 明天
+tonight | adv 今晚
+week | n 周，星期
+weekday | n 工作日
+weekend | n 周末; adj 周末的
+working hours | 工作时间
+year | n 年
+yesterday | adv 昨天
+
+30 Days of the Week 一周七天
+Monday | n 星期一
+Tuesday | n 星期二
+Wednesday | n 星期三
+Thursday | n 星期四
+Friday | n 星期五
+Saturday | n 星期六
+Sunday | n 星期日
+
+31 Personalities and Social Interaction 性格与社交
+calm | adj 平静的
+cheerful | adj 高兴的
+dull | adj 迟钝的；呆笨的
+excited | adj 兴奋的
+exciting | adj 令人兴奋的
+fashionable | adj 时髦的
+funny | adj 滑稽的
+gentle | adj （性格）温和的；有礼貌的
+happy | adj 高兴的，愉快的
+honest | adj 诚实的
+interested | adj 感兴趣的
+interesting | adj 有趣的
+lazy | adj 懒惰的，懒散的
+nervous | adj 紧张的
+serious | adj 严肃的；认真的
+shy | adj 害羞的
+silly | adj 愚蠢的
+stupid | adj 愚蠢的
+tired | adj 疲倦的
+tiring | adj 令人感到疲倦的
+upset | adj 心烦意乱的
+
+32 Town and City 城镇与城市
+bar | n 酒吧
+beautiful | adj 美丽的
+bookshop | n 书店
+boring | adj 无聊的
+bus station | 公交车站
+busy | adj 忙碌的
+city centre | 市中心
+clean | adj 干净的
+coffee shop | 咖啡店
+crowded | adj 拥挤的
+dangerous | adj 危险的
+dirty | adj 肮脏的
+disco | n 迪斯科舞厅
+motorway | n 高速公路
+noise | n 噪音
+palace | n 宫殿
+park | n 公园
+peaceful and quiet | 宁静祥和的
+quiet | adj 安静的
+railway station | 火车站
+roundabout | n 环岛
+safe | adj 安全的
+shopping centre | 购物中心
+square | n 广场
+street | n 街道
+supermarket | n 超市
+traffic lights | 交通信号灯
+turning | n 转弯处；岔路口
+
+33 Services 服务
+bank | n 银行
+café | n 咖啡馆
+cafeteria | n （工厂、学校等的）食堂
+cinema | n 电影院
+hotel | n 旅馆；饭店
+museum | n 博物馆
+petrol station | 加油站
+post office | 邮局
+restaurant | n 餐馆，饭店
+sports centre | 体育中心
+theatre | n 剧院
+tourist information centre | 旅游信息咨询中心
+
+34 Opinions and Suggestions 意见与建议
+advise | v 建议
+agree | v 同意
+decide | v 决定
+describe | v 描述
+explain | v 解释，说明
+review | n 评论
+suggest | v 建议
+warn | v 警告
+
+35 Greetings and Interjections 招呼与感叹词
+good night | 晚安
+hello | int 你好
+hey | int 嘿，喂
+hi | int 嘿，喂，你好
+oh | int 噢，哎，啊
+oh dear! | 天哪
+OK/okay | int 可以的；行，好吧
+wow | int 呀，哇
+yeah | int 是的，没错
+
+36 Appearances 外貌
+adult | n 成年人
+baby | n 婴儿
+beautiful | adj 美丽的
+blond(e) | adj 金发的
+bright | adj 聪明的
+child | n 孩子
+curly | adj 卷曲的
+dark | adj 深色的
+elderly | adj 年长的
+fat | adj 肥胖的
+good-looking | adj 好看的
+handsome | adj 英俊的
+light | adj 轻的；浅色的
+long | adj 长的
+middle-aged | adj 中年的
+old | adj 老的
+pretty | adj 漂亮的；可爱的
+short | adj 短的，矮的
+slim | adj 苗条的
+smart | adj 聪明的
+straight | adj 直的；直率的
+tall | adj 高的
+teenage | n 青少年时期形 青少年的
+teenager | n 青少年
+thin | adj 瘦的
+ugly | adj 丑陋的
+young | adj 年轻的
+youth | n 青少年时期；青春
+
+37 Vehicles 交通工具
+aeroplane | n 飞机
+boat | n 小船
+bicycle/bike | n 自行车
+bus | n 公共汽车
+cab | n 出租车
+car | n 小汽车
+coach | n 长途汽车
+engine | n 发动机
+helicopter | n 直升机
+lorry | n 卡车；货车
+motorbike | n 摩托车
+seatbelt | n 安全带
+ship | n 轮船
+taxi | n 出租车
+train | n 火车
+tram | n 有轨电车
+truck | n 卡车
+tyre | n 轮胎
+underground train | 地铁
+wheel | n 车轮；方向盘
+wing | n 机翼
+
+38 Geography 地理
+bay | n 海湾
+capital | n 首都；省会
+coast | n 海岸
+desert | n 沙漠
+farmland | n 农田
+forest | n 森林
+island | n 岛屿
+mountain | n 山；山脉
+ocean | n 海洋
+river | n 河
+rocky | adj 岩石的；多岩石的
+sandy | adj 沙的；多沙的
+sea | n 海洋，大海
+soil | n 土地；土壤
+stream | n 溪；小河
+thick | adj 厚的
+valley | n 山谷
+waterfall | n 瀑布
+
+39 Media 媒体
+daily | adj 每日的；日常的
+journalist | n 记者
+magazine | n 杂志
+monthly | adj 每月一次的; n 月刊
+newspaper | n 报纸
+photograph | n 照片
+report | n/v 报道
+reporter | n 记者
+review | n 评论
+weekly | adj 每周的; n 周刊
+
+40 Exercise 健身
+active | adj 活跃的；积极的
+aim for | 力求达到；以…为目标
+cycle | v 骑自行车
+exercise | v/n 运动
+fat | n 脂肪
+fit | adj 健康的；健壮的
+gym | n 体育馆；健身房
+healthy | adj 健康的
+inactive | adj 不活跃的
+get/keep fit | 变得/保持健康
+park | n 公园
+run | v 跑，奔跑
+swim | n/v 游泳
+thirsty | adj 口渴的
+use | v/n 使用
+walk | n/v 步行
+weight | n 体重
+
+41 Measurements 度量
+centimetre | n 厘米
+degree | n 度
+gram(me) | n （质量单位）克
+kilo | n 千克
+kilometre | n 千米
+litre | n （度量单位）升
+metre | n 米
+
+42 Cardinal numbers 基数词
+one | num 一
+two | num 二
+three | num 三
+four | num 四
+five | num 五
+six | num 六
+seven | num 七
+eight | num 八
+nine | num 九
+ten | num 十
+eleven | num 十一
+twelve | num 十二
+thirteen | num 十三
+fourteen | num 十四
+fifteen | num 十五
+sixteen | num 十六
+seventeen | num 十七
+eighteen | num 十八
+nineteen | num 十九
+twenty | num 二十
+thirty | num 三十
+forty | num 四十
+fifty | num 五十
+hundred | num 一百
+thousand | num 一千
+
+43 Ordinal numbers 序数词
+first | num 第一（的）
+second | num 第二（的）
+third | num 第三（的）
+fourth | num 第四（的）
+fifth | num 第五（的）
+sixth | num 第六（的）
+seventh | num 第七（的）
+eighth | num 第八（的）
+ninth | num 第九（的）
+tenth | num 第十（的）
+eleventh | num 第十一（的）
+twelfth | num 第十二（的）
+thirteenth | num 第十三（的）
+fourteenth | num 第十四（的）
+fifteenth | num 第十五（的）
+twentieth | num 第二十（的）
+twenty-first | num 第二十一（的）
+thirtieth | num 第三十（的）

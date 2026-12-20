@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.pnpm-cache/
+
+# Build output
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+.qa/
+
+# Local files
+*.local
+.env
+.env.*
+!.env.example
+.vite/
+.DS_Store
+environment-notes.md
+
+# Editors and logs
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
+pnpm-debug.log*
