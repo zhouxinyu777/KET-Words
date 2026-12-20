@@ -1,0 +1,758 @@
+import { vi } from 'vitest';
+import { GENERATED_VOCAB } from '../data/generated';
+import { getGloss } from '../lib/gloss';
+import type { LibraryDetail, LibrarySummary, User } from '../lib/api';
+import { BANK_IDS, PRACTICE_MODES } from '../types';
+import type {
+  BankId,
+  BankModeStats,
+  DailyStat,
+  Entry,
+  EntryProgress,
+  MistakeRecord,
+  ModeStat,
+  PracticeMode,
+  ProgressState,
+  SessionMode,
+  SessionRecord,
+  SessionScopeType,
+} from '../types';
+
+const ALL_ENTRIES: readonly Entry[] = BANK_IDS.flatMap((bank) => GENERATED_VOCAB[bank].entries);
+const ENTRY_MAP = new Map(ALL_ENTRIES.map((entry) => [entry.id, entry] as const));
+const ENTRIES_BY_BANK: Record<BankId, readonly Entry[]> = {
+  units: GENERATED_VOCAB.units.entries,
+  topics: GENERATED_VOCAB.topics.entries,
+  roots: GENERATED_VOCAB.roots.entries,
+};
+
+/** Mirrors server/src/data/library-meta.ts so API-driven pages get the same metadata. */
+const LIBRARY_META: Array<{ id: BankId; order: number; title: string; titleZh: string; description: string }> = [
+  {
+    id: 'units',
+    order: 1,
+    title: 'Unit Words',
+    titleZh: '单元词汇',
+    description: 'The core KET word list, organised into 30 study units.',
+  },
+  {
+    id: 'topics',
+    order: 2,
+    title: 'Topic Words',
+    titleZh: '话题词汇',
+    description: 'Everyday vocabulary grouped into 43 useful topics, from food to travel.',
+  },
+  {
+    id: 'roots',
+    order: 3,
+    title: 'Roots & Affixes',
+    titleZh: '词根词缀',
+    description: 'Prefixes, roots, and suffixes that help you unlock unfamiliar words.',
+  },
+];
+
+export interface MockAccount {
+  username: string;
+  email: string;
+  password: string;
+  user: User;
+}
+
+export interface MockFailure {
+  method: string;
+  pathPrefix: string;
+  status: number;
+  code: string;
+  message: string;
+}
+
+export interface ApiCall {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+export interface MockApiOptions {
+  /** Initial signed-in user; omit/null for a signed-out browser. */
+  user?: User | null;
+  accounts?: MockAccount[];
+  entries?: Record<string, EntryProgress>;
+  modeStats?: Partial<Record<BankId, Partial<Record<PracticeMode, ModeStat>>>>;
+  dailyStats?: DailyStat[];
+  sessions?: SessionRecord[];
+  /** Entry ids that start as active mistakes. */
+  mistakes?: string[];
+  /** Optional one-shot failure consumed by the first matching request. */
+  failure?: MockFailure;
+}
+
+/** Helper for building an EntryProgress row the way the server would report it. */
+export function progressEntry(
+  seen: number,
+  correct: number,
+  wrong: number,
+  correctStreak: number,
+): EntryProgress {
+  const learned = correctStreak >= 2;
+  return {
+    learned,
+    status: learned ? 'learned' : 'learning',
+    correctStreak,
+    seen,
+    correct,
+    wrong,
+    lastAnsweredAt: new Date().toISOString(),
+  };
+}
+
+export function emptyModeStats(): BankModeStats {
+  const result = {} as BankModeStats;
+  for (const bank of BANK_IDS) {
+    result[bank] = {} as Record<PracticeMode, ModeStat>;
+    for (const mode of PRACTICE_MODES) result[bank][mode] = { correct: 0, total: 0 };
+  }
+  return result;
+}
+
+function normalizeSpelling(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[’‘`´]/g, "'")
+    .replace(/[\u2010-\u2015\u2212-]/g, ' ')
+    .replace(/[.,()]/g, ' ')
+    .replace(/'/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function glossKey(entry: Entry): string {
+  const pos = [...entry.pos]
+    .map((token) => token.toLowerCase())
+    .sort()
+    .join('/');
+  const clue = entry.clue.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  return `${pos}|${clue}`;
+}
+
+function normalizeGloss(value: string): string {
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .trim()
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/\s+/g, ' ');
+}
+
+/** Mirrors the server's answer rules (same-library synonyms, variants, clue-only en-zh). */
+function evaluateAnswer(entry: Entry, mode: PracticeMode, answer: string): boolean {
+  const bankEntries = ENTRIES_BY_BANK[entry.bank];
+  const candidates = bankEntries.filter(
+    (candidate) => candidate.id === entry.id || glossKey(candidate) === glossKey(entry),
+  );
+  if (mode === 'en-zh') {
+    const normalized = normalizeGloss(answer);
+    return candidates.some(
+      (candidate) =>
+        normalized === normalizeGloss(getGloss(candidate)) ||
+        normalized === normalizeGloss(candidate.clue),
+    );
+  }
+  const accepted = new Set<string>();
+  for (const candidate of candidates) {
+    for (const variant of candidate.variants) {
+      const normalized = normalizeSpelling(variant);
+      if (normalized) accepted.add(normalized);
+    }
+  }
+  return accepted.has(normalizeSpelling(answer));
+}
+
+interface MockResponse {
+  status: number;
+  body?: unknown;
+}
+
+function toResponse({ status, body }: MockResponse): Response {
+  const text = body === undefined ? '' : JSON.stringify(body);
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => text,
+  } as unknown as Response;
+}
+
+function errorResponse(
+  status: number,
+  code: string,
+  message: string,
+  details?: Array<{ field: string; message: string }>,
+): MockResponse {
+  return {
+    status,
+    body: { error: { code, message, ...(details ? { details } : {}) } },
+  };
+}
+
+function librarySummaries(): LibrarySummary[] {
+  return LIBRARY_META.map((meta) => ({
+    id: meta.id,
+    title: meta.title,
+    titleZh: meta.titleZh,
+    description: meta.description,
+    order: meta.order,
+    groupCount: GENERATED_VOCAB[meta.id].groups.length,
+    entryCount: GENERATED_VOCAB[meta.id].entries.length,
+  }));
+}
+
+function libraryDetail(bank: BankId): LibraryDetail {
+  const summary = librarySummaries().find((library) => library.id === bank);
+  if (!summary) throw new Error(`Unknown bank ${bank}`);
+  const data = GENERATED_VOCAB[bank];
+  const counts = new Map<string, number>();
+  for (const entry of data.entries) counts.set(entry.groupId, (counts.get(entry.groupId) ?? 0) + 1);
+  return {
+    library: summary,
+    groups: data.groups.map((group) => ({
+      id: group.id,
+      order: group.order,
+      title: group.title,
+      ...(group.titleZh ? { titleZh: group.titleZh } : {}),
+      entryCount: counts.get(group.id) ?? 0,
+    })),
+    entries: data.entries,
+  };
+}
+
+function isBankId(value: unknown): value is BankId {
+  return typeof value === 'string' && (BANK_IDS as readonly string[]).includes(value);
+}
+
+function isPracticeMode(value: unknown): value is PracticeMode {
+  return typeof value === 'string' && (PRACTICE_MODES as readonly string[]).includes(value);
+}
+
+function isSessionMode(value: unknown): value is SessionMode {
+  return value === 'mixed' || isPracticeMode(value);
+}
+
+/**
+ * In-memory stand-in for the MySQL/Express backend, wired into `fetch` so
+ * component tests exercise the real API client, AuthProvider, route guards,
+ * AuthedApp and progress contexts end to end without a server.
+ */
+export class MockApi {
+  currentUser: User | null;
+  accounts: MockAccount[];
+  entries: Record<string, EntryProgress>;
+  modeStats: BankModeStats;
+  dailyStats: DailyStat[];
+  sessions: SessionRecord[];
+  mistakes: Map<string, { mistakeCount: number; firstMistakenAt: string; lastMistakenAt: string }>;
+  calls: ApiCall[] = [];
+  private failure: MockFailure | null = null;
+  private sessionAnswers = new Map<string, Set<string>>();
+  private counter = 0;
+
+  constructor(options: MockApiOptions = {}) {
+    this.failure = options.failure ?? null;
+    this.currentUser = options.user ?? null;
+    this.accounts = [...(options.accounts ?? [])];
+    this.entries = {};
+    for (const [entryId, row] of Object.entries(options.entries ?? {})) {
+      this.entries[entryId] = { ...row, entryId };
+    }
+    this.modeStats = emptyModeStats();
+    if (options.modeStats) {
+      for (const bank of BANK_IDS) {
+        for (const mode of PRACTICE_MODES) {
+          const stat = options.modeStats[bank]?.[mode];
+          if (stat) this.modeStats[bank][mode] = { ...stat };
+        }
+      }
+    }
+    this.dailyStats = [...(options.dailyStats ?? [])];
+    this.sessions = (options.sessions ?? []).map((session) => ({ ...session, entryIds: [...session.entryIds] }));
+    this.mistakes = new Map();
+    const now = new Date().toISOString();
+    for (const entryId of options.mistakes ?? []) {
+      this.mistakes.set(entryId, { mistakeCount: 1, firstMistakenAt: now, lastMistakenAt: now });
+    }
+    for (const session of this.sessions) this.sessionAnswers.set(session.id, new Set());
+  }
+
+  install(): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => this.handleRequest(input, init)),
+    );
+  }
+
+  /** Makes the next matching request fail once (for error/retry tests). */
+  queueFailure(failure: MockFailure): void {
+    this.failure = failure;
+  }
+
+  private todayKey(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  private sessionById(id: string): SessionRecord | undefined {
+    return this.sessions.find((session) => session.id === id);
+  }
+
+  private activeMistakeIds(): string[] {
+    return [...this.mistakes.keys()].filter((entryId) => !this.entries[entryId]?.learned);
+  }
+
+  progressResponse(): ProgressState {
+    const entries: Record<string, EntryProgress> = {};
+    let learned = 0;
+    let learning = 0;
+    let totalAnswers = 0;
+    let correctAnswers = 0;
+
+    for (const [entryId, row] of Object.entries(this.entries)) {
+      if (row.seen <= 0) continue;
+      const status = row.learned ? 'learned' : 'learning';
+      entries[entryId] = { ...row, entryId, status };
+      if (row.learned) learned += 1;
+      else learning += 1;
+      totalAnswers += row.seen;
+      correctAnswers += row.correct;
+    }
+
+    const practised = learned + learning;
+    const todayKey = this.todayKey();
+    const today = this.dailyStats.find((day) => day.date === todayKey) ?? {
+      date: todayKey,
+      answered: 0,
+      correct: 0,
+    };
+    const completed = this.sessions
+      .filter((session) => session.status === 'completed')
+      .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+      .slice(0, 20)
+      .map((session) => ({ ...session, entryIds: [...session.entryIds] }));
+
+    return {
+      entries,
+      summary: {
+        totalEntries: ALL_ENTRIES.length,
+        practised,
+        learned,
+        learning,
+        new: Math.max(0, ALL_ENTRIES.length - practised),
+        totalAnswers,
+        correctAnswers,
+        accuracy: totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : null,
+        dailyGoal: 10,
+        today,
+        activeMistakes: this.activeMistakeIds().length,
+        testsCompleted: this.sessions.filter((session) => session.status === 'completed').length,
+      },
+      modeStats: this.modeStats,
+      dailyStats: [...this.dailyStats].sort((a, b) => a.date.localeCompare(b.date)),
+      sessions: completed,
+    };
+  }
+
+  mistakesResponse(): MistakeRecord[] {
+    const result: MistakeRecord[] = [];
+    for (const [entryId, info] of this.mistakes) {
+      const entry = ENTRY_MAP.get(entryId);
+      if (!entry) continue;
+      const row = this.entries[entryId];
+      if (row?.learned) continue;
+      result.push({
+        entryId,
+        mistakeCount: info.mistakeCount,
+        firstMistakenAt: info.firstMistakenAt,
+        lastMistakenAt: info.lastMistakenAt,
+        entry,
+        progress: {
+          learned: false,
+          correctStreak: row?.correctStreak ?? 0,
+          seen: row?.seen ?? 0,
+          correct: row?.correct ?? 0,
+          wrong: row?.wrong ?? 0,
+        },
+      });
+    }
+    return result.sort((a, b) => b.lastMistakenAt.localeCompare(a.lastMistakenAt));
+  }
+
+  private async handleRequest(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(rawUrl, 'http://localhost');
+    const path = url.pathname;
+    const method = (init?.method ?? 'GET').toUpperCase();
+    let body: Record<string, unknown> | undefined;
+    if (typeof init?.body === 'string' && init.body.length > 0) {
+      body = JSON.parse(init.body) as Record<string, unknown>;
+    }
+    this.calls.push({ method, path, body });
+
+    if (
+      this.failure &&
+      this.failure.method === method &&
+      path.startsWith(this.failure.pathPrefix)
+    ) {
+      const { status, code, message } = this.failure;
+      this.failure = null;
+      return toResponse(errorResponse(status, code, message));
+    }
+
+    return toResponse(await this.route(method, path, body));
+  }
+
+  private async route(
+    method: string,
+    path: string,
+    body: Record<string, unknown> | undefined,
+  ): Promise<MockResponse> {
+    if (path === '/api/health' && method === 'GET') {
+      return { status: 200, body: { ok: true, status: 'ok', database: 'up' } };
+    }
+    if (path === '/api/libraries' && method === 'GET') {
+      return { status: 200, body: { libraries: librarySummaries() } };
+    }
+    const libraryMatch = /^\/api\/libraries\/([^/]+)$/.exec(path);
+    if (libraryMatch && method === 'GET') {
+      const bank = decodeURIComponent(libraryMatch[1] ?? '');
+      if (!isBankId(bank)) return errorResponse(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
+      return { status: 200, body: libraryDetail(bank) };
+    }
+
+    // ---- Auth ----
+    if (path === '/api/auth/me' && method === 'GET') {
+      if (!this.currentUser) return errorResponse(401, 'UNAUTHENTICATED', 'Authentication required.');
+      return { status: 200, body: { user: this.currentUser } };
+    }
+    if (path === '/api/auth/login' && method === 'POST') {
+      const identifier = typeof body?.identifier === 'string' ? body.identifier.trim().toLowerCase() : '';
+      const password = typeof body?.password === 'string' ? body.password : '';
+      const account = this.accounts.find(
+        (item) =>
+          item.username.toLowerCase() === identifier || item.email.toLowerCase() === identifier,
+      );
+      if (!account || account.password !== password) {
+        return errorResponse(401, 'INVALID_CREDENTIALS', 'Incorrect username/email or password.');
+      }
+      this.currentUser = account.user;
+      return { status: 200, body: { user: account.user } };
+    }
+    if (path === '/api/auth/register' && method === 'POST') {
+      const username = typeof body?.username === 'string' ? body.username.trim() : '';
+      const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+      const password = typeof body?.password === 'string' ? body.password : '';
+      if (this.accounts.some((item) => item.username.toLowerCase() === username.toLowerCase())) {
+        return errorResponse(409, 'USERNAME_TAKEN', 'That username is already taken.');
+      }
+      if (this.accounts.some((item) => item.email.toLowerCase() === email)) {
+        return errorResponse(409, 'EMAIL_TAKEN', 'That email is already registered.');
+      }
+      const user: User = {
+        id: `user-${++this.counter}`,
+        username,
+        email,
+        autoPlayAudio: false,
+        createdAt: new Date().toISOString(),
+      };
+      this.accounts.push({ username, email, password, user });
+      this.currentUser = user;
+      return { status: 201, body: { user } };
+    }
+    if (path === '/api/auth/logout' && method === 'POST') {
+      this.currentUser = null;
+      return { status: 200, body: { ok: true } };
+    }
+
+    if (!this.currentUser) return errorResponse(401, 'UNAUTHENTICATED', 'Authentication required.');
+
+    if (path === '/api/auth/settings' && method === 'PATCH') {
+      const autoPlayAudio = body?.autoPlayAudio;
+      if (typeof autoPlayAudio !== 'boolean') {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          { field: 'autoPlayAudio', message: 'autoPlayAudio is required and must be a boolean.' },
+        ]);
+      }
+      this.currentUser = { ...this.currentUser, autoPlayAudio };
+      const account = this.accounts.find((item) => item.user.id === this.currentUser?.id);
+      if (account) account.user = this.currentUser;
+      return { status: 200, body: { user: this.currentUser } };
+    }
+
+    // ---- Progress & mistakes ----
+    if (path === '/api/progress' && method === 'GET') {
+      return { status: 200, body: this.progressResponse() };
+    }
+    if (path === '/api/mistakes' && method === 'GET') {
+      return { status: 200, body: { mistakes: this.mistakesResponse() } };
+    }
+
+    // ---- Sessions ----
+    if (path === '/api/sessions' && method === 'POST') {
+      return this.createSession(body ?? {});
+    }
+    const completeMatch = /^\/api\/sessions\/([^/]+)\/complete$/.exec(path);
+    if (completeMatch && method === 'POST') {
+      const session = this.sessionById(decodeURIComponent(completeMatch[1] ?? ''));
+      if (!session) return errorResponse(404, 'SESSION_NOT_FOUND', 'Test session not found.');
+      if (session.status !== 'active') {
+        return errorResponse(409, 'SESSION_NOT_ACTIVE', 'Test session is no longer active.');
+      }
+      session.status = 'completed';
+      session.completedAt = new Date().toISOString();
+      return { status: 200, body: { session: { ...session, entryIds: [...session.entryIds] } } };
+    }
+    if (path === '/api/sessions' && method === 'GET') {
+      return {
+        status: 200,
+        body: {
+          sessions: this.sessions.map((session) => ({
+            ...session,
+            entryIds: [...session.entryIds],
+          })),
+        },
+      };
+    }
+
+    // ---- Answers ----
+    if (path === '/api/answers' && method === 'POST') {
+      return this.answer(body ?? {});
+    }
+
+    return errorResponse(404, 'NOT_FOUND', 'API route not found.');
+  }
+
+  private createSession(body: Record<string, unknown>): MockResponse {
+    const scopeType = body.scopeType;
+    const mode = body.mode;
+    const libraryId = body.libraryId;
+    const groupId = body.groupId;
+    const planned = body.plannedCount;
+    if (!isSessionMode(mode)) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+        { field: 'mode', message: 'mode must be one of en-zh, zh-en, spelling, or mixed.' },
+      ]);
+    }
+
+    let entryIds: string[] = [];
+    let scopeId = 'all';
+    let resolvedLibraryId: BankId | null = null;
+    let resolvedGroupId: string | null = null;
+
+    if (scopeType === 'library') {
+      if (!isBankId(libraryId)) return errorResponse(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
+      if (!(planned === 10 || planned === 20)) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          { field: 'plannedCount', message: 'plannedCount must be 10 or 20 when scopeType is library.' },
+        ]);
+      }
+      const pool = ENTRIES_BY_BANK[libraryId];
+      const notLearned = pool.filter((entry) => !this.entries[entry.id]?.learned);
+      const learned = pool.filter((entry) => this.entries[entry.id]?.learned);
+      entryIds = [...notLearned, ...learned].slice(0, planned).map((entry) => entry.id);
+      resolvedLibraryId = libraryId;
+      scopeId = 'all';
+    } else if (scopeType === 'group') {
+      if (!isBankId(libraryId)) return errorResponse(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
+      const group = GENERATED_VOCAB[libraryId].groups.find((item) => item.id === groupId);
+      if (typeof groupId !== 'string' || !group) {
+        return errorResponse(404, 'GROUP_NOT_FOUND', 'Group not found.');
+      }
+      const pool = ENTRIES_BY_BANK[libraryId].filter((entry) => entry.groupId === groupId);
+      if (planned === 'all' || planned === null) {
+        entryIds = pool.map((entry) => entry.id);
+      } else if (planned === 10 || planned === 20) {
+        const notLearned = pool.filter((entry) => !this.entries[entry.id]?.learned);
+        const learned = pool.filter((entry) => this.entries[entry.id]?.learned);
+        entryIds = [...notLearned, ...learned].slice(0, planned).map((entry) => entry.id);
+      } else {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          {
+            field: 'plannedCount',
+            message: 'plannedCount must be 10, 20, "all", or null when scopeType is group.',
+          },
+        ]);
+      }
+      resolvedLibraryId = libraryId;
+      resolvedGroupId = groupId;
+      scopeId = groupId;
+    } else if (scopeType === 'mistakes') {
+      if (!(planned === 'all' || planned === null)) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          { field: 'plannedCount', message: 'plannedCount must be "all" or null when scopeType is mistakes.' },
+        ]);
+      }
+      if (libraryId !== undefined && libraryId !== null && !isBankId(libraryId)) {
+        return errorResponse(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
+      }
+      resolvedLibraryId = isBankId(libraryId) ? libraryId : null;
+      entryIds = this.mistakesResponse()
+        .filter((mistake) => !resolvedLibraryId || mistake.entry.bank === resolvedLibraryId)
+        .map((mistake) => mistake.entryId);
+      if (entryIds.length === 0) {
+        return errorResponse(409, 'NO_MISTAKES', 'There are no active mistakes to review.');
+      }
+      scopeId = 'mistakes';
+    } else {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+        { field: 'scopeType', message: 'scopeType must be library, group, or mistakes.' },
+      ]);
+    }
+
+    if (entryIds.length === 0) {
+      return errorResponse(409, 'EMPTY_SCOPE', 'No entries are available in this scope.');
+    }
+
+    const now = new Date().toISOString();
+    const session: SessionRecord = {
+      id: `session-${++this.counter}`,
+      libraryId: resolvedLibraryId,
+      scopeType: scopeType as SessionScopeType,
+      scopeId,
+      groupId: resolvedGroupId,
+      mode,
+      plannedCount: entryIds.length,
+      entryIds,
+      status: 'active',
+      correct: 0,
+      total: 0,
+      startedAt: now,
+      completedAt: null,
+    };
+    this.sessions.push(session);
+    this.sessionAnswers.set(session.id, new Set());
+    return { status: 201, body: { session: { ...session, entryIds: [...session.entryIds] } } };
+  }
+
+  private answer(body: Record<string, unknown>): MockResponse {
+    const entryId = typeof body.entryId === 'string' ? body.entryId : '';
+    const mode = body.mode;
+    const answerText = typeof body.answer === 'string' ? body.answer : '';
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId : undefined;
+
+    const entry = ENTRY_MAP.get(entryId);
+    if (!entry) return errorResponse(404, 'ENTRY_NOT_FOUND', 'Entry not found.');
+    if (!isPracticeMode(mode)) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+        { field: 'mode', message: 'mode must be one of en-zh, zh-en, or spelling.' },
+      ]);
+    }
+    if (answerText.trim().length === 0) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+        { field: 'answer', message: 'answer must not be blank.' },
+      ]);
+    }
+
+    let session: SessionRecord | undefined;
+    if (sessionId !== undefined) {
+      session = this.sessionById(sessionId);
+      if (!session) return errorResponse(404, 'SESSION_NOT_FOUND', 'Test session not found.');
+      if (session.status !== 'active') {
+        return errorResponse(409, 'SESSION_NOT_ACTIVE', 'Test session is no longer active.');
+      }
+      if (!session.entryIds.includes(entryId)) {
+        return errorResponse(400, 'ENTRY_NOT_IN_SESSION', 'Entry is not part of this session.');
+      }
+      if (this.sessionAnswers.get(sessionId)?.has(entryId)) {
+        return errorResponse(409, 'ALREADY_ANSWERED', 'This entry was already answered in the session.');
+      }
+    }
+
+    const correct = evaluateAnswer(entry, mode, answerText);
+    const now = new Date().toISOString();
+    const previous = this.entries[entryId];
+    const correctStreak = correct ? (previous?.correctStreak ?? 0) + 1 : 0;
+    const learned = correctStreak >= 2;
+    const progress: EntryProgress = {
+      entryId,
+      status: learned ? 'learned' : 'learning',
+      learned,
+      correctStreak,
+      seen: (previous?.seen ?? 0) + 1,
+      correct: (previous?.correct ?? 0) + (correct ? 1 : 0),
+      wrong: (previous?.wrong ?? 0) + (correct ? 0 : 1),
+      lastAnsweredAt: now,
+    };
+    this.entries[entryId] = progress;
+
+    const modeStat = this.modeStats[entry.bank][mode];
+    modeStat.correct += correct ? 1 : 0;
+    modeStat.total += 1;
+
+    const todayKey = this.todayKey();
+    const today = this.dailyStats.find((day) => day.date === todayKey);
+    if (today) {
+      today.answered += 1;
+      today.correct += correct ? 1 : 0;
+    } else {
+      this.dailyStats.push({ date: todayKey, answered: 1, correct: correct ? 1 : 0 });
+    }
+
+    if (!correct) {
+      const existing = this.mistakes.get(entryId);
+      this.mistakes.set(entryId, {
+        mistakeCount: (existing?.mistakeCount ?? 0) + 1,
+        firstMistakenAt: existing?.firstMistakenAt ?? now,
+        lastMistakenAt: now,
+      });
+    } else if (learned) {
+      this.mistakes.delete(entryId);
+    }
+
+    if (session && sessionId !== undefined) {
+      this.sessionAnswers.get(sessionId)?.add(entryId);
+      session.correct += correct ? 1 : 0;
+      session.total += 1;
+    }
+
+    return {
+      status: 200,
+      body: {
+        correct,
+        entryId,
+        mode,
+        correctAnswer: { term: entry.term, clue: entry.clue, pos: entry.pos },
+        progress,
+        mistakeActive: this.mistakes.has(entryId) && !learned,
+      },
+    };
+  }
+}
+
+export function makeUser(overrides: Partial<User> = {}): User {
+  return {
+    id: 'user-alice',
+    username: 'alice',
+    email: 'alice@example.com',
+    autoPlayAudio: false,
+    createdAt: '2026-12-20T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function makeAccount(overrides: Partial<MockAccount> = {}): MockAccount {
+  const user =
+    overrides.user ??
+    makeUser({
+      username: overrides.username ?? 'alice',
+      email: overrides.email ?? 'alice@example.com',
+    });
+  return {
+    username: user.username,
+    email: user.email,
+    password: 'password123',
+    ...overrides,
+    user,
+  };
+}
+
+export function getGeneratedEntry(entryId: string): Entry {
+  const entry = ENTRY_MAP.get(entryId);
+  if (!entry) throw new Error(`Unknown generated entry ${entryId}`);
+  return entry;
+}

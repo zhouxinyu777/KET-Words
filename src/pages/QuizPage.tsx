@@ -1,34 +1,58 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, CircleCheck, CircleX, RotateCcw, X } from 'lucide-react';
-import type { BankId, SessionAnswer, SessionMode } from '../types';
-import { useProgress } from '../context/ProgressContext';
-import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { BANK_META, bankPath, groupPath, isBankId } from '../lib/banks';
 import {
-  createQuiz,
-  isAnswerCorrect,
-  letterShape,
-  type QuizOption,
-  type QuizQuestion,
-} from '../lib/quiz';
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  CircleX,
+  LoaderCircle,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import type { BankId, Entry, PracticeMode, SessionMode, SessionRecord } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { useProgress } from '../context/ProgressContext';
+import { useVocab } from '../context/VocabContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import {
+  api,
+  getErrorMessage,
+  isApiError,
+  type AnswerResult,
+  type CreateSessionInput,
+} from '../lib/api';
+import { playSuccessChime } from '../lib/audio';
+import { BANK_META, bankPath, groupPath, isBankId } from '../lib/banks';
+import { buildQuizQuestions, letterShape, type QuizOption, type QuizQuestion } from '../lib/quiz';
 import {
   MODE_INFO,
   getModeInstruction,
   isSessionMode,
   parseSessionCount,
+  type RequestedCount,
 } from '../lib/modes';
-import { getScoreMessage, getSessionAccuracy } from '../lib/stats';
-import {
-  BANK_ENTRIES,
-  getGroupInfo,
-  getScopeEntries,
-  getScopeLabel,
-} from '../lib/vocab';
+import { canSpeak, speakWord } from '../lib/speech';
+import { formatCount, getOverview, getScoreMessage, getSessionAccuracy } from '../lib/stats';
+import { resolveSessionEntries } from '../lib/vocab';
 import { AudioButton } from '../components/AudioButton';
-import { ModeIcon } from '../components/BankIcon';
+import { Brand } from '../components/Brand';
 import { Gloss } from '../components/Gloss';
-import { ProgressBar } from '../components/Mastery';
+import { Metric } from '../components/Metric';
+import { ProgressBar } from '../components/ProgressUi';
+import { SkipLink } from '../components/SkipLink';
+
+/** A correct answer shows its sign + chime, then advances after this delay. */
+const AUTO_ADVANCE_MS = 800;
 
 function scrollToTop() {
   if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -36,177 +60,586 @@ function scrollToTop() {
   }
 }
 
-interface QuizSessionProps {
-  bank: BankId;
-  scopeId: string;
-  mode: SessionMode;
-  requestedCount: number;
+interface AutoPlayControl {
+  enabled: boolean;
+  busy: boolean;
+  onToggle: () => void;
+  error?: string;
 }
 
-function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) {
-  const meta = BANK_META[bank];
-  const group = scopeId === 'all' ? undefined : getGroupInfo(bank, scopeId);
-  const scopeEntries = getScopeEntries(bank, scopeId);
-  const bankEntries = BANK_ENTRIES[bank];
-  const scopeLabel = getScopeLabel(bank, scopeId);
-  const { progress, recordAnswer, recordSession } = useProgress();
+interface QuizFrameProps {
+  toneBank: BankId;
+  scopeLabel: string;
+  toolbarLabel: string;
+  exitPath: string;
+  exitLabel: string;
+  audioEntry?: Entry;
+  autoPlay?: AutoPlayControl | null;
+  children: ReactNode;
+}
 
-  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
-    createQuiz({
-      scopeEntries,
-      bankEntries,
-      progress,
-      mode,
-      count: requestedCount,
-    }),
+/** Full-screen quiz shell: brand, round toolbar (scope/mode/audio/auto-play/Exit), and main area. */
+function QuizFrame({
+  toneBank,
+  scopeLabel,
+  toolbarLabel,
+  exitPath,
+  exitLabel,
+  audioEntry,
+  autoPlay,
+  children,
+}: QuizFrameProps) {
+  return (
+    <div className={`app-shell bank-tone--${toneBank}`}>
+      <SkipLink />
+
+      <header className="topbar">
+        <Brand />
+
+        <nav className="toolbar quiz-toolbar" aria-label="Test controls">
+          <span className="toolbar-label">{scopeLabel}</span>
+          <span className="toolbar-label">{toolbarLabel}</span>
+          <span className="toolbar-divider" aria-hidden="true" />
+          {audioEntry && (
+            <AudioButton text={audioEntry.term} label="Play pronunciation" size={19} />
+          )}
+          {autoPlay && (
+            <label
+              className="quiz-autoplay"
+              title="Speak each English word automatically in meaning-match questions"
+            >
+              <span className="quiz-autoplay__label">Auto-play</span>
+              <input
+                type="checkbox"
+                className="switch-input"
+                aria-label="Auto-play word audio"
+                checked={autoPlay.enabled}
+                disabled={autoPlay.busy}
+                onChange={autoPlay.onToggle}
+              />
+              <span className="switch-track" aria-hidden="true">
+                <span className="switch-thumb" />
+              </span>
+            </label>
+          )}
+          <Link
+            className="btn-muted"
+            to={exitPath}
+            aria-label={`Exit test and return to ${exitLabel}`}
+          >
+            Exit
+          </Link>
+          {autoPlay?.error && (
+            <span className="toolbar-alert" role="alert">
+              {autoPlay.error}
+            </span>
+          )}
+        </nav>
+      </header>
+
+      <main id="main-content" tabIndex={-1} className="quiz-main">
+        {children}
+      </main>
+    </div>
   );
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<SessionAnswer[]>([]);
-  const [phase, setPhase] = useState<'answering' | 'feedback' | 'results'>('answering');
-  const [draft, setDraft] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
+}
 
+interface QuizSessionProps {
+  /** null for a mistakes re-test (entries can span libraries). */
+  bank: BankId | null;
+  scopeId: string;
+  mode: SessionMode;
+  requestedCount: RequestedCount;
+}
+
+interface QuizStart {
+  session: SessionRecord;
+  questions: QuizQuestion[];
+}
+
+type StartState =
+  | { status: 'loading' }
+  | { status: 'ready'; start: QuizStart }
+  | { status: 'error'; message: string };
+
+/**
+ * Starts a server session (POST /api/sessions), then builds the round from the
+ * planned `entryIds` in question order. Group scopes can request all entries;
+ * mistakes re-tests always ask for every active mistake.
+ */
+function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) {
+  const isMistakes = bank === null || scopeId === 'mistakes';
+  const meta = bank ? BANK_META[bank] : null;
+  const { store } = useVocab();
+  const { expireSession } = useAuth();
+  const group = bank !== null && scopeId !== 'all' ? store.getGroupInfo(bank, scopeId) : undefined;
+  const scopeEntries = bank ? store.getScopeEntries(bank, scopeId) : store.allEntries;
+  const bankEntries = bank ? store.bankEntries[bank] : store.allEntries;
+  const scopeLabel = isMistakes ? 'Mistakes re-test' : bank ? store.getScopeLabel(bank, scopeId) : 'Mistakes re-test';
+  const toneBank: BankId = bank ?? 'units';
+
+  let exitPath = '/';
+  if (isMistakes) exitPath = '/mistakes';
+  else if (bank) exitPath = group ? groupPath(bank, group.id) : bankPath(bank);
+  const exitLabel = isMistakes ? 'Mistakes' : group ? group.title : (meta?.title ?? 'Library');
+
+  const [state, setState] = useState<StartState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  // Caches the in-flight start request per attempt so React StrictMode's double
+  // effect in development cannot create two sessions for one round.
+  const requestsRef = useRef(new Map<string, Promise<QuizStart>>());
+
+  useEffect(() => {
+    let cancelled = false;
+    const key = `${bank ?? 'mistakes'}|${scopeId}|${mode}|${requestedCount}|${attempt}`;
+    const cache = requestsRef.current;
+    let request = cache.get(key);
+
+    if (!request) {
+      let input: CreateSessionInput;
+      if (isMistakes) {
+        input = { scopeType: 'mistakes', mode, plannedCount: 'all' };
+      } else if (scopeId === 'all') {
+        input = {
+          scopeType: 'library',
+          libraryId: bank as BankId,
+          mode,
+          plannedCount: requestedCount === 'all' ? 10 : requestedCount,
+        };
+      } else {
+        input = {
+          scopeType: 'group',
+          libraryId: bank as BankId,
+          groupId: scopeId,
+          mode,
+          plannedCount: requestedCount,
+        };
+      }
+
+      request = (async () => {
+        const session = await api.createSession(input);
+        const entries = resolveSessionEntries(store, session.entryIds);
+        const questions = buildQuizQuestions({ entries, scopeEntries, bankEntries, mode });
+        return { session, questions };
+      })();
+      cache.set(key, request);
+    }
+
+    setState({ status: 'loading' });
+    request
+      .then((start) => {
+        if (cancelled) return;
+        if (start.questions.length === 0) {
+          setState({
+            status: 'error',
+            message: 'There are no questions for this round yet. Please try again.',
+          });
+          return;
+        }
+        setState({ status: 'ready', start });
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        cache.delete(key);
+        if (isApiError(error) && error.status === 401) {
+          expireSession();
+          return;
+        }
+        setState({ status: 'error', message: getErrorMessage(error) });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    attempt,
+    bank,
+    scopeId,
+    mode,
+    requestedCount,
+    isMistakes,
+    store,
+    scopeEntries,
+    bankEntries,
+    expireSession,
+  ]);
+
+  if (state.status === 'ready') {
+    return (
+      <QuizRound
+        key={state.start.session.id}
+        bank={bank}
+        toneBank={toneBank}
+        mode={mode}
+        scopeLabel={scopeLabel}
+        exitPath={exitPath}
+        exitLabel={exitLabel}
+        hasGroupScope={Boolean(group)}
+        session={state.start.session}
+        questions={state.start.questions}
+        onRestart={() => setAttempt((current) => current + 1)}
+      />
+    );
+  }
+
+  return (
+    <QuizFrame
+      toneBank={toneBank}
+      scopeLabel={scopeLabel}
+      toolbarLabel={MODE_INFO[mode].name}
+      exitPath={exitPath}
+      exitLabel={exitLabel}
+    >
+      {state.status === 'loading' ? (
+        <section className="quiz-state dash-card" role="status" aria-live="polite">
+          <span className="state-icon is-loading" aria-hidden="true">
+            <LoaderCircle size={26} />
+          </span>
+          <h1>Building your round…</h1>
+          <p className="auth-lead">
+            Choosing questions from {scopeLabel} and syncing your progress.
+          </p>
+        </section>
+      ) : (
+        <section className="quiz-state dash-card" role="alert">
+          <span className="state-icon" aria-hidden="true">
+            <CircleX size={26} />
+          </span>
+          <h1>We couldn&rsquo;t start this test.</h1>
+          <p className="auth-lead">{state.message}</p>
+          <div className="quiz-state__actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setAttempt((current) => current + 1)}
+            >
+              Try again
+            </button>
+            <Link className="btn-ghost" to={exitPath}>
+              Back to {exitLabel}
+            </Link>
+          </div>
+        </section>
+      )}
+    </QuizFrame>
+  );
+}
+
+interface AnswerRecord {
+  entryId: string;
+  mode: PracticeMode;
+  correct: boolean;
+  selected: string;
+  correctAnswer: AnswerResult['correctAnswer'];
+  progress: AnswerResult['progress'];
+  mistakeActive: boolean;
+}
+
+type AnswerMap = Record<number, AnswerRecord>;
+
+interface QuizRoundProps {
+  bank: BankId | null;
+  toneBank: BankId;
+  mode: SessionMode;
+  scopeLabel: string;
+  exitPath: string;
+  exitLabel: string;
+  hasGroupScope: boolean;
+  session: SessionRecord;
+  questions: QuizQuestion[];
+  onRestart: () => void;
+}
+
+function QuizRound({
+  bank,
+  toneBank,
+  mode,
+  scopeLabel,
+  exitPath,
+  exitLabel,
+  hasGroupScope,
+  session,
+  questions,
+  onRestart,
+}: QuizRoundProps) {
+  const meta = bank ? BANK_META[bank] : null;
+  const { store } = useVocab();
+  const { progress, refreshProgress } = useProgress();
+  const { user, updateAutoPlayAudio, expireSession } = useAuth();
+
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<AnswerMap>({});
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [finished, setFinished] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [audioError, setAudioError] = useState('');
+  const [savingAudio, setSavingAudio] = useState(false);
+  const [autoAdvanceIndex, setAutoAdvanceIndex] = useState<number | null>(null);
+
+  const pendingRef = useRef(false);
+  const finishingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const instructionRef = useRef<HTMLParagraphElement>(null);
+  const okRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
-  const recordedRef = useRef(false);
+  // Questions already displayed once (auto-play speaks once per new en-zh question).
+  const spokenRef = useRef<Set<string>>(new Set());
+
+  // Today's goal and the all-library learned count shown in the round metrics.
+  const overview = useMemo(() => getOverview(store.allEntries, progress), [store, progress]);
 
   const question = questions[index];
-  const isLast = index === questions.length - 1;
   const entry = question.entry;
-  const correctCount = answers.filter((answer) => answer.correct).length;
-  const wasCorrect = phase === 'feedback' && (answers.at(-1)?.correct ?? false);
-  const completedQuestions =
-    phase === 'results' ? questions.length : index + (phase === 'feedback' ? 1 : 0);
-  const exitPath = group ? groupPath(bank, group.id) : bankPath(bank);
-  const exitLabel = group ? group.title : meta.title;
+  const current = answers[index];
+  const isAnswered = current !== undefined;
+  const isLast = index === questions.length - 1;
+  const answeredCount = Object.keys(answers).length;
+  const correctCount = Object.values(answers).filter((record) => record.correct).length;
+  const wasCorrect = current?.correct ?? false;
+  const selectedValue = current?.selected ?? null;
+  const busy = submitting || completing;
+  const isMeaningPrompt = question.mode === 'en-zh';
+  const isSpelling = question.mode === 'spelling';
+  const showAutoPlay = mode === 'en-zh' || mode === 'mixed';
+  const autoPlayEnabled = Boolean(user?.autoPlayAudio);
 
-  useDocumentTitle(phase === 'results' ? 'Test results' : `${meta.navLabel} test`);
+  // Combo = consecutive correct answers in this session; a wrong answer resets it.
+  let combo = 0;
+  for (let cursor = 0; cursor < questions.length; cursor += 1) {
+    const record = answers[cursor];
+    if (!record) break;
+    combo = record.correct ? combo + 1 : 0;
+  }
+
+  const runningAccuracy =
+    answeredCount > 0 ? getSessionAccuracy(correctCount, answeredCount) : null;
+  const roundProgress = Math.min(index + 1, questions.length);
+  const accuracy = getSessionAccuracy(correctCount, questions.length);
+  const missedQuestions = finished
+    ? questions.filter((_, questionIndex) => {
+        const record = answers[questionIndex];
+        return Boolean(record && !record.correct);
+      })
+    : [];
+
+  useDocumentTitle(
+    finished ? 'Test results' : `${scopeLabel} · ${MODE_INFO[question.mode].name}`,
+  );
 
   useEffect(() => {
     scrollToTop();
   }, [index]);
 
   useEffect(() => {
-    if (phase !== 'results') return;
+    if (!finished) return;
     scrollToTop();
     resultsHeadingRef.current?.focus({ preventScroll: true });
-  }, [phase]);
+  }, [finished]);
 
   useEffect(() => {
-    if (phase !== 'answering') return;
-    if (question.mode === 'spelling') {
-      inputRef.current?.focus();
-    } else {
-      instructionRef.current?.focus({ preventScroll: true });
+    if (finished || !current) return;
+    if (!current.correct) {
+      okRef.current?.focus({ preventScroll: true });
+    } else if (autoAdvanceIndex === index) {
+      nextRef.current?.focus({ preventScroll: true });
     }
-  }, [index, phase, question.mode]);
+  }, [finished, current, index, autoAdvanceIndex]);
 
-  function commitAnswer(correct: boolean, response: string) {
-    setSelected(response);
-    setPhase('feedback');
-    setAnswers((previous) => [
-      ...previous,
-      { entryId: entry.id, mode: question.mode, correct },
-    ]);
-    recordAnswer(entry.id, bank, question.mode, correct);
+  // Focus the spelling input for each new unanswered spelling question.
+  useEffect(() => {
+    if (finished || current) return;
+    if (question.mode === 'spelling') inputRef.current?.focus();
+  }, [finished, index, current, question.mode]);
+
+  // Speak each newly displayed en-zh prompt once when auto-play is on. A question
+  // is remembered on first display, so toggling the switch mid-question affects
+  // the next question, and revisiting an earlier question does not re-speak it.
+  useEffect(() => {
+    if (finished) return;
+    if (spokenRef.current.has(question.id)) return;
+    if (current) return;
+    spokenRef.current.add(question.id);
+    // Every en-zh prompt is spoken, including root-group morphemes and en-zh
+    // questions inside a mixed round. Other modes stay silent.
+    if (question.mode === 'en-zh' && autoPlayEnabled && canSpeak()) {
+      speakWord(entry.term.replace(/\s*\/\s*/g, ' or '));
+    }
+  }, [finished, index, question, entry, current, autoPlayEnabled]);
+
+  // Correct answers auto-advance after a short delay (last question -> results).
+  // Any manual navigation clears autoAdvanceIndex first, which cancels this timer.
+  useEffect(() => {
+    if (finished || autoAdvanceIndex === null) return;
+    if (autoAdvanceIndex !== index) return;
+    if (!answers[index]?.correct) return;
+    if (submitting || completing) return;
+
+    const timer = window.setTimeout(() => {
+      setAutoAdvanceIndex(null);
+      if (index >= questions.length - 1) {
+        void finishRound();
+      } else {
+        setIndex(index + 1);
+      }
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAdvanceIndex, index, finished, answers, submitting, completing, questions.length]);
+
+  async function submitAnswer(response: string) {
+    if (finished || pendingRef.current) return;
+    if (answers[index]) return;
+
+    pendingRef.current = true;
+    setSubmitting(true);
+    setActionError('');
+    try {
+      const result = await api.answer({
+        entryId: entry.id,
+        mode: question.mode,
+        answer: response,
+        sessionId: session.id,
+      });
+      const record: AnswerRecord = {
+        entryId: entry.id,
+        mode: question.mode,
+        correct: result.correct,
+        selected: response,
+        correctAnswer: result.correctAnswer,
+        progress: result.progress,
+        mistakeActive: result.mistakeActive,
+      };
+      setAnswers((previous) => ({ ...previous, [index]: record }));
+      if (result.correct) {
+        playSuccessChime();
+        setAutoAdvanceIndex(index);
+      } else {
+        setAutoAdvanceIndex(null);
+      }
+      // Reconcile progress/mistakes in the background; feedback never waits on it.
+      void refreshProgress().catch(() => undefined);
+    } catch (error) {
+      if (isApiError(error) && error.status === 401) {
+        expireSession();
+        return;
+      }
+      setActionError(getErrorMessage(error));
+    } finally {
+      pendingRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   function handleOption(option: QuizOption) {
-    if (phase !== 'answering') return;
-    commitAnswer(isAnswerCorrect(question, option.value), option.value);
+    if (finished || busy || pendingRef.current || answers[index]) return;
+    void submitAnswer(option.value);
+  }
+
+  function handleDraftChange(value: string) {
+    if (answers[index]) return;
+    setDrafts((previous) => ({ ...previous, [index]: value }));
   }
 
   function handleSpellingSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (phase !== 'answering') return;
-    const response = draft.trim();
+    if (finished || busy || pendingRef.current || answers[index]) return;
+    const response = (drafts[index] ?? '').trim();
     if (!response) return;
-    commitAnswer(isAnswerCorrect(question, draft), response);
+    void submitAnswer(response);
   }
 
-  function handleNext() {
-    if (phase !== 'feedback') return;
+  function handlePrevious() {
+    if (finished || busy || pendingRef.current || index === 0) return;
+    setAutoAdvanceIndex(null);
+    setActionError('');
+    setIndex(index - 1);
+  }
 
-    if (!isLast) {
-      setIndex((current) => current + 1);
-      setDraft('');
-      setSelected(null);
-      setPhase('answering');
+  async function finishRound() {
+    if (finishingRef.current || finished) return;
+    finishingRef.current = true;
+    setAutoAdvanceIndex(null);
+    setCompleting(true);
+    setActionError('');
+    try {
+      await api.completeSession(session.id);
+    } catch (error) {
+      finishingRef.current = false;
+      setCompleting(false);
+      if (isApiError(error) && error.status === 401) {
+        expireSession();
+        return;
+      }
+      setActionError(getErrorMessage(error));
       return;
     }
 
-    if (!recordedRef.current) {
-      recordedRef.current = true;
-      recordSession({
-        bank,
-        scopeId,
-        mode,
-        correct: correctCount,
-        total: questions.length,
-      });
+    try {
+      await refreshProgress();
+    } catch {
+      // Non-fatal: the next load of the app reconciles progress from the server.
     }
-    setPhase('results');
+    finishingRef.current = false;
+    setCompleting(false);
+    setFinished(true);
   }
 
-  function handleRestart() {
-    const nextQuestions = createQuiz({
-      scopeEntries,
-      bankEntries,
-      progress,
-      mode,
-      count: requestedCount,
-    });
-    setQuestions(nextQuestions);
-    setIndex(0);
-    setAnswers([]);
-    setDraft('');
-    setSelected(null);
-    setPhase('answering');
-    recordedRef.current = false;
-    scrollToTop();
+  function handleNext() {
+    if (finished || busy || pendingRef.current) return;
+    // NEXT only advances once the current question has been answered.
+    if (!answers[index]) return;
+    setAutoAdvanceIndex(null);
+    setActionError('');
+    if (index >= questions.length - 1) {
+      void finishRound();
+      return;
+    }
+    setIndex(index + 1);
   }
 
-  const accuracy = getSessionAccuracy(correctCount, questions.length);
-  const missedQuestions = phase === 'results'
-    ? questions.filter((_, questionIndex) => {
-        const answer = answers[questionIndex];
-        return Boolean(answer && !answer.correct);
-      })
-    : [];
+  async function handleAutoPlayToggle() {
+    if (!user || savingAudio) return;
+    setSavingAudio(true);
+    setAudioError('');
+    try {
+      await updateAutoPlayAudio(!user.autoPlayAudio);
+    } catch (error) {
+      if (isApiError(error) && error.status === 401) {
+        expireSession();
+        return;
+      }
+      setAudioError(getErrorMessage(error));
+    } finally {
+      setSavingAudio(false);
+    }
+  }
+
+  const autoPlayControl: AutoPlayControl | null =
+    !finished && showAutoPlay
+      ? {
+          enabled: autoPlayEnabled,
+          busy: savingAudio,
+          onToggle: () => void handleAutoPlayToggle(),
+          error: audioError || undefined,
+        }
+      : null;
 
   return (
-    <div className={`quiz-page bank-tone--${bank}`}>
-      <div className="quiz-topbar">
-        <Link className="quiz-exit" to={exitPath} aria-label={`Exit test and return to ${exitLabel}`}>
-          <X size={18} aria-hidden="true" />
-          <span>Exit</span>
-        </Link>
-
-        <div className="quiz-topbar__center">
-          <div className="quiz-topbar__labels">
-            <span className="quiz-topbar__scope">{scopeLabel}</span>
-            <span className="quiz-topbar__mode">
-              <ModeIcon mode={mode} size={14} aria-hidden="true" />
-              {MODE_INFO[mode].name}
-            </span>
-          </div>
-          <ProgressBar
-            value={completedQuestions}
-            max={questions.length}
-            label="Test progress"
-            className="quiz-progress"
-          />
-        </div>
-
-        <div className="quiz-score" aria-label={`${correctCount} correct so far`}>
-          <Check size={16} aria-hidden="true" />
-          <span>{correctCount}</span>
-        </div>
-      </div>
-
-      {phase === 'results' ? (
-        <section className="results-card panel" aria-labelledby="results-title">
+    <QuizFrame
+      toneBank={toneBank}
+      scopeLabel={scopeLabel}
+      toolbarLabel={finished ? 'Results' : MODE_INFO[mode].name}
+      exitPath={exitPath}
+      exitLabel={exitLabel}
+      audioEntry={
+        !finished && question.mode === 'en-zh' && entry.bank !== 'roots' ? entry : undefined
+      }
+      autoPlay={autoPlayControl}
+    >
+      {finished ? (
+        <section className="results-card dash-card" aria-labelledby="results-title">
           <div className="results-hero">
             <div
               className="score-ring"
@@ -229,21 +662,25 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
               </h1>
               <p className="results-hero__lead">{getScoreMessage(accuracy).body}</p>
               <p className="results-hero__meta">
-                You answered <strong>{correctCount} of {questions.length}</strong> correctly in{' '}
-                {MODE_INFO[mode].name}.
+                You answered{' '}
+                <strong>
+                  {correctCount} of {questions.length}
+                </strong>{' '}
+                correctly in {MODE_INFO[mode].name}.
               </p>
 
               <div className="results-actions">
-                <button type="button" className="btn btn--accent" onClick={handleRestart}>
+                <button type="button" className="btn-primary" onClick={onRestart}>
                   <RotateCcw size={16} aria-hidden="true" /> Try again
                 </button>
-                <Link className="btn btn--ghost" to={exitPath}>
+                <Link className="btn-ghost" to={exitPath}>
                   Back to {exitLabel}
                 </Link>
               </div>
-              {group && (
-                <Link className="text-link results-change" to={bankPath(bank)}>
-                  Choose another {meta.groupNounSingular} <ArrowRight size={15} aria-hidden="true" />
+              {hasGroupScope && meta && (
+                <Link className="text-link results-change" to={bankPath(bank as BankId)}>
+                  Choose another {meta.groupNounSingular}{' '}
+                  <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -254,7 +691,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
               <>
                 <div className="results-review__head">
                   <h2>Worth another look</h2>
-                  <span className="panel__badge">
+                  <span className="badge">
                     {missedQuestions.length} {missedQuestions.length === 1 ? 'entry' : 'entries'}
                   </span>
                 </div>
@@ -269,69 +706,65 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
                     </li>
                   ))}
                 </ul>
+                <div className="results-review__actions">
+                  <Link className="btn-ghost" to="/mistakes">
+                    Review mistakes
+                  </Link>
+                </div>
               </>
             ) : (
               <div className="results-clean">
                 <CircleCheck size={24} aria-hidden="true" />
                 <div>
                   <h2>Clean sweep</h2>
-                  <p>Every entry in this round was answered correctly. Come back later to keep them fresh.</p>
+                  <p>
+                    Every entry in this round was answered correctly. Come back later to keep them
+                    fresh.
+                  </p>
                 </div>
               </div>
             )}
           </div>
         </section>
       ) : (
-        <article className={`quiz-card quiz-card--${question.mode}`}>
+        <>
           <h1 className="sr-only">
-            {meta.title} · {MODE_INFO[question.mode].name} test
+            {meta?.title ?? 'Mistakes re-test'} · {MODE_INFO[question.mode].name} test
           </h1>
-          <header className="quiz-card__meta">
-            <span className={`mode-chip mode-chip--${question.mode}`}>
-              <ModeIcon mode={question.mode} size={15} aria-hidden="true" />
-              {MODE_INFO[question.mode].name}
-            </span>
-            <span className="quiz-card__count">
+
+          <section className="quiz-stage" aria-busy={submitting || undefined}>
+            <div className="question-mark">
               Question {index + 1} of {questions.length}
-            </span>
-          </header>
-
-          <p
-            className="quiz-card__instruction"
-            id="quiz-instruction"
-            ref={instructionRef}
-            tabIndex={-1}
-          >
-            {getModeInstruction(question.mode, bank)}
-          </p>
-
-          {(question.mode === 'en-zh' || question.mode === 'zh-en') && (
-            <div
-              className={`quiz-prompt ${
-                question.mode === 'en-zh' ? 'quiz-prompt--term' : 'quiz-prompt--meaning'
-              }`}
-            >
-              {question.mode === 'en-zh' ? (
-                <>
-                  <p className="quiz-prompt__term">{entry.term}</p>
-                  {entry.bank !== 'roots' && (
-                    <AudioButton
-                      text={entry.term}
-                      label={`Listen to ${entry.term}`}
-                      className="quiz-prompt__audio"
-                    />
-                  )}
-                </>
-              ) : (
-                <Gloss pos={entry.pos} clue={entry.clue} className="quiz-prompt__gloss" />
-              )}
             </div>
-          )}
 
-          {question.mode === 'spelling' && (
-            <>
-              <div className="quiz-prompt quiz-prompt--meaning quiz-prompt--spelling">
-                <Gloss pos={entry.pos} clue={entry.clue} className="quiz-prompt__gloss" />
+            {isMeaningPrompt ? (
+              <>
+                <div className="prompt-row">
+                  <p className="prompt-word">{entry.term}</p>
+                  {entry.bank !== 'roots' && (
+                    <AudioButton text={entry.term} label={`Listen to ${entry.term}`} size={22} />
+                  )}
+                </div>
+                <div className="prompt-meta">
+                  {entry.pos.length > 0 && (
+                    <span className="pos-tag">{entry.pos.join('/')}.</span>
+                  )}
+                  <span className="prompt-hint">{getModeInstruction(question.mode, entry.bank)}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="prompt-gloss-block">
+                  <Gloss pos={entry.pos} clue={entry.clue} className="prompt-gloss" />
+                </div>
+                <div className="prompt-meta">
+                  <span className="prompt-hint">{getModeInstruction(question.mode, entry.bank)}</span>
+                </div>
+              </>
+            )}
+
+            {isSpelling ? (
+              <>
                 <p className="spelling-hint" id="spelling-hint">
                   <span className="spelling-hint__label">Letter hint</span>
                   <span className="spelling-hint__shape" aria-hidden="true">
@@ -341,162 +774,250 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
                     The answer has {entry.term.replace(/\s/g, '').length} letters.
                   </span>
                 </p>
-              </div>
 
-              <form className="spelling-form" onSubmit={handleSpellingSubmit} noValidate>
-                <label className="sr-only" htmlFor="spelling-answer">
-                  Your spelling answer
-                </label>
-                <input
-                  ref={inputRef}
-                  id="spelling-answer"
-                  className={`spelling-input${
-                    phase === 'feedback' ? (wasCorrect ? ' is-correct' : ' is-wrong') : ''
-                  }`}
-                  type="text"
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder="Type the English word or morpheme..."
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  readOnly={phase === 'feedback'}
-                  aria-describedby="spelling-hint"
-                  aria-invalid={phase === 'feedback' && !wasCorrect ? true : undefined}
-                />
-                <button
-                  type="submit"
-                  className="btn btn--accent"
-                  disabled={phase === 'feedback' || draft.trim().length === 0}
-                >
-                  {phase === 'feedback' ? 'Checked' : 'Check answer'}
-                </button>
-              </form>
-            </>
-          )}
-
-          {question.mode !== 'spelling' && (
-            <div className="answer-grid" role="group" aria-label="Answer choices">
-              {question.options.map((option, optionIndex) => {
-                const isCorrectOption = phase === 'feedback' && option.value === question.answer;
-                const isWrongOption =
-                  phase === 'feedback' && selected === option.value && option.value !== question.answer;
-                const isDimmed = phase === 'feedback' && !isCorrectOption && !isWrongOption;
-
-                return (
+                <form className="spelling-form" onSubmit={handleSpellingSubmit} noValidate>
+                  <label className="sr-only" htmlFor="spelling-answer">
+                    Your spelling answer
+                  </label>
+                  <input
+                    ref={inputRef}
+                    id="spelling-answer"
+                    className={`spelling-input${
+                      current ? (current.correct ? ' is-correct' : ' is-wrong') : ''
+                    }`}
+                    type="text"
+                    value={current ? current.selected : (drafts[index] ?? '')}
+                    onChange={(event) => handleDraftChange(event.target.value)}
+                    placeholder="Type the English word or morpheme..."
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    readOnly={Boolean(current) || submitting}
+                    aria-describedby="spelling-hint"
+                    aria-invalid={current && !current.correct ? true : undefined}
+                  />
                   <button
-                    key={`${option.value}-${optionIndex}`}
-                    type="button"
-                    className={`answer-option${isCorrectOption ? ' is-correct' : ''}${
-                      isWrongOption ? ' is-wrong' : ''
-                    }${isDimmed ? ' is-dimmed' : ''}`}
-                    disabled={phase === 'feedback'}
-                    onClick={() => handleOption(option)}
+                    type="submit"
+                    className="btn-primary"
+                    disabled={
+                      Boolean(current) || submitting || (drafts[index] ?? '').trim().length === 0
+                    }
                   >
-                    <span className="answer-option__letter" aria-hidden="true">
-                      {String.fromCharCode(65 + optionIndex)}
-                    </span>
-                    <span className="answer-option__content">
-                      {option.pos ? (
-                        <Gloss pos={option.pos} clue={option.clue ?? ''} />
-                      ) : (
-                        <span className="answer-option__term">{option.text}</span>
-                      )}
-                    </span>
-                    {isCorrectOption && (
-                      <Check className="answer-option__mark" size={18} aria-hidden="true" />
-                    )}
-                    {isWrongOption && (
-                      <X className="answer-option__mark" size={18} aria-hidden="true" />
-                    )}
+                    {current ? 'Checked' : submitting ? 'Checking…' : 'Check answer'}
                   </button>
-                );
-              })}
-            </div>
-          )}
+                </form>
+              </>
+            ) : (
+              <div className="answers" role="group" aria-label="Answer choices">
+                {question.options.map((option, optionIndex) => {
+                  const isCorrectOption =
+                    isAnswered &&
+                    (wasCorrect ? selectedValue === option.value : option.value === question.answer);
+                  const isWrongOption =
+                    isAnswered && !wasCorrect && selectedValue === option.value;
+                  const isDimmed = isAnswered && !isCorrectOption && !isWrongOption;
 
-          {phase === 'feedback' && (
-            <div
-              className={`feedback feedback--${wasCorrect ? 'correct' : 'incorrect'}`}
-              role="status"
-              aria-live="polite"
-            >
-              <div className="feedback__body">
-                <span className="feedback__icon" aria-hidden="true">
-                  {wasCorrect ? <CircleCheck size={22} /> : <CircleX size={22} />}
-                </span>
-                <div className="feedback__text">
-                  <p className="feedback__title">{wasCorrect ? 'Correct!' : 'Not quite.'}</p>
-                  <p className="feedback__answer">
-                    {!wasCorrect && (
-                      <span>
-                        {question.mode === 'en-zh' ? 'Correct meaning: ' : 'Correct answer: '}
+                  return (
+                    <button
+                      key={`${option.value}-${optionIndex}`}
+                      type="button"
+                      className={`answer${isCorrectOption ? ' is-correct' : ''}${
+                        isWrongOption ? ' is-wrong' : ''
+                      }${isDimmed ? ' is-dimmed' : ''}`}
+                      disabled={isAnswered || submitting}
+                      onClick={() => handleOption(option)}
+                    >
+                      <span className="answer-letter" aria-hidden="true">
+                        {String.fromCharCode(65 + optionIndex)}
                       </span>
-                    )}
-                    {question.mode === 'en-zh' ? (
-                      <Gloss pos={entry.pos} clue={entry.clue} />
-                    ) : (
-                      <strong className="feedback__term">{entry.term}</strong>
-                    )}
-                  </p>
-                  {question.mode !== 'en-zh' && (
-                    <p className="feedback__gloss">
-                      <Gloss pos={entry.pos} clue={entry.clue} />
-                    </p>
-                  )}
-                  {!wasCorrect && question.mode === 'spelling' && selected && (
-                    <p className="feedback__yours">
-                      You wrote: <span>{selected}</span>
-                    </p>
-                  )}
-                </div>
+                      <span className="answer-text">
+                        {option.pos ? (
+                          <Gloss pos={option.pos} clue={option.clue ?? ''} />
+                        ) : (
+                          <span className="answer-term">{option.text}</span>
+                        )}
+                      </span>
+                      {isCorrectOption && (
+                        <Check className="answer-mark" size={18} aria-hidden="true" />
+                      )}
+                      {isWrongOption && (
+                        <X className="answer-mark" size={18} aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+            )}
 
+            {current && (
+              <div
+                className={`feedback feedback--${current.correct ? 'correct' : 'incorrect'}`}
+                role="status"
+                aria-live="polite"
+              >
+                <div className="feedback__body">
+                  <span className="feedback__icon" aria-hidden="true">
+                    {current.correct ? <CircleCheck size={22} /> : <CircleX size={22} />}
+                  </span>
+                  <div className="feedback__text">
+                    <div className="feedback__headline">
+                      <p className="feedback__title">
+                        {current.correct ? 'Correct!' : 'Not quite.'}
+                      </p>
+                      {current.progress.learned && (
+                        <span
+                          className="learned-badge"
+                          title="Two correct answers in a row — marked as learned"
+                        >
+                          LEARNED
+                        </span>
+                      )}
+                    </div>
+                    <p className="feedback__answer">
+                      {!current.correct && (
+                        <span>
+                          {question.mode === 'en-zh' ? 'Correct meaning: ' : 'Correct answer: '}
+                        </span>
+                      )}
+                      {question.mode === 'en-zh' ? (
+                        <Gloss pos={entry.pos} clue={entry.clue} />
+                      ) : (
+                        <strong className="feedback__term">{entry.term}</strong>
+                      )}
+                    </p>
+                    {question.mode !== 'en-zh' && (
+                      <p className="feedback__gloss">
+                        <Gloss pos={entry.pos} clue={entry.clue} />
+                      </p>
+                    )}
+                    {!current.correct && question.mode === 'spelling' && current.selected && (
+                      <p className="feedback__yours">
+                        You wrote: <span>{current.selected}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {!current.correct && (
+                  <button
+                    ref={okRef}
+                    type="button"
+                    className="btn-primary feedback__ok"
+                    onClick={() => void handleNext()}
+                    disabled={completing}
+                  >
+                    OK
+                  </button>
+                )}
+              </div>
+            )}
+
+            {actionError && (
+              <p className="inline-alert" role="alert">
+                {actionError}
+              </p>
+            )}
+
+            <div className="quiz-progress-wrap">
+              <div className="quiz-progress-label">
+                <span>Round progress</span>
+                <span>
+                  {roundProgress} / {questions.length}
+                </span>
+              </div>
+              <ProgressBar value={roundProgress} max={questions.length} label="Round progress" />
+            </div>
+
+            <div className="quiz-nav" role="group" aria-label="Question navigation">
               <button
                 type="button"
-                className="btn btn--primary feedback__next"
-                onClick={handleNext}
-                autoFocus
+                className="btn-ghost quiz-nav__button"
+                onClick={handlePrevious}
+                disabled={index === 0 || busy}
+                title="Previous question"
               >
-                {isLast ? 'See results' : 'Next question'}{' '}
-                <ArrowRight size={17} aria-hidden="true" />
+                <ChevronLeft size={17} aria-hidden="true" /> Previous
+              </button>
+              <button
+                ref={nextRef}
+                type="button"
+                className="btn-primary quiz-nav__button"
+                onClick={() => void handleNext()}
+                disabled={!isAnswered || busy}
+                title={isLast ? 'Finish and see results' : 'Next question'}
+              >
+                {completing ? 'Finishing…' : 'Next'}
+                <ChevronRight size={17} aria-hidden="true" />
               </button>
             </div>
-          )}
-        </article>
+          </section>
+
+          <section className="metrics-panel" aria-label="Round statistics">
+            <Metric value={String(correctCount)} label="Correct" />
+            <Metric
+              value={runningAccuracy === null ? '—' : `${runningAccuracy}%`}
+              label="Accuracy"
+            />
+            <Metric value={`x${combo}`} label="Combo" />
+            <Metric
+              value={`${formatCount(overview.todayAnswered)}/${overview.dailyGoal}`}
+              label="Today's goal"
+            />
+            <Metric value={formatCount(overview.learnedCount)} label="Learned" />
+          </section>
+        </>
       )}
-    </div>
+    </QuizFrame>
   );
 }
 
-/** Validates the route, then mounts a fresh session keyed by its settings. */
+/** Validates the route against server-loaded vocab, then mounts a fresh session. */
 export function QuizPage() {
   const params = useParams();
   const [searchParams] = useSearchParams();
-  const bank = isBankId(params.bank) ? params.bank : null;
+  const { store, libraries } = useVocab();
+  const rawBank = params.bank ?? '';
   const mode = isSessionMode(params.mode) ? params.mode : null;
   const scopeId = params.scopeId ?? '';
 
-  if (!bank || !mode) return <Navigate to="/" replace />;
-  if (scopeId !== 'all' && !getGroupInfo(bank, scopeId)) {
+  if (!mode) return <Navigate to="/" replace />;
+
+  if (rawBank === 'mistakes') {
+    // Mistakes re-tests run every active mistake (mixed across libraries).
+    if (scopeId !== 'all') return <Navigate to="/mistakes" replace />;
+    return (
+      <QuizSession
+        key={`mistakes:${mode}`}
+        bank={null}
+        scopeId="mistakes"
+        mode={mode}
+        requestedCount="all"
+      />
+    );
+  }
+
+  const bank = isBankId(rawBank) ? rawBank : null;
+  if (!bank) return <Navigate to="/" replace />;
+  if (!libraries.some((library) => library.id === bank)) return <Navigate to="/" replace />;
+  if (scopeId !== 'all' && !store.getGroupInfo(bank, scopeId)) {
     return <Navigate to={bankPath(bank)} replace />;
   }
-  if (getScopeEntries(bank, scopeId).length === 0) {
+  if (store.getScopeEntries(bank, scopeId).length === 0) {
     return <Navigate to={bankPath(bank)} replace />;
   }
 
-  const count = parseSessionCount(searchParams.get('count'));
+  const parsedCount = parseSessionCount(searchParams.get('count'));
+  // "All" only exists for group scopes; whole-library tests stay at 10 or 20.
+  const requestedCount: RequestedCount = parsedCount === 'all' && scopeId === 'all' ? 10 : parsedCount;
 
   return (
     <QuizSession
-      key={`${bank}:${scopeId}:${mode}:${count}`}
+      key={`${bank}:${scopeId}:${mode}:${requestedCount}`}
       bank={bank}
       scopeId={scopeId}
       mode={mode}
-      requestedCount={count}
+      requestedCount={requestedCount}
     />
   );
 }
-
-

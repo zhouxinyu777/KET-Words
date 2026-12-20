@@ -1,5 +1,6 @@
 import { BANK_IDS } from '../types';
 import type { BankId, SessionMode } from '../types';
+import type { RequestedCount } from './modes';
 
 export interface BankMeta {
   id: BankId;
@@ -38,7 +39,7 @@ export const BANK_META: Record<BankId, BankMeta> = {
     title: 'Topic Words',
     navLabel: 'Topics',
     kicker: 'Library 02',
-    description: 'Everyday vocabulary grouped into 43 useful topics, from food to travel.',
+    description: 'Everyday vocabulary grouped into 43 useful topics.',
     cardDescription: 'Build word families around everyday situations and subjects.',
     groupNounSingular: 'topic',
     groupNounPlural: 'topics',
@@ -53,7 +54,7 @@ export const BANK_META: Record<BankId, BankMeta> = {
     title: 'Roots & Affixes',
     navLabel: 'Roots',
     kicker: 'Library 03',
-    description: 'Prefixes, roots, and suffixes that help you unlock unfamiliar words.',
+    description: 'Prefixes, roots, and suffixes for unlocking new words.',
     cardDescription: 'Learn the building blocks behind English words.',
     groupNounSingular: 'morpheme group',
     groupNounPlural: 'morpheme groups',
@@ -83,7 +84,12 @@ export function testPath(
   bank: BankId,
   scopeId: string,
   mode: SessionMode,
-  count: number,
+  count: RequestedCount,
 ): string {
   return `/test/${bank}/${scopeId}/${mode}?count=${count}`;
+}
+
+/** Route for a re-test of all active mistakes (server picks every active mistake). */
+export function mistakesTestPath(mode: SessionMode): string {
+  return `/test/mistakes/all/${mode}`;
 }

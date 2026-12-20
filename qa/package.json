@@ -1,0 +1,18 @@
+{
+  "name": "ket-words-qa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Self-contained QA harness, traceability matrix and acceptance tests for KET Words. Owns the isolated ket_words_test database and dedicated QA ports only.",
+  "scripts": {
+    "db:reset": "node tools/reset-test-db.mjs",
+    "harness": "node tools/run-mysql-harness.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "test:api": "node tools/run-api-tests.mjs",
+    "e2e": "node e2e/run-e2e.mjs",
+    "plan:check": "node tools/check-plan.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

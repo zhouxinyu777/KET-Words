@@ -1,0 +1,363 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import { Router } from 'express';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { AppConfig } from '../config.ts';
+import { createRequireAuth, getAuth } from '../auth/session.ts';
+import { withTransaction } from '../db/pool.ts';
+import { ApiError, asyncHandler } from '../http/errors.ts';
+import {
+  addUnknownFieldIssues,
+  assertNoIssues,
+  readRequiredString,
+  requireObjectBody,
+} from '../http/validation.ts';
+import type { FieldIssue } from '../http/validation.ts';
+import { SESSION_COLUMNS, SESSION_SCOPE_TYPES, toSessionView } from '../sessions/view.ts';
+import type { SessionRow, SessionScopeType } from '../sessions/view.ts';
+import { isSessionMode } from '../types.ts';
+import type { SessionMode } from '../types.ts';
+
+interface ScopeEntryRow extends RowDataPacket {
+  id: string;
+  learned: number | boolean;
+}
+
+interface ScopeIdRow extends RowDataPacket {
+  id: string;
+}
+
+interface EntryIdRow extends RowDataPacket {
+  id: string;
+}
+
+/** Fisher-Yates shuffle using cryptographic randomness. */
+function shuffled(items: readonly string[]): string[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const target = randomInt(index + 1);
+    const current = copy[index];
+    const other = copy[target];
+    if (current === undefined || other === undefined) continue;
+    copy[index] = other;
+    copy[target] = current;
+  }
+  return copy;
+}
+
+function parseOptionalId(
+  body: Record<string, unknown>,
+  field: 'libraryId' | 'groupId',
+  maxLength: number,
+  issues: FieldIssue[],
+): string | undefined {
+  const raw = body[field];
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'string') {
+    issues.push({ field, message: `${field} must be a string when provided.` });
+    return undefined;
+  }
+  const value = raw.trim();
+  if (value.length === 0 || value.length > maxLength) {
+    issues.push({ field, message: `${field} must be 1-${maxLength} characters when provided.` });
+    return undefined;
+  }
+  return value;
+}
+
+/**
+ * Test session endpoints.
+ *
+ * POST /api/sessions            start a session and get its planned entryIds
+ * GET  /api/sessions            list the caller's sessions (newest first)
+ * POST /api/sessions/:id/complete  finish a session; totals come from tracked answers
+ *
+ * Scope rules:
+ *   library   plannedCount 10 or 20 only (never "all")
+ *   group     plannedCount 10, 20, "all" or null ("all"/null = every entry in the group)
+ *   mistakes  plannedCount "all" or null only; pool = active mistakes (409 NO_MISTAKES if empty)
+ * When fewer entries exist than requested, plannedCount resolves to the pool size.
+ */
+export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
+  const router = Router();
+  const requireAuth = createRequireAuth(pool, config);
+
+  router.post(
+    '/',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const userId = getAuth(res).user.id;
+      const body = requireObjectBody(req.body);
+      const issues: FieldIssue[] = [];
+      addUnknownFieldIssues(body, ['scopeType', 'libraryId', 'groupId', 'mode', 'plannedCount'], issues);
+
+      const scopeInput = readRequiredString(body, 'scopeType', issues, { min: 1, max: 16 });
+      let scopeType: SessionScopeType | undefined;
+      if (scopeInput !== undefined) {
+        if ((SESSION_SCOPE_TYPES as readonly string[]).includes(scopeInput)) {
+          scopeType = scopeInput as SessionScopeType;
+        } else {
+          issues.push({ field: 'scopeType', message: 'scopeType must be one of "library", "group", or "mistakes".' });
+        }
+      }
+
+      const modeInput = readRequiredString(body, 'mode', issues, { min: 1, max: 16 });
+      let mode: SessionMode | undefined;
+      if (modeInput !== undefined) {
+        if (isSessionMode(modeInput)) mode = modeInput;
+        else issues.push({ field: 'mode', message: 'mode must be one of "en-zh", "zh-en", "spelling", or "mixed".' });
+      }
+
+      const libraryId = parseOptionalId(body, 'libraryId', 32, issues);
+      const groupId = parseOptionalId(body, 'groupId', 100, issues);
+      const hasGroupId = body.groupId !== undefined && body.groupId !== null;
+      const hasLibraryId = body.libraryId !== undefined && body.libraryId !== null;
+
+      // plannedCount is required unless noted; null is the explicit "All" marker
+      // allowed for group and mistakes scopes. Missing is distinct from null.
+      const rawPlanned = body.plannedCount;
+      if (scopeType === 'library') {
+        if (libraryId === undefined && !hasLibraryId) {
+          issues.push({ field: 'libraryId', message: "libraryId is required when scopeType is 'library'." });
+        }
+        if (hasGroupId) {
+          issues.push({ field: 'groupId', message: "groupId is only allowed when scopeType is 'group'." });
+        }
+        if (!(rawPlanned === 10 || rawPlanned === 20)) {
+          issues.push({ field: 'plannedCount', message: "plannedCount must be 10 or 20 when scopeType is 'library'." });
+        }
+      } else if (scopeType === 'group') {
+        if (libraryId === undefined && !hasLibraryId) {
+          issues.push({ field: 'libraryId', message: "libraryId is required when scopeType is 'group'." });
+        }
+        if (groupId === undefined && !hasGroupId) {
+          issues.push({ field: 'groupId', message: "groupId is required when scopeType is 'group'." });
+        }
+        if (!(rawPlanned === 10 || rawPlanned === 20 || rawPlanned === 'all' || rawPlanned === null)) {
+          issues.push({
+            field: 'plannedCount',
+            message: "plannedCount must be 10, 20, \"all\", or null when scopeType is 'group'.",
+          });
+        }
+      } else if (scopeType === 'mistakes') {
+        if (hasGroupId) {
+          issues.push({ field: 'groupId', message: "groupId is only allowed when scopeType is 'group'." });
+        }
+        if (!(rawPlanned === 'all' || rawPlanned === null)) {
+          issues.push({
+            field: 'plannedCount',
+            message: "plannedCount must be \"all\" or null when scopeType is 'mistakes'.",
+          });
+        }
+      } else if (scopeType !== undefined) {
+        // Unreachable with the allowed set above, kept for exhaustiveness.
+        issues.push({ field: 'scopeType', message: 'Unsupported scopeType.' });
+      }
+
+      // A malformed id (present but wrong type/too long) has already produced an
+      // issue; the required checks above only fire when the field was absent.
+      assertNoIssues(issues);
+
+      const validScope = scopeType as SessionScopeType;
+      const validMode = mode as SessionMode;
+
+      if (validScope === 'library' || validScope === 'group') {
+        const [libraryRows] = await pool.query<ScopeIdRow[]>(
+          'SELECT `id` FROM `libraries` WHERE `id` = ? LIMIT 1',
+          [libraryId],
+        );
+        if (!libraryRows[0]) throw new ApiError(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
+      }
+      if (validScope === 'mistakes' && libraryId !== undefined) {
+        const [libraryRows] = await pool.query<ScopeIdRow[]>(
+          'SELECT `id` FROM `libraries` WHERE `id` = ? LIMIT 1',
+          [libraryId],
+        );
+        if (!libraryRows[0]) throw new ApiError(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
+      }
+      if (validScope === 'group') {
+        const [groupRows] = await pool.query<ScopeIdRow[]>(
+          'SELECT `id` FROM `groups` WHERE `library_id` = ? AND `id` = ? LIMIT 1',
+          [libraryId, groupId],
+        );
+        if (!groupRows[0]) throw new ApiError(404, 'GROUP_NOT_FOUND', 'Group not found.');
+      }
+
+      let entryIds: string[];
+
+      if (validScope === 'mistakes') {
+        const params: unknown[] = [userId];
+        let sql =
+          'SELECT m.`entry_id` AS `id` FROM `user_mistakes` m ' +
+          'JOIN `entries` e ON e.`id` = m.`entry_id` ' +
+          'LEFT JOIN `user_entry_progress` p ON p.`user_id` = m.`user_id` AND p.`entry_id` = m.`entry_id` ' +
+          'WHERE m.`user_id` = ? AND m.`active` = 1 AND COALESCE(p.`learned`, 0) = 0';
+        if (libraryId !== undefined) {
+          sql += ' AND e.`library_id` = ?';
+          params.push(libraryId);
+        }
+        sql += ' ORDER BY m.`last_mistaken_at` DESC, m.`entry_id` ASC';
+        const [rows] = await pool.query<EntryIdRow[]>(sql, params);
+        if (rows.length === 0) {
+          throw new ApiError(409, 'NO_MISTAKES', 'There are no active mistakes to review.');
+        }
+        entryIds = rows.map((row) => row.id);
+      } else {
+        const params: unknown[] = [userId, libraryId];
+        let sql =
+          'SELECT e.`id`, COALESCE(p.`learned`, 0) AS `learned` FROM `entries` e ' +
+          'LEFT JOIN `user_entry_progress` p ON p.`user_id` = ? AND p.`entry_id` = e.`id` ' +
+          'WHERE e.`library_id` = ?';
+        if (validScope === 'group') {
+          sql += ' AND e.`group_id` = ?';
+          params.push(groupId);
+        }
+        sql += ' ORDER BY e.`order_index` ASC, e.`id` ASC';
+        const [rows] = await pool.query<ScopeEntryRow[]>(sql, params);
+        const allIds = rows.map((row) => row.id);
+
+        if (validScope === 'group' && (rawPlanned === 'all' || rawPlanned === null)) {
+          entryIds = allIds;
+        } else {
+          const requested = rawPlanned === 20 ? 20 : 10;
+          const notLearned: string[] = [];
+          const learned: string[] = [];
+          for (const row of rows) {
+            if (Number(row.learned) === 0) notLearned.push(row.id);
+            else learned.push(row.id);
+          }
+          // Prefer entries not yet LEARNED; random order within each group;
+          // top up with learned entries when the pool is bigger than requested.
+          entryIds = [...shuffled(notLearned), ...shuffled(learned)].slice(
+            0,
+            Math.min(requested, allIds.length),
+          );
+        }
+        if (entryIds.length === 0) {
+          throw new ApiError(409, 'EMPTY_SCOPE', 'No entries are available in this scope.');
+        }
+      }
+
+      const sessionId = randomUUID();
+      const now = new Date();
+      const libraryIdForRow = validScope === 'mistakes' ? (libraryId ?? null) : (libraryId as string);
+      const groupIdForRow = validScope === 'group' ? (groupId as string) : null;
+
+      const session = await withTransaction(pool, async (connection) => {
+        await connection.query(
+          'INSERT INTO `test_sessions` ' +
+            '(`id`, `user_id`, `library_id`, `scope_type`, `group_id`, `mode`, `planned_count`, ' +
+            '`entry_ids`, `status`, `answered_count`, `correct_count`, `started_at`) ' +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, ?)",
+          [
+            sessionId,
+            userId,
+            libraryIdForRow,
+            validScope,
+            groupIdForRow,
+            validMode,
+            entryIds.length,
+            JSON.stringify(entryIds),
+            now,
+          ],
+        );
+        const [rows] = await connection.query<SessionRow[]>(
+          `SELECT ${SESSION_COLUMNS} FROM \`test_sessions\` WHERE \`id\` = ? AND \`user_id\` = ? LIMIT 1`,
+          [sessionId, userId],
+        );
+        const row = rows[0];
+        if (!row) throw new Error('Inserted test session could not be read back.');
+        return toSessionView(row);
+      });
+
+      res.status(201).json({ session });
+    }),
+  );
+
+  // GET /api/sessions?limit=20&status=all|active|completed
+  router.get(
+    '/',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const userId = getAuth(res).user.id;
+      const issues: FieldIssue[] = [];
+
+      let limit = 20;
+      if (req.query.limit !== undefined) {
+        const raw = req.query.limit;
+        if (typeof raw !== 'string' || !/^\d+$/.test(raw)) {
+          issues.push({ field: 'limit', message: 'limit must be an integer between 1 and 50.' });
+        } else {
+          const value = Number(raw);
+          if (value < 1 || value > 50) {
+            issues.push({ field: 'limit', message: 'limit must be an integer between 1 and 50.' });
+          } else {
+            limit = value;
+          }
+        }
+      }
+
+      let status: 'all' | 'active' | 'completed' = 'all';
+      if (req.query.status !== undefined) {
+        const raw = req.query.status;
+        if (raw === 'all' || raw === 'active' || raw === 'completed') {
+          status = raw;
+        } else {
+          issues.push({ field: 'status', message: 'status must be one of "all", "active", or "completed".' });
+        }
+      }
+      assertNoIssues(issues);
+
+      const params: unknown[] = [userId];
+      let where = '`user_id` = ?';
+      if (status !== 'all') {
+        where += ' AND `status` = ?';
+        params.push(status);
+      }
+      const [rows] = await pool.query<SessionRow[]>(
+        `SELECT ${SESSION_COLUMNS} FROM \`test_sessions\` WHERE ${where} ` +
+          'ORDER BY `started_at` DESC, `id` DESC LIMIT ?',
+        [...params, limit],
+      );
+      res.status(200).json({ sessions: rows.map(toSessionView) });
+    }),
+  );
+
+  // POST /api/sessions/:id/complete (no body required); totals come from tracked answers.
+  router.post(
+    '/:id/complete',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const userId = getAuth(res).user.id;
+      const rawId: unknown = req.params.id;
+      const sessionId = typeof rawId === 'string' ? rawId : '';
+      if (sessionId.length === 0 || sessionId.length > 64) {
+        throw new ApiError(404, 'SESSION_NOT_FOUND', 'Test session not found.');
+      }
+      const now = new Date();
+
+      const session = await withTransaction(pool, async (connection) => {
+        const [rows] = await connection.query<SessionRow[]>(
+          `SELECT ${SESSION_COLUMNS} FROM \`test_sessions\` WHERE \`id\` = ? AND \`user_id\` = ? FOR UPDATE`,
+          [sessionId, userId],
+        );
+        const row = rows[0];
+        if (!row) throw new ApiError(404, 'SESSION_NOT_FOUND', 'Test session not found.');
+        if (row.status !== 'active') {
+          throw new ApiError(409, 'SESSION_NOT_ACTIVE', 'Test session is no longer active.');
+        }
+        await connection.query(
+          "UPDATE `test_sessions` SET `status` = 'completed', `completed_at` = ? " +
+            'WHERE `id` = ? AND `user_id` = ?',
+          [now, sessionId, userId],
+        );
+        row.status = 'completed';
+        row.completed_at = now;
+        return toSessionView(row);
+      });
+
+      res.status(200).json({ session });
+    }),
+  );
+
+  return router;
+}

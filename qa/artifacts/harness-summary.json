@@ -1,0 +1,173 @@
+{
+  "startedAt": "2026-12-20T15:38:29.156Z",
+  "database": "ket_words_test",
+  "apiPort": 3101,
+  "baseUrl": "http://127.0.0.1:3101",
+  "guards": {
+    "ok": true,
+    "checks": 28,
+    "failures": [],
+    "envFilePresent": true
+  },
+  "preparation": {
+    "ok": true,
+    "steps": [
+      {
+        "step": "migrate",
+        "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:migrate",
+        "ok": true,
+        "exitCode": 0,
+        "durationMs": 396,
+        "outputTail": "Applied migration 001_initial_schema.sql\nDatabase `ket_words_test` is ready: 1 migration(s) applied, 0 already applied.",
+        "errorTail": "$ node server/src/db/migrate.ts"
+      },
+      {
+        "step": "seed",
+        "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:seed",
+        "ok": true,
+        "exitCode": 0,
+        "durationMs": 352,
+        "outputTail": "  units: 30 groups, 1486 entries\n  topics: 43 groups, 1253 entries\n  roots: 3 groups, 104 entries\nSeed complete for `ket_words_test`: 3 libraries, 76 groups, 2843 entries verified.",
+        "errorTail": "$ node server/src/db/seed.ts"
+      }
+    ],
+    "counts": {
+      "auth_sessions": 0,
+      "entries": 2843,
+      "groups": 76,
+      "libraries": 3,
+      "schema_migrations": 1,
+      "test_session_answers": 0,
+      "test_sessions": 0,
+      "user_daily_stats": 0,
+      "user_entry_progress": 0,
+      "user_mistakes": 0,
+      "user_mode_stats": 0,
+      "users": 0
+    },
+    "groupsByBank": {
+      "roots": 3,
+      "topics": 43,
+      "units": 30
+    },
+    "entriesByBank": {
+      "roots": 104,
+      "topics": 1253,
+      "units": 1486
+    },
+    "missingTables": [],
+    "errors": [],
+    "logFile": "C:\\DSHWorkspace\\Coding\\KET-Words\\qa\\artifacts\\logs\\harness-2026-12-20T15-38-30-051Z.log"
+  },
+  "idempotency": {
+    "ok": true,
+    "steps": [
+      {
+        "step": "migrate",
+        "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:migrate",
+        "ok": true,
+        "exitCode": 0,
+        "durationMs": 245,
+        "outputTail": "Database `ket_words_test` is ready: 0 migration(s) applied, 1 already applied.",
+        "errorTail": "$ node server/src/db/migrate.ts"
+      },
+      {
+        "step": "seed",
+        "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:seed",
+        "ok": true,
+        "exitCode": 0,
+        "durationMs": 326,
+        "outputTail": "  units: 30 groups, 1486 entries\n  topics: 43 groups, 1253 entries\n  roots: 3 groups, 104 entries\nSeed complete for `ket_words_test`: 3 libraries, 76 groups, 2843 entries verified.",
+        "errorTail": "$ node server/src/db/seed.ts"
+      }
+    ],
+    "countsUnchanged": true,
+    "errors": []
+  },
+  "backend": {
+    "started": true,
+    "pid": 16504,
+    "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run server",
+    "port": 3101,
+    "logFile": "C:\\DSHWorkspace\\Coding\\KET-Words\\qa\\artifacts\\logs\\backend-qa.log",
+    "health": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "ok",
+        "database": "up",
+        "timestamp": "2026-12-20T15:38:37.116Z"
+      }
+    },
+    "stopped": true,
+    "portReleased": true
+  },
+  "smoke": {
+    "ok": true,
+    "baseUrl": "http://127.0.0.1:3101",
+    "checks": [
+      {
+        "name": "GET /api/health -> 200 ok, database up",
+        "ok": true,
+        "detail": "status=200 body={\"ok\":true,\"status\":\"ok\",\"database\":\"up\",\"timestamp\":\"2026-12-20T15:38:37.138Z\"}"
+      },
+      {
+        "name": "GET /api/libraries -> 3 libraries (units, topics, roots) with expected counts",
+        "ok": true,
+        "detail": "units(30g/1486e), topics(43g/1253e), roots(3g/104e)"
+      },
+      {
+        "name": "GET /api/libraries/units -> 30 groups, 1486 entries equal generated.ts",
+        "ok": true,
+        "detail": "groups=30, entries=1486, full field equality vs generated.ts"
+      },
+      {
+        "name": "GET /api/libraries/topics -> 43 groups, 1253 entries equal generated.ts",
+        "ok": true,
+        "detail": "groups=43, entries=1253, full field equality vs generated.ts"
+      },
+      {
+        "name": "GET /api/libraries/roots -> 3 groups, 104 entries equal generated.ts",
+        "ok": true,
+        "detail": "groups=3, entries=104, full field equality vs generated.ts"
+      },
+      {
+        "name": "GET /api/libraries/nope -> 404 JSON LIBRARY_NOT_FOUND",
+        "ok": true,
+        "detail": "{\"error\":{\"code\":\"LIBRARY_NOT_FOUND\",\"message\":\"Library not found.\"}}"
+      },
+      {
+        "name": "GET /api/qa-no-such-route -> 404 JSON NOT_FOUND",
+        "ok": true,
+        "detail": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"API route not found.\"}}"
+      },
+      {
+        "name": "MySQL ket_words_test: 3 libraries, 76 groups, 2843 entries, no orphans",
+        "ok": true,
+        "detail": "libraries=3, groups=76, entries=2843, orphans=0"
+      }
+    ],
+    "database": "ket_words_test"
+  },
+  "protectedDatabase": {
+    "name": "ket_words",
+    "existedBefore": true,
+    "existedAfter": true,
+    "unchanged": true,
+    "diff": []
+  },
+  "port5173": {
+    "listeningBefore": true,
+    "listeningAfter": true,
+    "pidsBefore": [
+      16740
+    ],
+    "pidsAfter": [
+      16740
+    ],
+    "untouched": true
+  },
+  "ok": true,
+  "errors": [],
+  "finishedAt": "2026-12-20T15:38:39.930Z"
+}

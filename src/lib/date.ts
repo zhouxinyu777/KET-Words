@@ -1,4 +1,4 @@
-/** Local calendar day as YYYY-MM-DD (never UTC, so late study sessions still count today). */
+/** Local calendar day as YYYY-MM-DD. */
 export function toDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -6,37 +6,11 @@ export function toDateKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function addDays(date: Date, amount: number): Date {
+function addDays(date: Date, amount: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + amount);
 }
 
-/**
- * Counts consecutive practice days ending today. A streak stays alive until the
- * end of the day after the last practice session.
- */
-export function calculateDayStreak(practiceDays: readonly string[], today: Date = new Date()): number {
-  const days = new Set(practiceDays);
-  let cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-  if (!days.has(toDateKey(cursor))) {
-    cursor = addDays(cursor, -1);
-  }
-
-  let streak = 0;
-  while (days.has(toDateKey(cursor))) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
-}
-
-export function getGreeting(date: Date = new Date()): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
+/** "Today" / "Yesterday" / "20 Dec" relative to the viewer's local calendar. */
 export function formatSessionDate(iso: string, today: Date = new Date()): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return 'Recently';

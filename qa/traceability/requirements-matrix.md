@@ -1,0 +1,91 @@
+# KET Words v2 — requirements traceability matrix
+
+Owner: qa-engineer (t6). Source of truth for *what must be proven*, mapping the ten
+requested changes and the agreed edge cases to concrete, executable test cases in
+[`acceptance-test-plan.md`](./acceptance-test-plan.md).
+
+Legend
+
+- **API/DB** — automated against the real backend + isolated `ket_words_test` MySQL database
+  (QA phase t7, `qa/tests/`).
+- **UI** — planned headless-Chrome browser checks at 1440×960 and 390×844 against the built
+  app served by the QA backend on port 3101 (QA phase t8, `qa/e2e/`).
+- **Harness** — automated by this task's self-contained harness (`qa/tools/`).
+- Status values used in test reports: `PASS`, `FAIL`, `BLOCKED`, `NOT RUN`.
+  This matrix lists planned coverage only; results and evidence are recorded per phase in
+  `qa/reports/api.md` (t7), `qa/reports/e2e.md` (t8) and `qa/artifacts/`.
+
+Scope notes agreed by the team
+
+- LEARNED = two **consecutive** correct answers for the same entry; a wrong answer resets
+  the streak, deactivates learned status, and (re)activates the entry as an active mistake.
+- Active mistakes = wrong-answered entries that are not currently learned. Mistakes re-test
+  runs **all** active mistakes.
+- `All` is offered for group scopes (unit / topic / root group), never for whole-library
+  tests; whole-library tests remain 10/20.
+- Auth-first: unauthenticated visitors see login/register; every app page requires an account.
+- Daily goal / today's answered count remains as a soft stat; only the day streak is removed.
+- Audio: browser `SpeechSynthesis` for English pronunciation (en-zh), Web Audio API for
+  feedback chimes; no recorded assets.
+
+---
+
+## 1. Requirement → test coverage
+
+| Req | Requested change | Acceptance criteria (observable) | API/DB cases | UI (browser) cases | Evidence produced by |
+|---|---|---|---|---|---|
+| **R1** | Qwerty Learner-style UI per approved mockups | Dark theme matches the approved `.qa/preview` home/quiz/progress mockups (palette, typography, layout); works at 1440×960 and 390×844; no horizontal overflow; no console errors; production code never reads `.qa/`; approved metrics panels present (Correct, Accuracy, Combo, Today's goal, Learned) | UI-05 (static scan), UI-07 (a11y/DOM hooks) | UI-01, UI-02, UI-03, UI-04, UI-05, UI-07, UI-08 | t8 browser QA, screenshots under `qa/artifacts/screenshots/`, `qa/reports/e2e.md` |
+| **R2** | MySQL backend | Clean `ket_words_test` can be created from scratch and seeded with the backend's own migrate/seed commands; 3 libraries / 76 groups / 2,843 entries; API reads vocabulary from MySQL; data survives server restart; QA never touches `ket_words` | DATA-01, DATA-02, DATA-04, DATA-07, HARNESS-01, HARNESS-02 | UI-05 | `qa/tools/run-mysql-harness.mjs`, t7 DB/API suite, `qa/reports/api.md` |
+| **R3** | User management | Register / login / logout / me with validation, duplicate-email rejection, bcrypt hashing, HttpOnly cookie auth, uniform errors, protected APIs 401, account settings, strict per-user isolation; unauthenticated visitors see login/register; logout clears access | AUTH-01…AUTH-10, AUTH-12 | UI-06, AUTH-11, AUDIO-05 | t7 auth suite, t8 browser QA |
+| **R4** | DB stores libraries / groups / entries / user progress / user mistakes | Schema contains those tables (+ mode stats, daily stats, sessions) with FKs/keys; all 2,843 entries match `generated.ts`; answer writes update progress + mistakes rows; no orphan rows; seed preserves user data | DATA-01…DATA-08, LEARN-06, MISTAKE-01 | PROG-02 | t7 schema + DB assertions |
+| **R5** | PREVIOUS / NEXT on every quiz question | Both controls are rendered on every question in every mode and scope; PREVIOUS returns to the previous question showing its recorded feedback without re-scoring; NEXT goes forward / to results; edge questions disable rather than hide the control; works with auto-advance timer; skipped questions are not counted | — | NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06 | t8 browser QA |
+| **R6** | Test counts 10 / 20 / All for group scopes | Group launchers (unit, topic, root group) offer 10/20/All; All = every entry in the group (fixtures: 58, 87/61, 49/36/19); 10/20 capped at group size; whole-library stays 10/20 only; session API validates counts and stores them; no duplicate entries in a single-mode round; completion totals consistent | COUNT-05, COUNT-06, COUNT-07 | COUNT-01, COUNT-02, COUNT-03, COUNT-04 | t7 API suite, t8 browser QA |
+| **R7** | Correct → sign + bright success sound then auto-advance; wrong → sign + correct answer, waits for OK/NEXT | Correct: visible success sign, Web Audio success chime, automatic advance after a short delay with no user action. Wrong: visible error sign and the correct answer text, does **not** auto-advance, waits for OK or NEXT. Correctness is computed server-side for en-zh, zh-en and spelling (case/variants/same-meaning synonyms); double submission is harmless; feedback is announced/accessible | ANS-03, ANS-04, ANS-05 (API side) | ANS-01, ANS-02, ANS-06, ANS-07 | t7 evaluation suite, t8 browser QA (timing measured) |
+| **R8** | Mark LEARNED after answering the same entry correctly twice | First correct → streak 1, not learned. Second consecutive correct (same entry) → learned. Correct→wrong→correct → not learned. Wrong after learned → learned cleared, streak reset, entry returns to active mistakes. Learned state is per user + entry and persists across sessions; shown as LEARNED in UI | LEARN-01…LEARN-06, MISTAKE-02, MISTAKE-03 | UI-03 (LEARNED badge visible after two corrects), PROG-01 | t7 learned suite, t8 browser QA |
+| **R9** | en-zh auto-play word audio switch persisted per user | Switch is present in the en-zh quiz, initial value comes from the signed-in user's server settings; toggling persists immediately to MySQL; after reload and fresh login the same value is restored; other users are unaffected; when on, each en-zh question automatically speaks the English word via `speechSynthesis`; when off, no auto speech (manual play still works); graceful when speech is unavailable | AUTH-12, AUDIO-02, AUDIO-05 (API persistence) | AUDIO-01, AUDIO-03, AUDIO-04, AUDIO-05, AUDIO-06 | t7 settings suite, t8 browser QA |
+| **R10** | Remove day-streak from Home and Progress; no daily-practice requirement | No day-streak / streak-days metric or copy on Home, Progress or the quiz metrics panel; no day-streak fields in API responses or schema (no `practiceDays`, no `streak` days); no daily-practice gate — a test can be started any time even with zero answers today; daily goal / today's answered stays as a soft stat | STREAK-03, PROG-01, COUNT-05 (start with 0 today) | STREAK-01, STREAK-02, STREAK-04, STREAK-05 | t7 schema/API suite, t8 browser QA |
+
+## 2. Edge case → test coverage
+
+| Edge ID | Edge case | What must be true | Test cases |
+|---|---|---|---|
+| **E01** | Auth & session lifecycle | Register/login/logout/me work; invalid credentials give uniform errors; cookies HttpOnly; logout invalidates; tampered/missing cookies rejected; validation on bad input | AUTH-01…AUTH-09, API-01 |
+| **E02** | User isolation | User B can never read or mutate user A's progress, mistakes, sessions, settings; API ignores any client-supplied user id; Bob cannot complete Alice's session | AUTH-10, SESS-01, PROG-02, MISTAKE-05, AUDIO-05 |
+| **E03** | Data counts | Exactly 3 libraries, 76 groups (30/43/3), 2,843 entries (1486/1253/104); counts match `generated.ts` | DATA-01, DATA-02, DATA-04, DATA-08, HARNESS-01 |
+| **E04** | Learned after two corrects | First correct not learned; second consecutive correct learned; persisted per user+entry; UI marks it | LEARN-01, LEARN-02, LEARN-05, UI-03 |
+| **E05** | Wrong resets learned/streak | Wrong after learned clears learned, resets streak to 0 and reactivates the mistake; correct→wrong→correct never reaches learned | LEARN-03, LEARN-04, LEARN-06 |
+| **E06** | Active mistakes | Wrong answer creates an active mistake; list contains only wrong-answered, not-currently-learned entries; second correct removes it from active list; reactivated on later wrong | MISTAKE-01, MISTAKE-02, MISTAKE-03, MISTAKE-05, LEARN-04 |
+| **E07** | Mistake re-test | Runs all active mistakes; completing answers updates progress; zero active mistakes is handled gracefully; other users' mistakes never included | MISTAKE-04, MISTAKE-05 |
+| **E08** | All option | Offered for unit/topic/root-group scopes only; yields exactly the group's entry count; absent/rejected for whole-library tests; 10/20 capped by group size; invalid counts rejected server-side | COUNT-01, COUNT-02, COUNT-03, COUNT-04, COUNT-05, COUNT-06, COUNT-07 |
+| **E09** | PREVIOUS / NEXT | On every question in every mode; navigate both ways; disabled at ends, never hidden; returning to answered questions preserves feedback and does not re-submit; interacts safely with auto-advance | NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06 |
+| **E10** | Correct auto-advance timing | After a correct answer: success sign + chime appear, then advance automatically after the designed delay (band checked by browser QA) without input; timer must not double-advance | ANS-01, ANS-05, ANS-06, NAV-05 |
+| **E11** | Wrong answer wait / OK | Wrong answer shows error sign and the correct answer; does not advance on its own after the auto-advance delay; advances only on OK or NEXT | ANS-02, ANS-07, NAV-03 |
+| **E12** | Combo | Quiz Combo metric increments on each consecutive correct (x1, x2, x3…), resets to 0/— on a wrong answer, resets for a new round | COMBO-01 |
+| **E13** | Audio switch persistence | Default comes from server; toggle persisted to DB; survives reload/re-login; per-user isolated; drives en-zh auto-play on/off; other modes unaffected; speech unavailable is graceful | AUDIO-01, AUDIO-02, AUDIO-03, AUDIO-04, AUDIO-05, AUDIO-06, AUTH-12 |
+| **E14** | No day-streak fields | No day-streak UI on Home/Progress/quiz; no streak/practiceDays in API or schema; no daily-practice gate; daily goal/today's answered may remain | STREAK-01, STREAK-02, STREAK-03, STREAK-04, STREAK-05, PROG-01 |
+| **E15** | Answer evaluation | en-zh, zh-en, spelling accepted/rejected correctly incl. case/whitespace, variants (`advertisement/ad`, `ad`, `maths`), and same-gloss synonyms in the same bank (`aeroplane`↔`plane`); server computes correctness | ANS-03, ANS-04, LEARN-02 |
+| **E16** | Session ownership & lifecycle | Sessions created for the authenticated user only; planned count 10/20/all; completion only by owner; list only own; double complete handled; unknown ids 404; mid-test answers already recorded | SESS-01, SESS-02, COUNT-05, COUNT-07, ANS-05 |
+| **E17** | Progress persistence | Progress survives logout/login, reload and server restart; aggregates (per bank/mode accuracy, today's answered, tests completed) are correct; no cross-user leak; no streak fields | PROG-01, PROG-02, DATA-07 |
+| **E18** | Harness isolation & seed repeatability | `ket_words_test` recreated from scratch, migrate+seed repeatable, never touches `ket_words` or port 5173, refuses unsafe DB names/ports | HARNESS-01, HARNESS-02, DATA-02 |
+| **E19** | API robustness | Malformed JSON, wrong types, unknown routes/methods, duplicate keys, SQL-injection-shaped payloads, oversized strings → 4xx JSON errors (no 5xx), no stack traces/secrets, parameterized SQL | API-01 |
+
+## 3. Case index (must exist in the acceptance test plan)
+
+The plan below is the detailed, executable version. `qa/tools/check-plan.mjs` enforces that
+this matrix and the plan agree (every requirement R1–R10 and case ID on both sides).
+
+| Area | Case IDs | Primary environment |
+|---|---|---|
+| Harness | HARNESS-01, HARNESS-02 | Node harness + MySQL CLI (`qa/tools/`) |
+| Visual / UI baseline | UI-01…UI-08 | Headless Chrome, 1440×960 + 390×844 |
+| Data & MySQL | DATA-01…DATA-08 | Backend migrate/seed + MySQL + API |
+| Auth & users | AUTH-01…AUTH-12 | API + browser |
+| Quiz navigation | NAV-01…NAV-06 | Browser |
+| Test counts | COUNT-01…COUNT-07 | Browser + session API |
+| Answer feedback | ANS-01…ANS-07, COMBO-01 | Browser + answer API |
+| Learned state | LEARN-01…LEARN-06 | Answer API + MySQL |
+| Mistakes | MISTAKE-01…MISTAKE-05 | Answer/mistakes API + MySQL |
+| Audio auto-play | AUDIO-01…AUDIO-06 | Browser + settings API |
+| Day-streak removal | STREAK-01…STREAK-05 | Browser + API + schema |
+| Sessions & progress | SESS-01, SESS-02, PROG-01, PROG-02 | API + browser |
+| API robustness | API-01 | API |

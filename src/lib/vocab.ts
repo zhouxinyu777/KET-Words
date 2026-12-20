@@ -1,79 +1,135 @@
 import { BANK_IDS } from '../types';
-import type { BankId, Entry, VocabData, VocabGroup } from '../types';
-import { GENERATED_VOCAB } from '../data/generated';
+import type { BankId, Entry, SessionRecord, VocabData, VocabGroup } from '../types';
+import type { LibraryDetail, LibrarySummary } from './api';
 import { BANK_META } from './banks';
-
-export const VOCAB: VocabData = GENERATED_VOCAB;
-
-export const BANK_ENTRIES: Record<BankId, readonly Entry[]> = {
-  units: VOCAB.units.entries,
-  topics: VOCAB.topics.entries,
-  roots: VOCAB.roots.entries,
-};
-
-export const BANK_GROUPS: Record<BankId, readonly VocabGroup[]> = {
-  units: VOCAB.units.groups,
-  topics: VOCAB.topics.groups,
-  roots: VOCAB.roots.groups,
-};
 
 export interface GroupInfo extends VocabGroup {
   entries: Entry[];
 }
 
-function buildGroupInfo(): Record<BankId, GroupInfo[]> {
-  const result = {} as Record<BankId, GroupInfo[]>;
+/**
+ * In-memory index over the vocabulary fetched from `/api/libraries` and
+ * `/api/libraries/:id`. The app never imports the generated dataset at runtime.
+ */
+export class VocabStore {
+  readonly vocab: VocabData;
+  readonly bankEntries: Record<BankId, readonly Entry[]>;
+  readonly bankGroups: Record<BankId, readonly VocabGroup[]>;
+  readonly allEntries: readonly Entry[];
+  readonly groupInfo: Record<BankId, readonly GroupInfo[]>;
+  readonly entryById: ReadonlyMap<string, Entry>;
+  private readonly groupByKey: ReadonlyMap<string, GroupInfo>;
 
-  for (const bank of BANK_IDS) {
-    const byGroup = new Map<string, Entry[]>();
-    for (const group of BANK_GROUPS[bank]) byGroup.set(group.id, []);
-    for (const entry of BANK_ENTRIES[bank]) {
-      const list = byGroup.get(entry.groupId);
-      if (list) list.push(entry);
+  constructor(vocab: VocabData) {
+    this.vocab = vocab;
+    this.bankEntries = {
+      units: vocab.units.entries,
+      topics: vocab.topics.entries,
+      roots: vocab.roots.entries,
+    };
+    this.bankGroups = {
+      units: vocab.units.groups,
+      topics: vocab.topics.groups,
+      roots: vocab.roots.groups,
+    };
+    this.allEntries = BANK_IDS.flatMap((bank) => this.bankEntries[bank]);
+    this.entryById = new Map(this.allEntries.map((entry) => [entry.id, entry]));
+
+    const groupInfo = {} as Record<BankId, GroupInfo[]>;
+    for (const bank of BANK_IDS) {
+      const byGroup = new Map<string, Entry[]>();
+      for (const group of this.bankGroups[bank]) byGroup.set(group.id, []);
+      for (const entry of this.bankEntries[bank]) {
+        const list = byGroup.get(entry.groupId);
+        if (list) list.push(entry);
+      }
+      groupInfo[bank] = this.bankGroups[bank].map((group) => ({
+        ...group,
+        entries: byGroup.get(group.id) ?? [],
+      }));
     }
+    this.groupInfo = groupInfo;
 
-    result[bank] = BANK_GROUPS[bank].map((group) => ({
-      ...group,
-      entries: byGroup.get(group.id) ?? [],
-    }));
+    this.groupByKey = new Map(
+      BANK_IDS.flatMap((bank) =>
+        groupInfo[bank].map((group) => [`${bank}:${group.id}`, group] as const),
+      ),
+    );
   }
 
-  return result;
+  getGroupInfo(bank: BankId, groupId: string): GroupInfo | undefined {
+    return this.groupByKey.get(`${bank}:${groupId}`);
+  }
+
+  /** The entries for "all" or for one unit/topic/affix group. */
+  getScopeEntries(bank: BankId, scopeId: string): readonly Entry[] {
+    if (scopeId === 'all') return this.bankEntries[bank];
+    return this.getGroupInfo(bank, scopeId)?.entries ?? [];
+  }
+
+  getScopeLabel(bank: BankId, scopeId: string): string {
+    if (scopeId === 'all') return BANK_META[bank].allScopeTitle;
+    return this.getGroupInfo(bank, scopeId)?.title ?? scopeId;
+  }
+
+  getEntryGroup(entry: Entry): GroupInfo | undefined {
+    return this.getGroupInfo(entry.bank, entry.groupId);
+  }
+
+  getEntry(entryId: string): Entry | undefined {
+    return this.entryById.get(entryId);
+  }
+
+  getGroupPathForEntry(entry: Entry): string {
+    return `/${entry.bank}/${entry.groupId}`;
+  }
+
+  /** Title shown for a completed test session (recent tests, results). */
+  getSessionScopeLabel(session: SessionRecord): string {
+    if (session.scopeType === 'mistakes' || session.libraryId === null) return 'Mistakes re-test';
+    if (session.scopeType === 'library') return BANK_META[session.libraryId].allScopeTitle;
+    return this.getGroupInfo(session.libraryId, session.scopeId)?.title ?? session.scopeId;
+  }
 }
 
-export const BANK_GROUP_INFO: Record<BankId, GroupInfo[]> = buildGroupInfo();
+/** Builds a complete store from API responses, leaving empty banks empty rather than crashing. */
+export function buildVocabStore(
+  libraries: readonly LibrarySummary[],
+  details: readonly LibraryDetail[],
+): VocabStore {
+  const detailsById = new Map(details.map((detail) => [detail.library.id, detail] as const));
+  const listedBanks = new Set(libraries.map((library) => library.id));
+  const vocab = {} as VocabData;
 
-export const ALL_ENTRIES: readonly Entry[] = BANK_IDS.flatMap((bank) => BANK_ENTRIES[bank]);
+  for (const bank of BANK_IDS) {
+    // `/api/libraries` is the source of truth; data for an unlisted bank is ignored.
+    const detail = listedBanks.has(bank) ? detailsById.get(bank) : undefined;
+    if (!detail) {
+      // `/api/libraries` is the source of truth; a missing bank simply stays empty.
+      vocab[bank] = { groups: [], entries: [] };
+      continue;
+    }
+    const groups: VocabGroup[] = detail.groups.map((group) => ({
+      id: group.id,
+      order: group.order,
+      title: group.title,
+      ...(group.titleZh ? { titleZh: group.titleZh } : {}),
+    }));
+    vocab[bank] = { groups, entries: detail.entries };
+  }
 
-export const ENTRY_BY_ID: ReadonlyMap<string, Entry> = new Map(
-  ALL_ENTRIES.map((entry) => [entry.id, entry]),
-);
-
-const GROUP_INFO_BY_KEY: ReadonlyMap<string, GroupInfo> = new Map(
-  BANK_IDS.flatMap((bank) =>
-    BANK_GROUP_INFO[bank].map((group) => [`${bank}:${group.id}`, group] as const),
-  ),
-);
-
-export function getGroupInfo(bank: BankId, groupId: string): GroupInfo | undefined {
-  return GROUP_INFO_BY_KEY.get(`${bank}:${groupId}`);
+  return new VocabStore(vocab);
 }
 
-/** The entries for "all" or for one unit/topic/affix group. */
-export function getScopeEntries(bank: BankId, scopeId: string): readonly Entry[] {
-  if (scopeId === 'all') return BANK_ENTRIES[bank];
-  return getGroupInfo(bank, scopeId)?.entries ?? [];
-}
-
-export function getScopeLabel(bank: BankId, scopeId: string): string {
-  if (scopeId === 'all') return BANK_META[bank].allScopeTitle;
-  return getGroupInfo(bank, scopeId)?.title ?? scopeId;
-}
-
-export function getEntryGroup(entry: Entry): GroupInfo | undefined {
-  return getGroupInfo(entry.bank, entry.groupId);
-}
-
-export function getGroupPathForEntry(entry: Entry): string {
-  return `/${entry.bank}/${entry.groupId}`;
+/** Resolves the vocab entries for a list of entry ids (session order); unknown ids are skipped. */
+export function resolveSessionEntries(
+  store: VocabStore,
+  entryIds: readonly string[],
+): Entry[] {
+  const entries: Entry[] = [];
+  for (const entryId of entryIds) {
+    const entry = store.getEntry(entryId);
+    if (entry) entries.push(entry);
+  }
+  return entries;
 }

@@ -37,14 +37,19 @@ export interface BankData {
 
 export type VocabData = Record<BankId, BankData>;
 
-/** How well one entry is known. Level 4 or higher counts as mastered. */
+/** Per-entry learning state. An entry is LEARNED after two correct answers in a row. */
+export type EntryStatus = 'new' | 'learning' | 'learned';
+
+/** Mirrors the per-entry rows returned by GET /api/progress and POST /api/answers. */
 export interface EntryProgress {
-  level: number;
+  entryId?: string;
+  status?: EntryStatus;
+  learned: boolean;
+  correctStreak: number;
   seen: number;
   correct: number;
   wrong: number;
-  correctStreak: number;
-  lastPractisedAt?: string;
+  lastAnsweredAt?: string | null;
 }
 
 export interface ModeStat {
@@ -53,35 +58,80 @@ export interface ModeStat {
 }
 
 export interface DailyStat {
+  date: string;
   answered: number;
   correct: number;
 }
 
 export type BankModeStats = Record<BankId, Record<PracticeMode, ModeStat>>;
 
+export type SessionScopeType = 'library' | 'group' | 'mistakes';
+export type SessionStatus = 'active' | 'completed';
+
+/** Test session as returned by POST /api/sessions and embedded in GET /api/progress. */
 export interface SessionRecord {
-  completedAt: string;
-  bank: BankId;
-  /** "all" or a group id inside the bank. */
+  id: string;
+  libraryId: BankId | null;
+  scopeType: SessionScopeType;
+  /** "all" for a whole-library test, the group id for a group test, "mistakes" for a re-test. */
   scopeId: string;
+  groupId: string | null;
   mode: SessionMode;
+  plannedCount: number;
+  /** Planned question order selected by the server. */
+  entryIds: string[];
+  status: SessionStatus;
   correct: number;
   total: number;
+  startedAt: string;
+  completedAt: string | null;
 }
 
+export interface ProgressSummary {
+  totalEntries: number;
+  practised: number;
+  learned: number;
+  learning: number;
+  new: number;
+  totalAnswers: number;
+  correctAnswers: number;
+  accuracy: number | null;
+  dailyGoal: number;
+  today: {
+    date: string;
+    answered: number;
+    correct: number;
+  };
+  activeMistakes: number;
+  testsCompleted: number;
+}
+
+/** Server progress for the signed-in user (GET /api/progress). No day-streak fields. */
 export interface ProgressState {
-  version: 2;
   entries: Record<string, EntryProgress>;
+  summary: ProgressSummary;
   modeStats: BankModeStats;
-  dailyStats: Record<string, DailyStat>;
-  practiceDays: string[];
+  dailyStats: DailyStat[];
   sessions: SessionRecord[];
-  totalSessions: number;
 }
 
-export type EntryStatus = 'new' | 'learning' | 'mastered';
+/** One active mistake returned by GET /api/mistakes. */
+export interface MistakeRecord {
+  entryId: string;
+  mistakeCount: number;
+  firstMistakenAt: string;
+  lastMistakenAt: string;
+  entry: Entry;
+  progress: {
+    learned: false;
+    correctStreak: number;
+    seen: number;
+    correct: number;
+    wrong: number;
+  };
+}
 
-export interface SessionAnswer {
+export interface QuizAnswer {
   entryId: string;
   mode: PracticeMode;
   correct: boolean;

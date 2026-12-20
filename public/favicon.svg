@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="18" fill="#173b31"/>
-  <path d="M20 17v30M20 32l17-15M27 27l13 20" fill="none" stroke="#dceca0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="47" cy="18" r="4" fill="#f3b84e"/>
+  <defs>
+    <linearGradient id="ket-indigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#929aff"/>
+      <stop offset="0.52" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#ket-indigo)"/>
+  <path d="M20 16v32M20 33l15-14M29 27l12 21" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="51" cy="14" r="4" fill="#c7d2fe"/>
 </svg>

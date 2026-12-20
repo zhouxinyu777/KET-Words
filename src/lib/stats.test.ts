@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { Entry } from '../types';
-import { addDays, calculateDayStreak, toDateKey } from './date';
+import type {
+  BankModeStats,
+  Entry,
+  EntryProgress,
+  ModeStat,
+  PracticeMode,
+  ProgressState,
+} from '../types';
+import { PRACTICE_MODES } from '../types';
+import { daysSinceEpoch, formatSessionDate } from './date';
 import {
-  applyAnswer,
-  applySession,
-  createEmptyProgress,
-  getEntryStatus,
-} from './progress';
-import {
-  DAILY_GOAL,
   formatCount,
   formatSharePercent,
   getAnswerSummary,
@@ -17,9 +18,9 @@ import {
   getEntryOfTheDay,
   getModeAccuracies,
   getOverview,
-  getReviewEntries,
   getScoreMessage,
   getSessionAccuracy,
+  percentage,
 } from './stats';
 
 const entries: Entry[] = [
@@ -29,197 +30,163 @@ const entries: Entry[] = [
   { id: 'e:d', bank: 'units', groupId: 'g', term: 'pear', variants: ['pear'], pos: ['n'], clue: '梨' },
 ];
 
-function progressWithLevels(levels: Record<string, number>) {
-  let state = createEmptyProgress();
-  for (const [entryId, target] of Object.entries(levels)) {
-    for (let level = 0; level < target; level += 1) {
-      state = applyAnswer(state, {
-        entryId,
-        bank: 'units',
-        mode: 'en-zh',
-        correct: true,
-        now: new Date(2026, 11, 20, 9, level),
-      });
-    }
-  }
-  return state;
+function emptyModes(): Record<PracticeMode, ModeStat> {
+  return Object.fromEntries(PRACTICE_MODES.map((mode) => [mode, { correct: 0, total: 0 }])) as Record<
+    PracticeMode,
+    ModeStat
+  >;
 }
 
-describe('date helpers', () => {
-  it('uses local calendar dates', () => {
-    expect(toDateKey(new Date(2026, 11, 20, 23, 59))).toBe('2026-12-20');
-    expect(toDateKey(new Date(2026, 0, 2, 0, 1))).toBe('2026-01-02');
-    expect(toDateKey(addDays(new Date(2026, 11, 31), 1))).toBe('2027-01-01');
-  });
+function emptyModeStats(): BankModeStats {
+  return {
+    units: emptyModes(),
+    topics: emptyModes(),
+    roots: emptyModes(),
+  };
+}
 
-  it('counts a streak ending today', () => {
-    const today = new Date(2026, 11, 20);
-    expect(calculateDayStreak(['2026-12-20', '2026-12-19', '2026-12-18'], today)).toBe(3);
-  });
+function emptyProgress(overrides: Partial<ProgressState> = {}): ProgressState {
+  return {
+    entries: {},
+    summary: {
+      totalEntries: entries.length,
+      practised: 0,
+      learned: 0,
+      learning: 0,
+      new: entries.length,
+      totalAnswers: 0,
+      correctAnswers: 0,
+      accuracy: null,
+      dailyGoal: 10,
+      today: { date: '2026-12-20', answered: 0, correct: 0 },
+      activeMistakes: 0,
+      testsCompleted: 0,
+    },
+    modeStats: emptyModeStats(),
+    dailyStats: [],
+    sessions: [],
+    ...overrides,
+  };
+}
 
-  it('keeps the streak alive until the end of the next day', () => {
-    const today = new Date(2026, 11, 20);
-    expect(calculateDayStreak(['2026-12-19', '2026-12-18'], today)).toBe(2);
-    // With neither today nor yesterday present, the chain has already broken.
-    expect(calculateDayStreak(['2026-12-18'], today)).toBe(0);
-    expect(calculateDayStreak([], today)).toBe(0);
-  });
-});
+function row(seen: number, correct: number, wrong: number, correctStreak: number): EntryProgress {
+  return { learned: correctStreak >= 2, correctStreak, seen, correct, wrong };
+}
 
 describe('collection statistics', () => {
-  it('counts new, learning, and mastered entries', () => {
-    expect(getCollectionStats(entries, createEmptyProgress())).toEqual({
+  it('counts new, learning, and learned entries from server progress rows', () => {
+    expect(getCollectionStats(entries, emptyProgress())).toEqual({
       totalEntries: 4,
       newCount: 4,
       learningCount: 0,
-      masteredCount: 0,
-      explored: 0,
-      exploredPercent: 0,
-      masteredPercent: 0,
+      learnedCount: 0,
+      practised: 0,
+      practisedPercent: 0,
+      learnedPercent: 0,
       learningPercent: 0,
     });
 
-    const state = progressWithLevels({ 'e:a': 4, 'e:b': 1, 'e:c': 1 });
-    state.entries['e:c'] = { ...state.entries['e:c'], level: 2 };
-    const stats = getCollectionStats(entries, state);
+    const state = emptyProgress({
+      entries: {
+        'e:a': row(3, 3, 0, 2),
+        'e:b': row(1, 1, 0, 1),
+        'e:c': row(2, 1, 1, 0),
+      },
+    });
 
-    expect(stats).toMatchObject({
+    expect(getCollectionStats(entries, state)).toEqual({
+      totalEntries: 4,
       newCount: 1,
       learningCount: 2,
-      masteredCount: 1,
-      explored: 3,
-      exploredPercent: 75,
-      masteredPercent: 25,
+      learnedCount: 1,
+      practised: 3,
+      practisedPercent: 75,
+      learnedPercent: 25,
       learningPercent: 50,
     });
-    expect(getEntryStatus(state.entries['e:a'])).toBe('mastered');
   });
 });
 
 describe('answer and mode summaries', () => {
   it('sums across banks or for one bank', () => {
-    let state = createEmptyProgress();
-    const add = (bank: 'units' | 'topics' | 'roots', correct: boolean, mode: 'en-zh' | 'zh-en' | 'spelling') => {
-      state = applyAnswer(state, {
-        entryId: `${bank}:${mode}`,
-        bank,
-        mode,
-        correct,
-        now: new Date(2026, 11, 20, 10),
-      });
-    };
-    add('units', true, 'en-zh');
-    add('units', true, 'spelling');
-    add('units', false, 'en-zh');
-    add('topics', false, 'zh-en');
+    const modeStats = emptyModeStats();
+    modeStats.units['en-zh'] = { correct: 2, total: 3 };
+    modeStats.units['zh-en'] = { correct: 1, total: 1 };
+    modeStats.topics.spelling = { correct: 0, total: 1 };
+    const state = emptyProgress({ modeStats });
 
-    expect(getAnswerSummary(state)).toEqual({ totalAnswers: 4, correctAnswers: 2, accuracy: 50 });
-    expect(getAnswerSummary(state, 'units')).toEqual({ totalAnswers: 3, correctAnswers: 2, accuracy: 67 });
+    expect(getAnswerSummary(state)).toEqual({ totalAnswers: 5, correctAnswers: 3, accuracy: 60 });
+    expect(getAnswerSummary(state, 'units')).toEqual({ totalAnswers: 4, correctAnswers: 3, accuracy: 75 });
     expect(getAnswerSummary(state, 'topics')).toEqual({ totalAnswers: 1, correctAnswers: 0, accuracy: 0 });
     expect(getAnswerSummary(state, 'roots')).toEqual({ totalAnswers: 0, correctAnswers: 0, accuracy: null });
 
     const modes = getModeAccuracies(state);
     expect(modes.find((mode) => mode.mode === 'en-zh')).toMatchObject({
       name: 'Meaning match',
-      correct: 1,
-      total: 2,
-      accuracy: 50,
+      correct: 2,
+      total: 3,
+      accuracy: 67,
     });
-    expect(modes.find((mode) => mode.mode === 'spelling')).toMatchObject({
+    expect(modes.find((mode) => mode.mode === 'zh-en')).toMatchObject({
       correct: 1,
       total: 1,
       accuracy: 100,
     });
-    expect(getModeAccuracies(state, 'topics').find((mode) => mode.mode === 'zh-en')).toMatchObject({
+    expect(modes.find((mode) => mode.mode === 'spelling')).toMatchObject({
       correct: 0,
       total: 1,
       accuracy: 0,
     });
+    expect(getModeAccuracies(state, 'roots').find((mode) => mode.mode === 'en-zh')).toMatchObject({
+      correct: 0,
+      total: 0,
+      accuracy: null,
+    });
   });
 
   it('reports per-entry accuracy only after an answer', () => {
-    let state = createEmptyProgress();
-    expect(getEntryAccuracy(state.entries['e:a'])).toBeNull();
-    state = applyAnswer(state, {
-      entryId: 'e:a',
-      bank: 'units',
-      mode: 'spelling',
-      correct: true,
-      now: new Date(2026, 11, 20, 10),
-    });
-    state = applyAnswer(state, {
-      entryId: 'e:a',
-      bank: 'units',
-      mode: 'spelling',
-      correct: false,
-      now: new Date(2026, 11, 20, 11),
-    });
-    expect(getEntryAccuracy(state.entries['e:a'])).toBe(50);
+    expect(getEntryAccuracy(undefined)).toBeNull();
+    expect(getEntryAccuracy(row(0, 0, 0, 0))).toBeNull();
+    expect(getEntryAccuracy(row(2, 1, 1, 0))).toBe(50);
+    expect(getEntryAccuracy(row(3, 3, 0, 2))).toBe(100);
   });
 });
 
-describe('overview and review lists', () => {
-  it('combines collection, answer, daily, and streak data', () => {
-    let state = createEmptyProgress();
-    const today = new Date(2026, 11, 20, 12);
-    state = applyAnswer(state, {
-      entryId: 'e:a',
-      bank: 'units',
-      mode: 'en-zh',
-      correct: true,
-      now: today,
-    });
-    state = applyAnswer(state, {
-      entryId: 'e:a',
-      bank: 'units',
-      mode: 'en-zh',
-      correct: true,
-      now: new Date(2026, 11, 19, 12),
-    });
-    state = applyAnswer(state, {
-      entryId: 'e:b',
-      bank: 'topics',
-      mode: 'zh-en',
-      correct: false,
-      now: today,
-    });
-    state = applySession(state, {
-      bank: 'units',
-      scopeId: 'all',
-      mode: 'mixed',
-      correct: 1,
-      total: 2,
-      completedAt: today.toISOString(),
+describe('overview, word of the day, and score helpers', () => {
+  it('combines collection, answer, daily, tests, and mistakes data from the server', () => {
+    const modeStats = emptyModeStats();
+    modeStats.units['en-zh'] = { correct: 2, total: 3 };
+    const state = emptyProgress({
+      entries: {
+        'e:a': row(3, 3, 0, 2),
+        'e:b': row(1, 1, 0, 1),
+        'e:c': row(2, 1, 1, 0),
+      },
+      modeStats,
+      summary: {
+        ...emptyProgress().summary,
+        today: { date: '2026-12-20', answered: 7, correct: 5 },
+        dailyGoal: 10,
+        testsCompleted: 4,
+        activeMistakes: 2,
+      },
     });
 
-    const overview = getOverview(entries, state, today);
+    const overview = getOverview(entries, state);
     expect(overview).toMatchObject({
       totalEntries: 4,
-      explored: 2,
+      practised: 3,
+      newCount: 1,
+      learningCount: 2,
+      learnedCount: 1,
       totalAnswers: 3,
       correctAnswers: 2,
       accuracy: 67,
-      todayAnswered: 2,
-      dailyGoal: DAILY_GOAL,
-      streak: 2,
-      totalSessions: 1,
+      todayAnswered: 7,
+      dailyGoal: 10,
+      testsCompleted: 4,
+      activeMistakes: 2,
     });
-  });
-
-  it('finds seen but unmastered entries, weakest first', () => {
-    const state = progressWithLevels({ 'e:a': 3, 'e:b': 1, 'e:c': 4 });
-    // e:a has more wrong answers, which should push it ahead of e:b at the same level.
-    state.entries['e:a'] = { ...state.entries['e:a'], level: 1, wrong: 4 };
-    const review = getReviewEntries(entries, state);
-
-    expect(review.map((entry) => entry.id)).toEqual(['e:a', 'e:b']);
-    expect(getReviewEntries(entries, state, 1).map((entry) => entry.id)).toEqual(['e:a']);
-  });
-
-  it('returns all unmastered entries when many exist', () => {
-    const state = progressWithLevels({ 'e:a': 2, 'e:b': 1, 'e:c': 3 });
-    expect(getReviewEntries(entries, state, 10)).toHaveLength(3);
-    expect(getReviewEntries(entries, createEmptyProgress())).toEqual([]);
   });
 
   it('chooses a stable entry of the day', () => {
@@ -231,11 +198,14 @@ describe('overview and review lists', () => {
     expect(first).toBeDefined();
     expect(nextDay).not.toBe(first);
     expect(getEntryOfTheDay([], new Date(2026, 11, 20))).toBeUndefined();
+    expect(daysSinceEpoch(new Date(2026, 11, 20))).toBe(
+      Math.floor(Date.UTC(2026, 11, 20) / 86_400_000),
+    );
   });
-});
 
-describe('score helpers', () => {
   it('calculates percentages and grades a round', () => {
+    expect(percentage(1, 2)).toBe(50);
+    expect(percentage(1, 0)).toBe(0);
     expect(getSessionAccuracy(7, 10)).toBe(70);
     expect(getSessionAccuracy(0, 0)).toBe(0);
     expect(getScoreMessage(100).title).toBe('Perfect round!');
@@ -247,5 +217,12 @@ describe('score helpers', () => {
     expect(formatSharePercent(0, false)).toBe('0');
     expect(formatSharePercent(0, true)).toBe('<1');
     expect(formatSharePercent(14, true)).toBe('14');
+  });
+
+  it('formats recent session dates relative to the local day', () => {
+    const today = new Date(2026, 11, 20, 12);
+    expect(formatSessionDate(new Date(2026, 11, 20, 9).toISOString(), today)).toBe('Today');
+    expect(formatSessionDate(new Date(2026, 11, 19, 23).toISOString(), today)).toBe('Yesterday');
+    expect(formatSessionDate('not-a-date', today)).toBe('Recently');
   });
 });

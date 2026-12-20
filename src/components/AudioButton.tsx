@@ -4,19 +4,19 @@ import { canSpeak, speakWord } from '../lib/speech';
 interface AudioButtonProps {
   text: string;
   label?: string;
-  /** "bare" is used when the button sits inside an already bordered row. */
-  variant?: 'default' | 'bare';
+  size?: number;
   className?: string;
 }
 
-export function AudioButton({ text, label, variant = 'default', className = '' }: AudioButtonProps) {
+/** Speaker control that reads an English headword aloud via SpeechSynthesis. */
+export function AudioButton({ text, label, size = 18, className = '' }: AudioButtonProps) {
   const supported = canSpeak();
   const spokenText = text.replace(/\s*\/\s*/g, ' or ');
 
   return (
     <button
       type="button"
-      className={`audio-button audio-button--${variant} ${className}`.trim()}
+      className={`icon-button audio-button ${className}`.trim()}
       aria-label={label ?? `Listen to ${text}`}
       title={supported ? 'Listen' : 'Pronunciation is not available in this browser'}
       disabled={!supported}
@@ -26,7 +26,7 @@ export function AudioButton({ text, label, variant = 'default', className = '' }
         speakWord(spokenText);
       }}
     >
-      <Volume2 size={16} aria-hidden="true" />
+      <Volume2 size={size} aria-hidden="true" />
     </button>
   );
 }

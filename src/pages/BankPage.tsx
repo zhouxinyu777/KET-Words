@@ -1,15 +1,16 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Search, Sparkles, X } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
+import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { BankId, ProgressState } from '../types';
-import { BANK_ENTRIES, BANK_GROUP_INFO, type GroupInfo } from '../lib/vocab';
+import type { GroupInfo } from '../lib/vocab';
 import { BANK_META, groupPath } from '../lib/banks';
 import { formatCount, getAnswerSummary, getCollectionStats } from '../lib/stats';
 import { BankIcon } from '../components/BankIcon';
-import { MasteryBar, MasteryDots } from '../components/Mastery';
-import { MasterySummary } from '../components/MasteryRing';
+import { LearnedSummary } from '../components/LearnedSummary';
+import { ProgressBar } from '../components/ProgressUi';
 import { TestLauncher } from '../components/TestLauncher';
 
 function GroupCard({
@@ -29,7 +30,7 @@ function GroupCard({
 
   return (
     <Link
-      className="group-card"
+      className="group-card dash-card"
       to={groupPath(bank, group.id)}
       aria-label={`${group.title}${group.titleZh ? `, ${group.titleZh}` : ''}: ${formatCount(group.entries.length)} entries`}
     >
@@ -50,21 +51,21 @@ function GroupCard({
       <p className="group-card__sample">{sampleTerms}</p>
 
       <div className="group-card__progress">
-        <MasteryBar
-          newCount={stats.newCount}
-          learningCount={stats.learningCount}
-          masteredCount={stats.masteredCount}
+        <ProgressBar
+          value={stats.learnedCount}
+          max={Math.max(1, stats.totalEntries)}
+          label={`${group.title}: ${stats.learnedCount} of ${stats.totalEntries} learned`}
         />
         <div className="group-card__meta">
-          <span>{formatCount(stats.masteredCount)} mastered</span>
+          <span>{formatCount(stats.learnedCount)} learned</span>
           <span>
-            {formatCount(stats.explored)} of {formatCount(group.entries.length)} explored
+            {formatCount(stats.practised)} of {formatCount(group.entries.length)} explored
           </span>
         </div>
       </div>
 
       <span className="group-card__arrow" aria-hidden="true">
-        <ArrowUpRight size={18} />
+        <ArrowUpRight size={17} />
       </span>
     </Link>
   );
@@ -73,12 +74,14 @@ function GroupCard({
 export function BankPage({ bank }: { bank: BankId }) {
   const meta = BANK_META[bank];
   useDocumentTitle(meta.title);
+  const { store, libraries } = useVocab();
   const { progress } = useProgress();
   const searchId = useId();
   const [query, setQuery] = useState('');
 
-  const entries = BANK_ENTRIES[bank];
-  const groups = BANK_GROUP_INFO[bank];
+  const library = libraries.find((item) => item.id === bank);
+  const entries = store.bankEntries[bank];
+  const groups = store.groupInfo[bank];
   const stats = getCollectionStats(entries, progress);
   const answers = getAnswerSummary(progress, bank);
   const normalizedQuery = query.trim().toLowerCase();
@@ -99,21 +102,39 @@ export function BankPage({ bank }: { bank: BankId }) {
     );
   });
 
-  return (
-    <div className={`page-stack bank-page bank-tone--${bank}`}>
-      <header className="library-header panel">
-        <div className="library-header__copy">
+  if (!library) {
+    return (
+      <div className="library-main">
+        <div className="library-topline">
           <Link className="back-link" to="/">
             <ArrowLeft size={15} aria-hidden="true" /> Home
           </Link>
-          <p className="eyebrow">{meta.kicker}</p>
+        </div>
+        <div className="empty-panel empty-panel--action">
+          <p>This library isn&rsquo;t available right now. Please try again later.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`library-main bank-tone--${bank}`}>
+      <div className="library-topline">
+        <Link className="back-link" to="/">
+          <ArrowLeft size={15} aria-hidden="true" /> Home
+        </Link>
+        <span className="group-topline__kicker">{meta.kicker}</span>
+      </div>
+
+      <header className="library-header dash-card">
+        <div className="library-header__copy">
           <div className="library-header__title-row">
             <span className="library-header__icon" aria-hidden="true">
-              <BankIcon bank={bank} size={26} />
+              <BankIcon bank={bank} size={22} />
             </span>
-            <h1>{meta.title}</h1>
+            <h1>{library.title}</h1>
           </div>
-          <p className="library-header__desc">{meta.description}</p>
+          <p className="library-header__desc">{library.description}</p>
 
           <ul className="library-header__facts" aria-label="Library facts">
             <li>
@@ -125,8 +146,8 @@ export function BankPage({ bank }: { bank: BankId }) {
               <span>{meta.groupNounPlural}</span>
             </li>
             <li>
-              <strong>{formatCount(stats.masteredCount)}</strong>
-              <span>mastered</span>
+              <strong>{formatCount(stats.learnedCount)}</strong>
+              <span>learned</span>
             </li>
             <li>
               <strong>{answers.accuracy === null ? '—' : `${answers.accuracy}%`}</strong>
@@ -135,7 +156,7 @@ export function BankPage({ bank }: { bank: BankId }) {
           </ul>
         </div>
 
-        <MasterySummary stats={stats} size={118} className="library-header__summary" />
+        <LearnedSummary stats={stats} className="library-header__summary" />
       </header>
 
       <TestLauncher
@@ -154,7 +175,7 @@ export function BankPage({ bank }: { bank: BankId }) {
           </div>
 
           <div className="search-field">
-            <Search size={18} aria-hidden="true" />
+            <Search size={17} aria-hidden="true" />
             <label className="sr-only" htmlFor={searchId}>
               Search {meta.groupNounPlural} or entries
             </label>
@@ -173,7 +194,7 @@ export function BankPage({ bank }: { bank: BankId }) {
                 aria-label="Clear search"
                 onClick={() => setQuery('')}
               >
-                <X size={16} aria-hidden="true" />
+                <X size={15} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -205,13 +226,13 @@ export function BankPage({ bank }: { bank: BankId }) {
         )}
       </section>
 
-      <div className="bank-page__footer-note">
-        <span className="bank-page__footer-icon" aria-hidden="true">
-          <MasteryDots level={4} label="Mastery starts at level four" />
+      <div className="note-panel">
+        <span className="note-panel__icon" aria-hidden="true">
+          <Sparkles size={18} />
         </span>
         <p>
-          An entry becomes <strong>mastered</strong> at level four. Correct answers move it up; a
-          wrong answer lowers its level by one, so review keeps everything fresh.
+          An entry is marked <strong>learned</strong> once you answer it correctly twice in a row.
+          A wrong answer resets that run and brings it back for another round.
         </p>
       </div>
     </div>

@@ -2,54 +2,53 @@ import { useId, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
+import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { BankId, Entry, EntryStatus } from '../types';
 import { getEntryStatus } from '../lib/progress';
 import { getCollectionStats, formatCount } from '../lib/stats';
 import { getGloss } from '../lib/gloss';
 import { BANK_META, bankPath } from '../lib/banks';
-import { getGroupInfo } from '../lib/vocab';
 import { AudioButton } from '../components/AudioButton';
 import { Gloss } from '../components/Gloss';
-import { MasteryDots, StatusPill } from '../components/Mastery';
-import { MasterySummary } from '../components/MasteryRing';
+import { StreakPips, StatusPill } from '../components/ProgressUi';
+import { LearnedSummary } from '../components/LearnedSummary';
 import { TestLauncher } from '../components/TestLauncher';
 
 type StatusFilter = 'all' | EntryStatus;
 
-const FILTER_ORDER: StatusFilter[] = ['all', 'new', 'learning', 'mastered'];
+const FILTER_ORDER: StatusFilter[] = ['all', 'new', 'learning', 'learned'];
 const FILTER_LABELS: Record<StatusFilter, string> = {
   all: 'All',
   new: 'New',
   learning: 'Learning',
-  mastered: 'Mastered',
+  learned: 'Learned',
 };
 
 function EntryRow({
   entry,
   status,
-  level,
+  streak,
 }: {
   entry: Entry;
   status: EntryStatus;
-  level: number;
+  streak: number;
 }) {
   return (
     <li className="entry-row">
       <div className="entry-row__word">
         <span className="entry-row__term">{entry.term}</span>
         {entry.bank !== 'roots' && (
-          <AudioButton
-            text={entry.term}
-            label={`Listen to ${entry.term}`}
-            variant="bare"
-          />
+          <AudioButton text={entry.term} label={`Listen to ${entry.term}`} size={15} />
         )}
       </div>
       <Gloss pos={entry.pos} clue={entry.clue} className="entry-row__gloss" />
       <div className="entry-row__status">
         <StatusPill status={status} />
-        <MasteryDots level={level} label={`${entry.term}: mastery level ${level} of 5`} />
+        <StreakPips
+          streak={streak}
+          label={`${entry.term}: ${Math.min(streak, 2)} correct in a row; 2 marks it learned`}
+        />
       </div>
     </li>
   );
@@ -58,8 +57,9 @@ function EntryRow({
 export function GroupPage({ bank }: { bank: BankId }) {
   const meta = BANK_META[bank];
   const { groupId = '' } = useParams();
+  const { store } = useVocab();
   const { progress } = useProgress();
-  const group = getGroupInfo(bank, groupId);
+  const group = store.getGroupInfo(bank, groupId);
 
   useDocumentTitle(group ? `${group.title} · ${meta.title}` : meta.title);
 
@@ -76,7 +76,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
     all: group.entries.length,
     new: stats.newCount,
     learning: stats.learningCount,
-    mastered: stats.masteredCount,
+    learned: stats.learnedCount,
   };
   const normalizedQuery = query.trim().toLowerCase();
   const hasActiveFilter = normalizedQuery.length > 0 || statusFilter !== 'all';
@@ -104,7 +104,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
       : `A quick mix drawn from the ${group.entries.length} entries in this ${meta.groupNounSingular}.`;
 
   return (
-    <div className={`page-stack group-page bank-tone--${bank}`}>
+    <div className={`group-main bank-tone--${bank}`}>
       <div className="group-topline">
         <Link className="back-link" to={bankPath(bank)}>
           <ArrowLeft size={15} aria-hidden="true" /> All {meta.groupNounPlural}
@@ -112,7 +112,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
         <span className="group-topline__kicker">{meta.kicker}</span>
       </div>
 
-      <header className="group-header panel">
+      <header className="group-header dash-card">
         <div className="group-header__copy">
           <p className="eyebrow">
             {meta.kicker} · {meta.title}
@@ -134,7 +134,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
           </p>
         </div>
 
-        <MasterySummary stats={stats} size={108} className="group-header__summary" />
+        <LearnedSummary stats={stats} className="group-header__summary" />
       </header>
 
       <TestLauncher
@@ -153,7 +153,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
           </div>
 
           <div className="search-field">
-            <Search size={18} aria-hidden="true" />
+            <Search size={17} aria-hidden="true" />
             <label className="sr-only" htmlFor={searchId}>
               {meta.searchPlaceholder}
             </label>
@@ -172,14 +172,14 @@ export function GroupPage({ bank }: { bank: BankId }) {
                 aria-label="Clear search"
                 onClick={() => setQuery('')}
               >
-                <X size={16} aria-hidden="true" />
+                <X size={15} aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
 
         <div className="entries-toolbar">
-          <div className="filter-chips" role="group" aria-label="Filter by mastery">
+          <div className="filter-chips" role="group" aria-label="Filter by progress">
             {FILTER_ORDER.map((filter) => (
               <button
                 key={filter}
@@ -209,7 +209,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
                   key={entry.id}
                   entry={entry}
                   status={getEntryStatus(entryProgress)}
-                  level={entryProgress?.level ?? 0}
+                  streak={entryProgress?.correctStreak ?? 0}
                 />
               );
             })}

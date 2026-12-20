@@ -1,25 +1,289 @@
 # KET Words
 
-A focused **A2 Key (KET) vocabulary trainer** with three separate test libraries: Unit Words, Topic Words, and Roots & Affixes.
-
-The app is a static, client-side React application. Progress lives in `localStorage`, so there is no account or backend to run.
+A focused **A2 Key (KET) vocabulary trainer** in a dark, Qwerty Learner–inspired interface, backed by MySQL accounts. Three independent libraries (Unit Words, Topic Words, Roots & Affixes), 76 groups and 2,843 entries; every answer, learned state, mistake and test session is stored server-side for the signed-in user.
 
 ![KET Words home page](docs/screenshots/home.png)
 
+> **v2 at a glance** — accounts + MySQL persistence, a dark Qwerty-style UI, `PREVIOUS`/`NEXT` on every question, `10 / 20 / All` for group tests, bright correct-answer feedback with auto-advance, wrong-answer hold with `OK`, LEARNED after two correct answers in a row, a Mistakes page with re-test, a per-user en-zh auto-play switch, and **no day streak** (today's goal stays as a soft stat). No `localStorage` progress.
+
 ## What it does
 
-- **Three independent libraries** — each keeps its own groups, tests, accuracy, and mastery.
-  - **Unit Words** — 30 units, 1,486 entries.
-  - **Topic Words** — 43 topics, 1,253 entries.
-  - **Roots & Affixes** — 19 prefixes, 49 roots, and 36 suffixes, 104 entries total.
-- **Four test styles** — Meaning match, Word recall, Spelling, and a balanced Mixed challenge.
-- **Smart selection** — unseen and shaky entries are prioritised, while entries practised in the last few hours are temporarily deprioritised.
-- **Immediate feedback** — every answer shows the correct entry and its Chinese meaning. Missed entries are listed again on the results screen.
-- **Progress that adds up** — entries move between New, Learning, and Mastered; sessions, daily answer goals, streaks, and accuracy by mode are tracked.
-- **English pronunciation** — English entries can be read aloud with the browser's British-English speech synthesis, where available.
-- **Responsive, keyboard-friendly UI** — warm editorial styling, desktop top navigation, and mobile bottom navigation.
+- **Accounts first** — visitors see login/register; every app page requires an account. Register with username, email and password, sign in/out, persist the auto-play audio setting per user, and change the password through the API.
+- **Three libraries, 76 groups, 2,843 entries** — Unit Words (30 units, 1,486 entries), Topic Words (43 topics, 1,253 entries), Roots & Affixes (prefixes / roots / suffixes, 3 groups, 104 entries).
+- **Four test styles** — Meaning match (`en-zh`), Word recall (`zh-en`), Spelling (`spelling`) and a balanced Mixed challenge. Questions are built from the session's server-selected `entryIds`.
+- **Test sizes** — group tests (unit, topic, root group) offer **10 / 20 / All**; `All` means every entry in that group. Whole-library tests keep **10 / 20** only. When a group is smaller than requested the count is capped (e.g. Prefixes 20 → 19, "Learning a Language" 10 → 6).
+- **PREVIOUS / NEXT on every question** — `PREVIOUS` is disabled on the first question; `NEXT` stays disabled until the current question is answered, so nothing is skipped. Revisiting an answered question shows its recorded feedback read-only: no second answer is posted, re-scored, or re-timed.
+- **Feedback** — a correct answer shows a check sign and "Correct!", plays a bright three-note Web Audio chime, then auto-advances after about 800 ms. A wrong answer shows a cross sign, "Not quite." and the correct answer/meaning, plays no success chime, and waits for **OK** or **NEXT**.
+- **LEARNED** — answering the same entry correctly **twice in a row** marks it LEARNED. A wrong answer resets the streak, clears LEARNED and (re)activates the entry in the Mistakes notebook; the next two consecutive correct answers clear it again.
+- **Mistakes** — a Mistakes page lists active mistakes (wrong-answered entries not currently learned), newest first, with how often each was missed. "Re-test all mistakes" runs every active mistake once (in any mode); resolved mistakes drop off the list.
+- **Combo** — the quiz metrics show Correct, Accuracy, **Combo** (consecutive correct answers in the round, reset by a wrong answer), Today's goal and Learned.
+- **Pronunciation and audio** — a manual audio button speaks the English prompt with the browser's British-English `SpeechSynthesis` (`en-GB`, rate 0.85). For en-zh and mixed tests a toolbar switch **Auto-play word audio** speaks each new en-zh prompt once; it is stored per user (`autoPlayAudio`) and mirrored in the account menu. zh-en and spelling prompts never auto-speak. Chimes use the Web Audio API — no recorded audio assets.
+- **Progress from the server** — per-entry New / Learning / Learned state, Explored, Learned and Accuracy counts, accuracy by mode, today's answered/correct totals against a soft daily goal of 10, and recent completed tests. **Day streak was removed** from Home and Progress, and there is no daily-practice gate: a brand-new account can start a test immediately.
+- **Dark, responsive UI** — Qwerty Learner–style tokens, dark toolbar navigation, centered test stage, five-column metrics strip, fixed mobile bottom navigation, keyboard-friendly controls and reduced-motion support. System fonts only; no external font requests.
 
-![A spelling question](docs/screenshots/quiz-spelling.png)
+| Login | Register |
+|---|---|
+| ![Login](docs/screenshots/login.png) | ![Register](docs/screenshots/register.png) |
+
+| Unit Words library | Group test launcher (10 / 20 / All) |
+|---|---|
+| ![Library page](docs/screenshots/library-units.png) | ![Prefixes group with 10 / 20 / All](docs/screenshots/launcher-all.png) |
+
+## Architecture
+
+```text
+Browser — React 19 SPA (HashRouter, TypeScript)
+   │  same-origin fetch /api/*  (Vite dev proxy in development)
+   ▼
+Express 5 server — server/src (TypeScript, Node 26)
+   │  mysql2 pool (utf8mb4, UTC session time zone)
+   ▼
+MySQL 8.4 — vocabulary, users, auth sessions, progress, mistakes, stats, test sessions
+```
+
+- **Frontend** (`src/`) — React 19, Vite 8, React Router 7 (`HashRouter`), TypeScript, Lucide icons. `src/lib/api.ts` is the typed client for the JSON API; `AuthContext` restores the user from `GET /api/auth/me`; `AuthedApp` loads the library catalogue, all vocabulary, progress and active mistakes before rendering the protected pages. The vocabulary is **not** bundled at runtime — `src/data/generated.ts` exists only as the seed/build input and for tests. There is no `localStorage`/`sessionStorage` progress.
+- **Backend** (`server/`) — Express 5 + mysql2, organised into `routes/` (`health`, `libraries`, `auth`, `answers`, `progress`, `mistakes`, `sessions`), `auth/`, `answers/evaluate.ts`, `db/` (pool, migrator, seed, value helpers), `http/` (uniform errors + validation) and `sessions/view.ts`. It serves `/api/*` and, in production, the built `dist/` frontend with an SPA fallback. Default port **3001**, bound to `127.0.0.1` unless `HOST` changes.
+- **Database** — `server/migrations/001_initial_schema.sql`: 12 tables with foreign keys, indexes and check constraints. See [Database](#database).
+- **Contract** — the complete endpoint/rule reference is [docs/API.md](docs/API.md) (the same contract as [server/API.md](server/API.md)). Design decisions are in [docs/DESIGN.md](docs/DESIGN.md).
+
+## Requirements
+
+- **Node.js 26.x** — developed and verified on **Node 26.15.1**. The backend executes TypeScript natively (no build step for development), which requires Node **22.18+ or 23.6+**; other major versions are untested. Node 26 is recommended.
+- **pnpm** — developed on **pnpm 12.30.1** (the repo sets `node-linker=hoisted` in [`.npmrc`](.npmrc) and [`pnpm-workspace.yaml`](pnpm-workspace.yaml)). The lockfile is committed.
+- **MySQL** — developed on **MySQL 8.4.13** (8.0.16+ for enforced `CHECK` constraints and the `utf8mb4_0900_ai_ci` collation). A local server on `127.0.0.1:3306` with an account that can create databases is assumed; the examples use `root` / `123456`.
+- The browser QA suite additionally needs the system **Chrome** and `playwright-core` (`pnpm --dir qa install` once; see [QA runbook](qa/README.md)).
+
+## Run it locally
+
+### 1. Install dependencies
+
+```bash
+pnpm install
+```
+
+> On an existing checkout where pnpm reports `ERR_PNPM_UNEXPECTED_STORE` (the global store differs from the repo-local one), run `pnpm install --store-dir .pnpm-store` so the already-linked store is reused.
+
+### 2. Create your `.env`
+
+```powershell
+Copy-Item .env.example .env       # bash: cp .env.example .env
+```
+
+Edit `.env` for your machine. A working local configuration looks like this:
+
+```dotenv
+NODE_ENV=development
+HOST=127.0.0.1
+PORT=3001
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=123456          # example local MySQL password — use your own; .env is gitignored
+DB_NAME=ket_words
+DB_CONNECTION_LIMIT=10
+
+# At least 32 chars; the .env.example placeholder is rejected at startup.
+JWT_SECRET=<paste a unique random secret>
+SESSION_COOKIE_NAME=ket_session
+SESSION_TTL_HOURS=168
+COOKIE_SECURE=false
+```
+
+Generate a secret with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+```
+
+`.env` is gitignored; **never commit real credentials**. Process environment variables win over `.env`, which is how the QA harness targets `ket_words_test` on a different port. `.env.example` documents every variable and contains placeholders only.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NODE_ENV` | `development` | `production` makes `COOKIE_SECURE` default to `true` |
+| `HOST` | `127.0.0.1` | Interface the server binds to |
+| `PORT` | `3001` | Backend HTTP port; the Vite dev proxy forwards `/api` to `http://127.0.0.1:3001` |
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | MySQL address |
+| `DB_USER` / `DB_PASSWORD` | `root` / empty | MySQL credentials (`DB_PASSWORD` is not trimmed; set it in `.env`) |
+| `DB_NAME` | `ket_words` | Database name; letters, digits, underscores only. `db:migrate` creates it if missing |
+| `DB_CONNECTION_LIMIT` | `10` | mysql2 pool size |
+| `JWT_SECRET` | — (required) | HS256 signing secret for the session JWT; at least 32 characters; the example placeholder is rejected |
+| `SESSION_COOKIE_NAME` | `ket_session` | Name of the HttpOnly cookie |
+| `SESSION_TTL_HOURS` | `168` | Login/session lifetime in hours (1–8760) |
+| `COOKIE_SECURE` | `true` in production, otherwise `false` | Adds `Secure` to the session cookie (needs HTTPS when true) |
+
+### 3. Create, migrate and seed the database
+
+```bash
+pnpm db:setup
+```
+
+`db:setup` runs `pnpm db:migrate` then `pnpm db:seed`:
+
+- **`pnpm db:migrate`** connects to MySQL, runs `CREATE DATABASE IF NOT EXISTS ket_words` (utf8mb4), and applies `server/migrations/*.sql` in order. Applied migrations and their SHA-256 checksums are recorded in `schema_migrations`, so re-running is idempotent; editing an already-applied migration is rejected. No build step is needed — the script runs TypeScript directly on Node.
+- **`pnpm db:seed`** reads `src/data/generated.ts`, upserts the 3 libraries, 76 groups and 2,843 entries in one transaction, removes stale rows, and then reads everything back to verify counts **and** every field (entry id, library, group, term, variants JSON, pos JSON, clue, order; group/library metadata) against the source. Re-running is idempotent and preserves existing user progress. It fails loudly if the dataset is not exactly 3 libraries / 76 groups / 2,843 entries (30/1486, 43/1253, 3/104).
+
+Expected tail of the output:
+
+```text
+Verified 3 libraries, 76 groups, 2843 entries against src/data/generated.ts: all ids and fields match.
+  units: 30 groups, 1486 entries
+  topics: 43 groups, 1253 entries
+  roots: 3 groups, 104 entries
+Seed complete for `ket_words`: 3 libraries, 76 groups, 2843 entries verified.
+```
+
+`pnpm db:migrate` and `pnpm db:seed` read `DB_*` from the environment/.env, so the same commands prepare the isolated QA database when `DB_NAME=ket_words_test` is set (the QA harness does this for you).
+
+### 4. Start the backend and frontend (development)
+
+Two terminals:
+
+```bash
+pnpm dev:server     # terminal 1: backend on http://127.0.0.1:3001 (Node --watch, native TS)
+pnpm dev            # terminal 2: Vite on http://localhost:5173, proxy /api -> 127.0.0.1:3001
+```
+
+Open the URL Vite prints (normally <http://localhost:5173>). You will be redirected to `#/login`; create an account and the app loads the libraries, progress and mistakes from the API. `pnpm preview` serves a built `dist/` with the same `/api` proxy; `VITE_API_PROXY_TARGET` can point the proxy at another backend port.
+
+> Vite 8 keeps one dev-server command lock per project. If a Vite dev server for this project is already running (for example a user-owned server on `http://localhost:5173`), a second `pnpm dev` is refused; start the extra instance on another port with `pnpm dev --port 5175 --strictPort --bypass-lock` instead of disturbing the running server.
+
+### 5. Or run the production build as one server
+
+```bash
+pnpm build           # tsc -b + vite build -> dist/
+pnpm build:server    # tsc -p tsconfig.server.json -> server/dist/
+pnpm start           # node server/dist/index.js: /api + dist/ on http://127.0.0.1:3001
+```
+
+Open <http://127.0.0.1:3001>. The Express server serves the built frontend and API from the same origin (no CORS), with an SPA fallback for extension-less GET routes and a JSON 404 for unknown `/api` routes. `pnpm server` runs `server/src/index.ts` directly (no watch, no build) if you only want the API.
+
+### Scripts
+
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | Vite dev server for the frontend (proxies `/api` to 3001) |
+| `pnpm dev:server` | Backend in watch mode via Node's native TypeScript support (default port 3001) |
+| `pnpm server` | Backend once, no watch, no build (native TypeScript) |
+| `pnpm db:migrate` | Create the database if needed and apply pending migrations |
+| `pnpm db:seed` | Idempotently seed and verify libraries/groups/entries from `src/data/generated.ts` |
+| `pnpm db:setup` | `db:migrate` then `db:seed` |
+| `pnpm data:build` | Re-parse `KetRawWords/*.txt` into `src/data/generated.ts` |
+| `pnpm build` | Type-check and build the frontend into `dist/` |
+| `pnpm build:server` | Compile the backend into `server/dist/` |
+| `pnpm start` | Run the compiled backend (`server/dist/index.js`) serving API + `dist/` |
+| `pnpm preview` | Serve the built frontend with Vite (proxies `/api` to 3001) |
+| `pnpm typecheck` | Frontend TypeScript project checks |
+| `pnpm typecheck:server` | Backend TypeScript checks |
+| `pnpm test` | Frontend Vitest suite (7 files / 58 tests) |
+| `pnpm test:watch` | Vitest in watch mode |
+
+## Database
+
+`pnpm db:migrate` creates `ket_words` and applies [`server/migrations/001_initial_schema.sql`](server/migrations/001_initial_schema.sql) (InnoDB, `utf8mb4_0900_ai_ci`; timestamps are UTC `DATETIME(3)`; the server forces `time_zone = '+00:00'` on every pooled connection).
+
+| Table | Purpose |
+|---|---|
+| `schema_migrations` | Applied migration versions + checksums |
+| `libraries` | The 3 libraries (id, titles, description, order) |
+| `groups` | 76 groups keyed by (`library_id`, `id`) with title, optional Chinese title, order. `groups` is a MySQL reserved word, so it is always backtick-quoted |
+| `entries` | 2,843 entries keyed by the app `Entry.id`; `variants` and `pos` are JSON arrays; `clue`, `term`, source order; FK to `groups` |
+| `users` | Account: unique username/email (case-insensitive), bcrypt `password_hash`, `auto_play_audio` flag |
+| `auth_sessions` | Server-side session records referenced by the JWT `sid`; deleting a row revokes that cookie immediately |
+| `user_entry_progress` | Per user + entry: `learned`, `correct_streak`, seen/correct/wrong counts, `last_answered_at`, `learned_at` |
+| `user_mistakes` | Per user + entry: `active`, `mistake_count`, first/last mistaken timestamps, `resolved_at` (resolved rows are kept for history) |
+| `user_mode_stats` | Accuracy counters per user × library × practice mode |
+| `user_daily_stats` | Per user × UTC date answered/correct totals (no day-streak data) |
+| `test_sessions` | Started/completed tests: scope (`library` / `group` / `mistakes`), library/group, mode, resolved `planned_count`, ordered `entry_ids` JSON, status, tracked `answered_count`/`correct_count`, timestamps |
+| `test_session_answers` | One row per answered entry in a session (PK `session_id, entry_id`), which makes duplicate submissions impossible |
+
+Foreign keys cascade from users to all user-owned rows and from libraries → groups → entries; 15 foreign keys and indexes for every lookup (user progress, active mistakes, sessions by user/status, entries by library/group/order). There is deliberately **no** practice-day or day-streak table/column: the only streak is `user_entry_progress.correct_streak`.
+
+To rebuild the vocabulary after editing `KetRawWords/`: run `pnpm data:build`, then `pnpm db:seed`. The pinned counts live in `EXPECTED_COUNTS` in [`server/src/db/seed.ts`](server/src/db/seed.ts); update them only if the dataset is intentionally changed.
+
+## How learning works
+
+### LEARNED, streaks and mistakes
+
+- Each user + entry has a `correctStreak` of consecutive correct answers. A correct answer increments it; **any wrong answer resets it to 0**.
+- `learned = correctStreak >= 2`. An entry is **LEARNED** once answered correctly **twice in a row** (not necessarily in the same test or mode). Progress rows only exist after a first answer, so the other states are **New** (no progress) and **Learning** (answered, not currently learned).
+- A wrong answer creates or updates the entry in the Mistakes notebook: `active = 1`, `mistake_count + 1`, `last_mistaken_at` updated, `resolved_at` cleared. This also happens when a previously LEARNED entry is answered wrongly — LEARNED is cleared and the mistake is reactivated.
+- A correct answer that makes the entry LEARNED resolves the mistake (`active = 0`, `resolved_at` set). One correct answer after a wrong one leaves the mistake active because the entry is not learned yet.
+- **Active mistakes are exactly the wrong-answered entries that are not currently learned.** `GET /api/mistakes` lists them newest first; the Mistakes page shows the count, how often each entry was missed, and a "Re-test all mistakes" launcher. A re-test runs every active mistake (optionally filtered to one library via the API). Re-testing does not bypass the rule: an entry leaves the list only when it reaches LEARNED.
+- Every answer atomically updates progress, mistakes, accuracy by library/mode, today's daily totals and (when a `sessionId` is supplied) the session's counters.
+
+### How answers are judged (server-side)
+
+The browser sends what the learner selected or typed; the server decides correctness — the client cannot claim `correct: true`.
+
+| Mode | What the learner does | What the server accepts |
+|---|---|---|
+| `en-zh` (Meaning match) | Sees the English term, chooses the Chinese meaning (full gloss with POS labels) | The full gloss (`pos.join('/') + ' ' + clue`, e.g. `adj 有能力的`) **or** the clue alone, compared after NFKC, lower-casing, whitespace collapsing and trimming spaces around the POS `/`. Any same-meaning entry in the **same library** with the same gloss key (POS tokens lower-cased/order-insensitive + clue) is accepted, so synonyms and `n/v` vs `v/n` glosses count |
+| `zh-en` (Word recall) | Sees the Chinese clue, chooses the English term | A normalised spelling form of the target **or of a same-meaning entry in the same library** |
+| `spelling` | Sees the clue + a letter-shape hint, types the English term | Same accepted set as `zh-en` |
+
+Normalisation for English answers: NFKC, lower-case, curly apostrophes → `'`, dashes and hyphens → space, `. , ( )` → space, apostrophes removed, whitespace collapsed and trimmed. So `advertisement`, `ad`, and `advertisement/ad` all pass for `advertisement/ad`; `pre` matches `pre-`; `nearly` is accepted for `almost` (same-library synonym); the Topics synonym `frightened` is **not** accepted for the Units entry `afraid` because the library boundary is never crossed. Some entries have multiple accepted variants (`bicycle/bike`, `maths/mathematics`, `get/keep fit`, `grand(d)ad`, `e-, ex-`). Multiple-choice distractors never include a same-meaning synonym as a wrong option.
+
+### Test sizes and session rules
+
+Starting a test calls `POST /api/sessions`; the server resolves the planned entries and returns them in question order as `entryIds`. The quiz builds its questions from that list (mixed mode balances the three practice modes across those entries).
+
+| Scope | Offered sizes | Server behaviour |
+|---|---|---|
+| Whole library (`units` / `topics` / `roots`) | `10` or `20` only | Picks from all library entries. `plannedCount` = min(requested, pool size) |
+| Group (unit, topic, root group) | `10`, `20`, `All` | `All` = every entry in the group, in source order. `10`/`20` are capped to the group size (Prefixes 20 → 19; "Learning a Language" 10 → 6) |
+| Mistakes re-test | All active mistakes | Every active mistake, newest mistake first; `409 NO_MISTAKES` if there are none |
+
+For 10/20 selections the server prefers entries that are not yet LEARNED, in random order, and only fills from learned entries when the pool is too small. The resolved count is stored/returned as `plannedCount` (the length of `entryIds`), not the requested number. Whole-library "All" is rejected with `400 VALIDATION_ERROR`.
+
+Each answer is posted once with the session id. Only entries in the session's `entryIds` are accepted (`400 ENTRY_NOT_IN_SESSION`), a repeated `(sessionId, entryId)` returns `409 ALREADY_ANSWERED` with **no** state changes, and a completed session rejects further answers (`409 SESSION_NOT_ACTIVE`). `POST /api/sessions/:id/complete` marks the session completed; its `correct`/`total` come from the tracked answers. Sessions belong to one user: any other user gets `404 SESSION_NOT_FOUND`.
+
+### Quiz flow
+
+1. **Start** — from a library or group page (or Mistakes). The launcher shows 10 / 20 (and All for groups) plus the mode and resolved question count. The quiz requests a session and uses the returned `entryIds` as its question order.
+2. **Question** — meaning match shows the term + audio button and four Chinese gloss options (2×2 on desktop, stacked on mobile); word recall shows the gloss and four English options; spelling shows the clue + letter-shape hint and an input. A five-column metric strip shows **Correct, Accuracy, Combo, Today's goal, Learned**.
+3. **PREVIOUS / NEXT** — both controls appear on every question. `PREVIOUS` is disabled on Q1. `NEXT` is disabled until the current question has been answered; the round finishes only after every question is answered. Going back to an answered question shows its recorded feedback read-only — the answer is not posted again and auto-advance is not re-armed. Manual `NEXT`/`PREVIOUS` during the brief correct-answer delay cancels the pending auto-advance.
+4. **Correct answer** — check sign + "Correct!" in the live feedback region, the success chime (three triangle-wave notes at 880 / 1174.66 / 1567.98 Hz with gain envelopes), then auto-advance after ~800 ms (last question → complete session → results). If the entry just reached two consecutive correct answers, a **LEARNED** badge appears.
+5. **Wrong answer** — cross sign + "Not quite." + the correct answer/meaning, no chime and no auto-advance. The learner advances with **OK** or **NEXT**. The wrong answer was immediately recorded on the server as a mistake.
+6. **Results** — score ring and accuracy, a "Worth another look" list of missed entries, Try again / Back to group / Review mistakes actions. The session is completed on the server and appears in Progress.
+7. **Combo** — counts consecutive correct answers within the round: `x1`, `x2`, …; a wrong answer resets it to `x0` and a new round starts at `x0`.
+8. **Audio** — the toolbar's manual audio button speaks the English word/morpheme (`SpeechSynthesis`, `en-GB`, rate 0.85; `/` is read as "or"). The **Auto-play word audio** switch appears for `en-zh` and `mixed` sessions and in the account menu; toggling it sends `PATCH /api/auth/settings { autoPlayAudio }`, so the preference follows the user across devices/reloads. When on, each newly displayed en-zh prompt (including en-zh questions inside a mixed round and root-group morphemes) is spoken once; zh-en/spelling are never auto-spoken and revisiting a question does not re-speak it. If speech synthesis or Web Audio is unavailable, the quiz, feedback and auto-advance keep working.
+
+### Accounts, sessions and privacy
+
+- `POST /api/auth/register` creates the account (username 3–32 chars, valid email, password 8–72 chars and ≤ 72 UTF-8 bytes), hashes the password with **bcrypt** (`bcryptjs`, cost 10) and signs the user in immediately. Emails are stored lower-case; username/email uniqueness and login are case-insensitive.
+- `POST /api/auth/login` accepts `{ identifier, password }` where `identifier` is the username or email; wrong credentials always return the same `401 INVALID_CREDENTIALS` message.
+- The session is an **HS256 JWT** in an **HttpOnly, SameSite=Lax** cookie (`Path=/`, `Max-Age` from `SESSION_TTL_HOURS`, `Secure` when enabled). The JWT carries `{ sub, sid }` and is only accepted while the matching `auth_sessions` row exists and has not expired. `POST /api/auth/logout` deletes that row and clears the cookie, so replaying the old cookie returns `401`. `POST /api/auth/change-password` keeps the current session and revokes the user's other sessions; the old password stops working.
+- `GET /api/auth/me` restores the signed-in user; `PATCH /api/auth/settings` persists `autoPlayAudio`. Any `401` on a user-owned request drops the client to the unauthenticated state. Password hashes never leave the server, and every user-owned record is scoped to the authenticated user.
+- Password hashing is bcrypt only (never plaintext). The client never stores credentials or progress in browser storage.
+
+## API overview
+
+The full reference — payloads, validation rules, error codes and examples — is [docs/API.md](docs/API.md). All responses are JSON and carry `Cache-Control: no-store`. Errors use one envelope:
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Request validation failed.", "details": [ { "field": "email", "message": "Enter a valid email address." } ] } }
+```
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `GET /api/health` | — | Liveness + database ping (`200` or `503`) |
+| `GET /api/libraries` | — | Library metadata (`3` libraries with group/entry counts) |
+| `GET /api/libraries/:libraryId` | — | Library metadata + `groups` + `entries` in the app `Entry` shape |
+| `POST /api/auth/register` | — | Create account, set session cookie (`201 { user }`) |
+| `POST /api/auth/login` | — | Sign in with username/email + password |
+| `POST /api/auth/logout` | cookie | Revoke current session, clear cookie |
+| `GET /api/auth/me` | cookie | Current user (`{ id, username, email, autoPlayAudio, createdAt }`) |
+| `PATCH /api/auth/settings` | cookie | Persist `{ autoPlayAudio: boolean }` |
+| `POST /api/auth/change-password` | cookie | Change password; revokes other sessions |
+| `POST /api/answers` | cookie | Submit one answer (`entryId`, `mode`, `answer`, optional `sessionId`); server evaluates it and updates all progress atomically |
+| `GET /api/progress` | cookie | Per-entry progress, summary counts, today, accuracy by mode, daily stats, recent completed sessions |
+| `GET /api/mistakes` | cookie | Active mistakes with entry details and mistake counts |
+| `POST /api/sessions` | cookie | Start a test (`scopeType`, `libraryId`/`groupId`, `mode`, `plannedCount`); returns planned `entryIds` |
+| `GET /api/sessions` | cookie | List the caller's sessions (`status=all|active|completed`, `limit=1..50`) |
+| `POST /api/sessions/:id/complete` | cookie | Complete a session; final `correct`/`total` come from tracked answers |
+
+Status codes used: `400` (`VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_REQUEST`, `ENTRY_NOT_IN_SESSION`, `INVALID_CURRENT_PASSWORD`), `401` (`UNAUTHENTICATED`, `INVALID_CREDENTIALS`), `404` (`*_NOT_FOUND`), `409` (`USERNAME_TAKEN`, `EMAIL_TAKEN`, `ALREADY_ANSWERED`, `SESSION_NOT_ACTIVE`, `NO_MISTAKES`, `EMPTY_SCOPE`), `413 PAYLOAD_TOO_LARGE`, `500 INTERNAL_ERROR`, `503 DATABASE_UNAVAILABLE`. Unknown fields in request bodies are rejected.
 
 ## Vocabulary data
 
@@ -31,116 +295,163 @@ The raw word lists live in [`KetRawWords/`](KetRawWords) and are transcribed fro
 | `KET核心词_话题单词表.txt` | Topic Words | 43 | 1,253 |
 | `KET核心词_词根词缀.txt` | Roots & Affixes | 3 | 104 |
 
-`pnpm run data:build` parses these files into [`src/data/generated.ts`](src/data/generated.ts). Do not edit that generated file by hand.
+`pnpm data:build` parses these files into [`src/data/generated.ts`](src/data/generated.ts); do not edit that generated file by hand. `pnpm db:seed` copies it into MySQL and verifies the result. The frontend reads vocabulary only from `/api/libraries*`.
 
 The parser handles the real quirks in the lists:
 
-- Entries are kept distinct by **bank + group + spelling + occurrence**. For example, `miss` appears twice in Unit 17 with different meanings, and `turkey` appears in three topics as food, animal, and country. Each is a separate learnable entry with its own mastery.
-- Leading part-of-speech labels such as `n`, `v`, `adj`, `prep/adv`, and `n/v` become badges; entries without a label still work.
-- Spelling variants are accepted:
+- Entries are kept distinct by **bank + group + spelling + occurrence**. For example, `miss` appears twice in Unit 17 with different meanings, and `turkey` appears in three topics as food, animal, and country. Each is a separate learnable entry with its own progress and id (`bank:group:slug[-n]`).
+- Leading part-of-speech labels such as `n`, `v`, `adj`, `prep/adv`, and `n/v` become badges (`pos`); entries without a label (roots/affixes) have an empty `pos`.
+- Accepted spelling variants are expanded into `variants`:
   - slashes: `advertisement/ad`, `bicycle/bike`, `maths/mathematics`
   - shared phrase endings: `get/keep fit` → `get fit`, `keep fit`; `classical/pop/rock music` → `classical music`, `pop music`, `rock music`
   - optional letters: `grand(d)ad`, `blond(e)`, `gram(me)`
   - comma-separated roots/affixes: `e-, ex-`
-- Meanings that are shared by several entries are treated as a group. A recall question never offers a same-meaning synonym as a wrong option, and spelling accepts every equivalent entry from that bank.
+- Meanings shared by several entries form a group: synonyms are accepted as answers within the same library and never offered as wrong multiple-choice options.
 - Punctuation and case are normalised for spelling; hyphens count as spaces and apostrophes are optional.
 
-The book lists contain **no phonetics or example sentences**, so the app does not invent them. A spelling clue shows the Chinese meaning and a letter-shape hint instead.
+The book lists contain **no phonetics or example sentences**, so the app does not invent them. A spelling clue shows the Chinese meaning and a letter-shape hint instead, and pronunciation uses the browser's speech synthesis.
 
-## Run locally
+## Screenshots
 
-Requirements: Node.js 20.19+ (developed on Node 26.15) and pnpm.
+All screenshots below are the final QA captures (built production bundle served by the backend, fresh test database) copied from `qa/artifacts/screenshots/` on 2026-12-20.
 
-```bash
-pnpm install
-pnpm dev
-```
+| Meaning match | Correct feedback (auto-advances) | Wrong feedback (waits for OK / NEXT) |
+|---|---|---|
+| ![Meaning match](docs/screenshots/quiz-en-zh.png) | ![Correct feedback](docs/screenshots/quiz-feedback-correct.png) | ![Wrong feedback](docs/screenshots/quiz-feedback-wrong.png) |
 
-Open the URL printed by Vite (usually `http://localhost:5173`). Other scripts:
+| Spelling | Mistakes | Progress |
+|---|---|---|
+| ![Spelling](docs/screenshots/quiz-spelling.png) | ![Mistakes](docs/screenshots/mistakes.png) | ![Progress](docs/screenshots/progress.png) |
 
-| Command | Purpose |
+| Results | Unit 01 group page |
 |---|---|
-| `pnpm dev` | Start the Vite development server |
-| `pnpm build` | Type-check and build `dist/` for production |
-| `pnpm preview` | Serve the production build locally |
-| `pnpm test` | Run the Vitest suite |
-| `pnpm test:watch` | Run tests in watch mode |
-| `pnpm typecheck` | Run TypeScript project checks |
-| `pnpm data:build` | Re-parse `KetRawWords/` into `src/data/generated.ts` |
+| ![Results](docs/screenshots/results.png) | ![Unit 01 group page](docs/screenshots/group-unit-01.png) |
 
-The project sets `node-linker=hoisted` in [`.npmrc`](.npmrc) and [`pnpm-workspace.yaml`](pnpm-workspace.yaml) for a flat, portable `node_modules` tree. The test suite uses Vitest worker threads.
-
-## How progress works
-
-- Each answer changes an entry's **level** (0–5): +1 for a correct answer, −1 for a wrong one.
-- An entry is **Mastered at level 4**. `correctStreak` is tracked separately.
-- Test selection weights new entries highest, then lower-level entries; entries seen in the last 12–24 hours get a temporary reduction so a round does not repeat the same handful.
-- A test of 10 or 20 questions is capped automatically by the size of the chosen unit or topic. For example, "Learning a Language" has 6 entries, so its test has 6 questions.
-- Progress is stored under `ket-words:progress:v2` in `localStorage`, validated on load, and can be reset from the Progress page. The **Reset all progress** action clears every library; there is no server copy.
-
-![Results screen](docs/screenshots/results.png)
-
-![Progress screen](docs/screenshots/progress.png)
+| Home (mobile 390×844) | Quiz (mobile) | Progress (mobile) |
+|---|---|---|
+| ![Mobile home](docs/screenshots/mobile-home.png) | ![Mobile quiz](docs/screenshots/mobile-quiz.png) | ![Mobile progress](docs/screenshots/mobile-progress.png) |
 
 ## Project structure
 
 ```text
-KetRawWords/                 Source word lists (UTF-8 text)
-scripts/build-vocab.mjs      Parser and data generator
-src/
-  App.tsx                    Routes, scroll behaviour
-  main.tsx                   Fonts, HashRouter, progress provider
-  types.ts                   Entry, bank, progress, and session types
-  data/generated.ts          Generated vocabulary dataset (do not edit)
+KetRawWords/                     Source word lists (UTF-8 text)
+scripts/build-vocab.mjs          Parser/generator for src/data/generated.ts
+src/                             React frontend (runtime reads only the API)
+  App.tsx, main.tsx              HashRouter routes; AuthProvider at the root
+  types.ts                       Entry/progress/session/mistake types
   lib/
-    banks.ts                 Library metadata and URL helpers
-    vocab.ts                 Indexed banks, groups, scope lookups
-    gloss.ts                 Gloss formatting/equality
-    quiz.ts                  Weighted picking, question building, scoring
-    progress.ts              Pure reducers, validation, localStorage
-    stats.ts                 Mastery, accuracy, streaks, review sorting
-    modes.ts                 Mode labels, copy, URL parsing
-    date.ts, speech.ts       Date helpers and browser speech
-  context/ProgressContext.tsx
-  components/                Layout, launcher, gloss, mastery, audio, cards
-  pages/                     Home, Bank, Group, Quiz, Progress
-  styles.css                 Design tokens and all component/page styles
-  **/*.test.ts(x)            Dataset, engine, storage, stats, UI flows
+    api.ts                       Typed fetch client, ApiError, all endpoints
+    quiz.ts, gloss.ts            Question building + answer/synonym helpers
+    audio.ts, speech.ts          Web Audio success chime; SpeechSynthesis voice
+    progress.ts, stats.ts, date.ts, modes.ts, banks.ts, vocab.ts, authForm.ts, redirect.ts
+  context/
+    AuthContext.tsx              Session restore via /api/auth/me, login/register/logout, autoPlayAudio
+    AuthedApp.tsx                Loads libraries, vocabulary, progress, mistakes; loading/error states
+    VocabContext.tsx             API-loaded vocabulary store
+    ProgressContext.tsx          Server-backed progress + mistakes snapshot
+  components/                    Layout, RouteGuards, TestLauncher, AccountMenu, AppStateScreen, SessionList, …
+  pages/                         Login, Register, Home, Bank, Group, Quiz, Mistakes, Progress
+  data/generated.ts              Generated dataset (seed + tests only; not imported at runtime)
+  styles.css                     Qwerty design tokens + all component/page styles
+server/
+  src/
+    index.ts, app.ts             Entry point + Express app (API, static dist, SPA fallback)
+    config.ts                    .env loading + validation
+    routes/                      health, libraries, auth, answers, progress, mistakes, sessions
+    auth/                        bcrypt password helpers; JWT + auth_sessions middleware
+    answers/evaluate.ts          Server-side en-zh / zh-en / spelling evaluation
+    db/                          pool, migrate, seed, generated-vocab parser, values
+    http/                        ApiError envelope, error handler, validation helpers
+    sessions/view.ts             Session row -> API shape
+    users.ts, types.ts, data/library-meta.ts
+  migrations/001_initial_schema.sql
+  API.md                         Backend contract (mirrored in docs/API.md)
+  dist/                          Compiled server output (gitignored)
+docs/
+  API.md                         Full API contract (same as server/API.md)
+  DESIGN.md                      Design decisions, architecture, rules, accessibility, QA
+  screenshots/                   Curated final QA screenshots
+qa/                              Independent QA harness, API tests, browser E2E, reports, artifacts
+  qa.cmd, README.md              Commands + safety rules; reports/ and artifacts/
 ```
 
 ## Testing
 
+### Frontend unit/component tests and builds
+
 ```bash
-pnpm test
+pnpm typecheck          # frontend TypeScript checks
+pnpm test               # Vitest: 7 files / 58 tests
+pnpm typecheck:server   # backend TypeScript checks
+pnpm build              # tsc -b + vite build
+pnpm build:server       # tsc -p tsconfig.server.json
 ```
 
-44 tests cover:
+The 58 Vitest tests cover the generated dataset (counts, unique ids, groups, variants), the quiz engine (normalisation, distractors, synonym safety, question building), progress/statistics helpers, the typed API client, the Web Audio chime, and the auth-first rendered app (login/register, API-backed quiz round + session completion, PREVIOUS/NEXT gating and read-only revisit, correct auto-advance, wrong hold/OK, Combo, audio switch, mistakes, all counts, and no day-streak copy). Tests use a mocked API; no database or server is needed.
 
-- the generated dataset (counts, unique IDs, group population, variant expansion, duplicate spellings);
-- answer normalisation, question construction, distractor safety, same-meaning synonyms, mixed-mode balance, weighting, and a valid round for every group and mode;
-- level changes, bank/mode/daily totals, session history, storage validation, and round-tripping;
-- date streaks, mastery statistics, mode accuracy, review sorting, and the entry of the day;
-- rendered flows for the home page, navigation/search/filtering, a meaning-match round, spelling feedback, resetting progress, and invalid-test redirects.
+### Independent QA suite (`qa/`)
 
-Browser QA was run against the production build in headless Chrome at desktop (1440 × 1000) and mobile (390 × 844) widths: launcher-to-spelling flow, a complete six-question mixed round, try-again, results, progress persistence, roots pages, and overflow checks.
+The QA suite is owned by QA and self-contained; it tests the **real** backend and MySQL against an isolated database and never touches `ket_words`, `.env`, ports 3001/3002 or the user's Vite server on 5173. Full details: [qa/README.md](qa/README.md) and [qa/e2e/README.md](qa/e2e/README.md).
 
-## Deployment
+One-time setup:
 
-The build is static and uses relative asset paths (`base: './'`) with hash routing (`HashRouter`), so it works from a GitHub Pages project path without extra rewrite rules:
+```powershell
+Copy-Item qa\.env.test.example qa\.env.test   # set QA_DB_PASSWORD (local MySQL password)
+pnpm --dir qa install                         # playwright-core for the browser suite (system Chrome is used)
+```
 
-1. Run `pnpm build`.
-2. Publish the contents of `dist/` with any static host (GitHub Pages, Netlify, Cloudflare Pages, an S3 bucket, and so on).
+On this Windows machine `node` is not always on the default shell PATH; `qa\qa.cmd` finds it automatically. From the repository root:
 
-No environment variables or server-side services are required.
+| Command | What it does |
+|---|---|
+| `.\qa\qa.cmd harness` | Isolation guard checks; drop/recreate `ket_words_test`; run `db:migrate` + `db:seed` twice (idempotency); verify counts; start the backend on `127.0.0.1:3101`; smoke-test health, libraries and all 2,843 entries against `generated.ts`; stop the backend; prove `ket_words` and port 5173 unchanged |
+| `.\qa\qa.cmd plan` | Validate the requirements matrix / acceptance-test plan / case-id consistency |
+| `.\qa\qa.cmd guards` | Self-test the QA safety guards (test DB name, ports, env targeting) |
+| `.\qa\qa.cmd db-reset` | Drop/recreate + migrate + seed + counts for `ket_words_test` (`--reseed` keeps the DB and only re-runs migrate + seed) |
+| `.\qa\qa.cmd smoke` | Smoke-test an already running QA backend on 3101 |
+| `.\qa\qa.cmd start-backend` | Start a QA backend on 3101 (until Ctrl+C) |
+| `.\qa\qa.cmd api-tests` | API/DB acceptance suite: resets the test DB, starts the backend on 3101, runs 47 `node:test` tests, stops the backend, confirms `ket_words` unchanged |
+| `.\qa\qa.cmd e2e` | Browser/visual suite: requires a fresh `pnpm build` (and `pnpm --dir qa install` once); auto-starts/stops the QA backend on 3101, runs 38 cases → 53 runs at 1440×960 and 390×844 in headless system Chrome, captures screenshots under `qa/artifacts/screenshots/` |
+
+QA uses `qa/.env.test` (gitignored; copy from `qa/.env.test.example`, set `QA_DB_PASSWORD`) and only accepts database names matching `ket_words_test*` and ports 3100–3199. Flags go directly after the command (e.g. `.\qa\qa.cmd e2e --filter NAV`).
+
+### Verification evidence (2026-12-20)
+
+| Suite | Result | Report / artifacts |
+|---|---|---|
+| Frontend Vitest | **7 files / 58 tests passed** (`pnpm test`) | run `pnpm test` |
+| Frontend/backend type checks + builds | `pnpm typecheck`, `pnpm typecheck:server`, `pnpm build`, `pnpm build:server` all exit 0 | — |
+| QA harness (t6) | 28/28 guard assertions; 8/8 smoke checks; migrate + seed idempotent; counts 3 libraries / 76 groups (30/43/3) / 2,843 entries (1486/1253/104); `ket_words` unchanged | [qa/reports/harness-t6.md](qa/reports/harness-t6.md) |
+| QA API/DB acceptance (t7) | **47/47 tests passed**, 0 backend defects — data/counts/FKs, idempotent seed preserving users, auth/logout revocation/forgery rejection, user isolation, evaluation variants/synonyms, LEARNED/mistake rules, 10/20/All resolution, session ownership/completion, progress aggregation, no day-streak fields | [qa/reports/api.md](qa/reports/api.md), `qa/artifacts/api-tests-final.log` |
+| QA browser/visual acceptance (t8) | **53/53 runs passed, 673/673 checks, 0 product defects, 86 screenshots** at 1440×960 and 390×844 — all 10 requirements R1–R10 (Qwerty UI, MySQL/API persistence across reloads and fresh contexts, accounts/guards, server sessions/answers, PREVIOUS/NEXT, 10/20/All and caps, correct chime + auto-advance 845–871 ms / wrong hold with OK/NEXT, LEARNED on the second consecutive correct, auto-play switch persistence + speech, no day-streak wording on Home/Progress/Quiz, accessibility, no overflow/console errors) | [qa/reports/e2e.md](qa/reports/e2e.md), `qa/artifacts/e2e-summary.json`, `qa/artifacts/screenshots/` |
+| Traceability | Requirements R1–R10, 19 edge cases, 78 detailed cases mapped to tests | [qa/traceability/requirements-matrix.md](qa/traceability/requirements-matrix.md), [qa/traceability/acceptance-test-plan.md](qa/traceability/acceptance-test-plan.md) |
+
+The QA suite found no backend or frontend defects in the final runs; QA fixed only its own test harness during authoring (documented in the reports).
+
+## Deployment notes
+
+- Build the frontend (`pnpm build`) and backend (`pnpm build:server`), then run `pnpm start` on a host with MySQL. The server serves `dist/` and `/api` from one origin, so no CORS setup is needed. Set production values: `NODE_ENV=production`, a strong unique `JWT_SECRET`, `DB_*` credentials (ideally a least-privilege MySQL user on the seeded database), `COOKIE_SECURE=true`, and terminate HTTPS at a reverse proxy in front of the server.
+- Run `pnpm db:migrate` (and `pnpm db:seed` for a new database) against the production database before starting.
+- `dist/`, `server/dist/` and `.env` are gitignored and must not be committed. A static host alone (e.g. GitHub Pages) is no longer sufficient: the app needs the Express API and MySQL. Hash routing means the frontend works under any path prefix, and the server also has an SPA fallback for extension-less GET routes.
+- Do not expose MySQL publicly; only the Express server port needs to be reachable.
+
+## Known limitations
+
+- **Browser speech and audio only.** Pronunciation uses `SpeechSynthesis` (voice availability/quality varies by OS and browser; `en-GB` is requested) and the success chime uses Web Audio; no recorded audio assets exist. Browsers may require a user gesture before audio starts, and unsupported environments degrade gracefully (manual button disabled, no chime, quiz still works). Auto-play covers en-zh (and en-zh questions in mixed); zh-en/spelling never auto-speak.
+- **Public registration.** Anyone who can reach the server can create an account. There is no email verification, password-reset flow, account deletion, admin UI, or profile editing (username/email are fixed; password change is API-only, and the auto-play switch is the only editable setting in the UI). There is no login rate limiting or lockout — put a rate-limiting proxy in front of a public deployment.
+- **No day streak / no daily requirement.** Day-streak tracking was deliberately removed from the UI, API and schema. Today's answered/correct totals against a soft goal of 10 remain; daily boundaries are UTC, so "today" can roll over at an unexpected local hour. There is no practice-day or daily-practice gate.
+- **Accounts and sessions are single-server.** Sessions live in MySQL (`auth_sessions`); logging out revokes immediately, and changing the password keeps the current session but revokes the others. There are no refresh tokens, "remember me" options, or cross-origin/CORS support (the client assumes same-origin `/api`).
+- **Progress management.** There is no reset-progress, per-library reset, export/import or historical charting; mistakes re-tests cover all active mistakes (optionally by library via the API), and completed tests are shown as recent sessions (latest 20).
+- **Selection is not spaced repetition.** 10/20 sessions prefer entries not yet learned in random order (then learned entries); there is no due-date scheduling. `All` on a group returns every entry in source order.
+- **Content.** No phonetics or example sentences are invented; the supplied lists contain none. The dataset counts are pinned by the seed verification. Answers for en-zh compare glosses/clues and same-library synonym entries; a hand-typed alternative Chinese wording not present in the dataset is not accepted.
+- **QA tooling on Windows.** `qa\qa.cmd` is a Windows batch launcher (the Node scripts themselves are portable when `node` is on PATH); the browser suite uses the system Chrome and `playwright-core`, not bundled browsers. QA screenshots/artifacts under `qa/artifacts/` are generated, and `.qa/` design previews are reference material only — neither is a runtime dependency.
 
 ## Content note
 
 The source lists are transcribed from a published KET vocabulary book. Check that you have permission to redistribute them before keeping this repository public or publishing the built site. The interface, code, tests, and design in this repository were written for this project.
 
-## Possible next steps
+## Documentation
 
-- Add phonetics and example sentences from a verified source.
-- Per-library reset and progress export/import.
-- An optional cross-library "due for review" test.
-- A PWA/offline shell.
-- A curated round of missed entries from the results screen.
+- [docs/API.md](docs/API.md) — complete API contract: auth/cookies, validation, answer evaluation, LEARNED/mistakes/session rules, progress shape, error codes (mirrors [server/API.md](server/API.md)).
+- [docs/DESIGN.md](docs/DESIGN.md) — product/design decisions: Qwerty visual language, architecture, data model, quiz engine, learning rules, audio, accessibility, security and QA.
+- [qa/README.md](qa/README.md) — QA harness, isolation rules and commands; reports in [qa/reports/](qa/reports).

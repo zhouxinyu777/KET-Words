@@ -1,0 +1,36 @@
+import type { ReactNode } from 'react';
+import { Brand } from './Brand';
+import { SkipLink } from './SkipLink';
+
+interface AuthShellProps {
+  title: string;
+  lead: string;
+  children: ReactNode;
+  footer: ReactNode;
+}
+
+/** Centered dark panel shared by the sign-in and registration shells. */
+export function AuthShell({ title, lead, children, footer }: AuthShellProps) {
+  return (
+    <div className="auth-shell">
+      <SkipLink />
+      <header className="auth-topbar">
+        {/* Account screens are a dead end until signed in: no link back into the app. */}
+        <Brand to={null} />
+      </header>
+
+      <main id="main-content" tabIndex={-1} className="auth-main">
+        <section className="auth-card dash-card" aria-labelledby="auth-title">
+          <div className="hero-pill">
+            <span className="hero-pill-dot" aria-hidden="true" />
+            A2 Key vocabulary
+          </div>
+          <h1 id="auth-title">{title}</h1>
+          <p className="auth-lead">{lead}</p>
+          {children}
+        </section>
+        <p className="auth-footer">{footer}</p>
+      </main>
+    </div>
+  );
+}

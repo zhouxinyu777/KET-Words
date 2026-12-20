@@ -1,35 +1,35 @@
 import type { SessionRecord } from '../types';
-import { BANK_META } from '../lib/banks';
+import { useVocab } from '../context/VocabContext';
 import { formatSessionDate } from '../lib/date';
 import { MODE_INFO } from '../lib/modes';
 import { getSessionAccuracy } from '../lib/stats';
-import { getScopeLabel } from '../lib/vocab';
 import { BankIcon } from './BankIcon';
 
 export function SessionList({ sessions }: { sessions: readonly SessionRecord[] }) {
+  const { store } = useVocab();
+
   return (
     <ul className="session-list">
-      {sessions.map((session, index) => {
+      {sessions.map((session) => {
         const accuracy = getSessionAccuracy(session.correct, session.total);
-        const meta = BANK_META[session.bank];
+        const bank = session.libraryId ?? 'units';
+        const when = session.completedAt ?? session.startedAt;
         return (
-          <li className="session-row" key={`${session.completedAt}-${index}`}>
-            <span className={`session-row__icon bank-tone--${session.bank}`} aria-hidden="true">
-              <BankIcon bank={session.bank} size={18} />
+          <li className="session-row" key={session.id}>
+            <span className={`session-icon bank-tone--${bank}`} aria-hidden="true">
+              <BankIcon bank={bank} size={16} />
             </span>
-            <div className="session-row__body">
-              <p className="session-row__title">
-                {getScopeLabel(session.bank, session.scopeId)}
-                <span className="session-row__mode"> · {MODE_INFO[session.mode].name}</span>
-              </p>
-              <p className="session-row__meta">
-                {meta.navLabel} · {formatSessionDate(session.completedAt)}
+            <div className="session-body">
+              <p className="session-title">{store.getSessionScopeLabel(session)}</p>
+              <p className="session-meta">
+                {MODE_INFO[session.mode].name} · {formatSessionDate(when)}
               </p>
             </div>
-            <div className="session-row__score" aria-label={`${session.correct} out of ${session.total}, ${accuracy}%`}>
-              <strong>
-                {session.correct}/{session.total}
-              </strong>
+            <div
+              className="session-score"
+              aria-label={`${session.correct} out of ${session.total}, ${accuracy}%`}
+            >
+              {session.correct}/{session.total}
               <span>{accuracy}%</span>
             </div>
           </li>

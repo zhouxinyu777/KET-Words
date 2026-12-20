@@ -32,6 +32,9 @@ export const MODE_INFO: Record<SessionMode, ModeInfo> = {
 
 export const SESSION_COUNTS = [10, 20] as const;
 
+/** Planned question counts: 10/20 everywhere, plus "all" for group scopes and mistakes re-tests. */
+export type RequestedCount = 10 | 20 | 'all';
+
 export function isPracticeMode(value: string | undefined): value is PracticeMode {
   return (PRACTICE_MODES as readonly string[]).includes(value ?? '');
 }
@@ -40,7 +43,9 @@ export function isSessionMode(value: string | undefined): value is SessionMode {
   return (SESSION_MODES as readonly string[]).includes(value ?? '');
 }
 
-export function parseSessionCount(value: string | null): (typeof SESSION_COUNTS)[number] {
+/** Reads `?count=` from a test URL: 10, 20, or "all" (10 remains the fallback). */
+export function parseSessionCount(value: string | null): RequestedCount {
+  if (value === 'all') return 'all';
   return Number(value) === 20 ? 20 : 10;
 }
 

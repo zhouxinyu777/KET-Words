@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ALL_ENTRIES,
-  BANK_ENTRIES,
-  BANK_GROUP_INFO,
-  BANK_GROUPS,
-} from '../lib/vocab';
-import type { BankId } from '../types';
+import { GENERATED_VOCAB } from './generated';
+import type { LibrarySummary } from '../lib/api';
+import type { BankId, SessionRecord } from '../types';
+import { buildVocabStore, resolveSessionEntries, VocabStore } from '../lib/vocab';
 
+const store = new VocabStore(GENERATED_VOCAB);
 const BANK_IDS: BankId[] = ['units', 'topics', 'roots'];
+
+const BANK_GROUPS = store.bankGroups;
+const BANK_ENTRIES = store.bankEntries;
+const BANK_GROUP_INFO = store.groupInfo;
+const ALL_ENTRIES = store.allEntries;
 
 function entryByTerm(bank: BankId, term: string) {
   return BANK_ENTRIES[bank].find((entry) => entry.term === term);
 }
 
-describe('generated vocabulary dataset', () => {
+describe('generated vocabulary dataset (seed source)', () => {
   it('contains the expected three sections and totals', () => {
     expect(BANK_GROUPS.units).toHaveLength(30);
     expect(BANK_GROUPS.topics).toHaveLength(43);
@@ -104,5 +107,104 @@ describe('generated vocabulary dataset', () => {
 
     expect(BANK_GROUP_INFO.units.every((group) => /^Unit \d{2}$/.test(group.title))).toBe(true);
     expect(BANK_GROUP_INFO.topics.every((group) => Boolean(group.title && group.titleZh))).toBe(true);
+  });
+});
+
+describe('VocabStore built from API payloads', () => {
+  const unitsSummary: LibrarySummary = {
+    id: 'units',
+    title: 'Unit Words',
+    titleZh: '单元词汇',
+    description: 'API description',
+    order: 1,
+    groupCount: 30,
+    entryCount: 1_486,
+  };
+  const countByGroup = new Map<string, number>();
+  for (const entry of GENERATED_VOCAB.units.entries) {
+    countByGroup.set(entry.groupId, (countByGroup.get(entry.groupId) ?? 0) + 1);
+  }
+  const apiStore = buildVocabStore(
+    [unitsSummary],
+    [
+      {
+        library: unitsSummary,
+        groups: GENERATED_VOCAB.units.groups.map((group) => ({
+          id: group.id,
+          order: group.order,
+          title: group.title,
+          titleZh: group.titleZh ?? null,
+          entryCount: countByGroup.get(group.id) ?? 0,
+        })),
+        entries: GENERATED_VOCAB.units.entries,
+      },
+    ],
+  );
+
+  it('indexes groups and entries from the API responses', () => {
+    expect(apiStore.bankEntries.units).toHaveLength(1_486);
+    expect(apiStore.bankGroups.units).toHaveLength(30);
+    // Libraries that were not returned by the API stay empty instead of crashing.
+    expect(apiStore.bankEntries.topics).toEqual([]);
+    expect(apiStore.bankEntries.roots).toEqual([]);
+    expect(apiStore.allEntries).toHaveLength(1_486);
+
+    const unitOne = apiStore.getGroupInfo('units', 'unit-01');
+    expect(unitOne?.entries.length).toBeGreaterThan(0);
+    expect(unitOne?.titleZh).toBeUndefined();
+    expect(apiStore.getScopeEntries('units', 'all')).toHaveLength(1_486);
+    expect(apiStore.getScopeEntries('units', 'unit-01')).toBe(unitOne?.entries);
+    expect(apiStore.getScopeEntries('units', 'does-not-exist')).toEqual([]);
+    expect(apiStore.getScopeLabel('units', 'all')).toBe('All units');
+    expect(apiStore.getScopeLabel('units', 'unit-01')).toBe('Unit 01');
+    expect(apiStore.getEntry('units:unit-01:able')?.term).toBe('able');
+    expect(apiStore.getEntry('missing')).toBeUndefined();
+  });
+
+  it('resolves session entries in planned order and labels sessions', () => {
+    const ids = ['units:unit-01:about', 'units:unit-01:able', 'missing:id'];
+    expect(resolveSessionEntries(apiStore, ids).map((entry) => entry.id)).toEqual([
+      'units:unit-01:about',
+      'units:unit-01:able',
+    ]);
+
+    const base = {
+      id: 's1',
+      plannedCount: 10,
+      entryIds: [],
+      status: 'completed' as const,
+      correct: 8,
+      total: 10,
+      startedAt: '2026-12-20T10:00:00.000Z',
+      completedAt: '2026-12-20T10:05:00.000Z',
+    };
+    const librarySession: SessionRecord = {
+      ...base,
+      libraryId: 'units',
+      scopeType: 'library',
+      scopeId: 'all',
+      groupId: null,
+      mode: 'mixed',
+    };
+    const groupSession: SessionRecord = {
+      ...base,
+      libraryId: 'units',
+      scopeType: 'group',
+      scopeId: 'unit-01',
+      groupId: 'unit-01',
+      mode: 'en-zh',
+    };
+    const mistakesSession: SessionRecord = {
+      ...base,
+      libraryId: null,
+      scopeType: 'mistakes',
+      scopeId: 'mistakes',
+      groupId: null,
+      mode: 'spelling',
+    };
+
+    expect(apiStore.getSessionScopeLabel(librarySession)).toBe('All units');
+    expect(apiStore.getSessionScopeLabel(groupSession)).toBe('Unit 01');
+    expect(apiStore.getSessionScopeLabel(mistakesSession)).toBe('Mistakes re-test');
   });
 });

@@ -1,0 +1,380 @@
+# KET Words API reference
+
+> This is the developer-facing copy of the backend contract. The source of
+> truth maintained next to the implementation is [`server/API.md`](../server/API.md);
+> keep the two in sync whenever an endpoint changes.
+
+Base URL: same origin as the app. In development Vite proxies `/api` to
+`http://127.0.0.1:3001`; in production this server serves the built frontend
+and the API from the same origin. All request and response bodies are JSON
+(`Content-Type: application/json`), and every `/api` response carries
+`Cache-Control: no-store`.
+
+This document is the integration contract for the frontend and for QA. It
+describes the endpoints implemented in `server/src/routes/**`.
+
+## Errors
+
+Every non-2xx API response has one envelope:
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Request validation failed.", "details": [ { "field": "email", "message": "Enter a valid email address." } ] } }
+```
+
+- `details` is present for `VALIDATION_ERROR` and is a list of `{ field, message }`.
+- Unknown JSON fields are rejected (`400 VALIDATION_ERROR`, `field` = the key).
+- Request bodies must be a JSON object; arrays/primitives/null are rejected.
+- Malformed JSON -> `400 INVALID_JSON`; body over 100 kB -> `413 PAYLOAD_TOO_LARGE`.
+- Unexpected errors are logged server-side and returned as `500 INTERNAL_ERROR`
+  (or `503 DATABASE_UNAVAILABLE` when MySQL cannot be reached); no stack traces
+  or SQL details are returned.
+
+| HTTP | `error.code` | Meaning |
+|---:|---|---|
+| 400 | `VALIDATION_ERROR` | Missing/invalid field, unknown field, wrong type, bad query param |
+| 400 | `INVALID_JSON` / `INVALID_REQUEST` | Body is not JSON / malformed URL |
+| 400 | `ENTRY_NOT_IN_SESSION` | `sessionId` given but the entry is not in that session's planned `entryIds` |
+| 400 | `INVALID_CURRENT_PASSWORD` | `change-password` current password is wrong |
+| 401 | `UNAUTHENTICATED` | Missing, invalid, expired, revoked, or logged-out session cookie |
+| 401 | `INVALID_CREDENTIALS` | Wrong login identifier or password |
+| 404 | `NOT_FOUND` / `LIBRARY_NOT_FOUND` / `GROUP_NOT_FOUND` / `ENTRY_NOT_FOUND` / `SESSION_NOT_FOUND` | Missing resource. Sessions not owned by the caller also return `404 SESSION_NOT_FOUND` |
+| 409 | `USERNAME_TAKEN` / `EMAIL_TAKEN` | Registration conflict (case-insensitive) |
+| 409 | `ALREADY_ANSWERED` | `(sessionId, entryId)` already answered; nothing changed |
+| 409 | `SESSION_NOT_ACTIVE` | Session already completed |
+| 409 | `NO_MISTAKES` | Tried to start a `mistakes` session with no active mistakes |
+| 409 | `EMPTY_SCOPE` | Defensive: the selected library/group has no entries |
+| 413 | `PAYLOAD_TOO_LARGE` | Body exceeds the JSON limit |
+
+## Authentication
+
+- Cookie name: `SESSION_COOKIE_NAME` (default `ket_session`).
+- Cookie flags: `HttpOnly; SameSite=Lax; Path=/; Max-Age=<SESSION_TTL_HOURS*3600>; Secure` (Secure defaults to `NODE_ENV=production`; `COOKIE_SECURE=false` disables it).
+- Value: HS256 JWT signed with `JWT_SECRET`, payload `{ sub: userId, sid }`, expiry `SESSION_TTL_HOURS`. The `sid` must still exist in `auth_sessions` (and not be expired), so logout and password change revoke cookies immediately.
+- Every user-owned endpoint requires the cookie. Missing/invalid cookies get `401 UNAUTHENTICATED`.
+
+### User JSON
+
+```json
+{ "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": true, "createdAt": "2026-12-20T14:00:00.000Z" }
+```
+
+`autoPlayAudio` is always a boolean. `password_hash` is never returned.
+
+### POST `/api/auth/register`
+
+Body: `{ "username": string, "email": string, "password": string }` (no other fields).
+
+- `username`: trimmed, 3-32 chars, regex `^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$`; case is preserved, uniqueness is case-insensitive.
+- `email`: trimmed and lower-cased; valid `local@domain.tld`, max 254 chars, stored/returned lower-case.
+- `password`: 8-72 characters, at most 72 UTF-8 bytes (bcrypt limit), not all whitespace.
+- Success: `201 { "user": User }` and sets the session cookie (user is logged in).
+- Conflicts: `409 USERNAME_TAKEN` or `409 EMAIL_TAKEN` (checked case-insensitively).
+
+### POST `/api/auth/login`
+
+Body: `{ "identifier": string, "password": string }`. `identifier` is the username
+or email, matched case-insensitively and trimmed.
+
+- Success: `200 { "user": User }`, sets a new session cookie. Multiple logins create independent sessions.
+- Failure: `401 INVALID_CREDENTIALS` with the same message for unknown account and wrong password.
+
+### POST `/api/auth/logout`
+
+No body required. Deletes the auth session referenced by the current cookie (if
+valid), clears the cookie (`Max-Age=0`/past expiry), and returns
+`200 { "ok": true }`. Replaying the old cookie afterwards -> `401 UNAUTHENTICATED`.
+Other sessions of the same user remain valid.
+
+### GET `/api/auth/me`
+
+Requires auth. Returns `200 { "user": User }`.
+
+### PATCH `/api/auth/settings`
+
+Requires auth. Body: `{ "autoPlayAudio": boolean }` — exactly this field; any
+other field, a missing field, or a non-boolean (including `0`/`1`/`"true"`) is
+`400 VALIDATION_ERROR` with `field: "autoPlayAudio"` (or the unknown key).
+Returns `200 { "user": User }` with the persisted value. This is the per-user
+en-zh auto-play word audio switch.
+
+### POST `/api/auth/change-password`
+
+Requires auth. Body: `{ "currentPassword": string, "newPassword": string }`.
+
+- Wrong current password -> `400 INVALID_CURRENT_PASSWORD`.
+- `newPassword` follows the registration password policy -> `400 VALIDATION_ERROR`.
+- Success: `200 { "ok": true }`. Updates the bcrypt hash, keeps the current
+  session, and deletes all other auth sessions of that user (other devices are
+  logged out). The OLD password stops working for new logins.
+
+## Vocabulary (public)
+
+- `GET /api/health` -> `200 { ok: true, status: "ok", database: "up", timestamp }`; when MySQL is unreachable -> `503 { ok: false, status: "error", database: "down", timestamp, error: { code: "DATABASE_UNAVAILABLE", message } }`.
+- `GET /api/libraries` -> `200 { libraries: [{ id, title, titleZh, description, order, groupCount, entryCount }] }` order `units`, `topics`, `roots`.
+- `GET /api/libraries/:libraryId` -> `200 { library, groups: [{ id, order, title, titleZh?, entryCount }], entries: Entry[] }`; unknown id -> `404 LIBRARY_NOT_FOUND`.
+- `Entry` is exactly `{ id, bank, groupId, term, variants, pos, clue }`, ordered by the source dataset. `groups` have `titleZh` only when the source defines it.
+
+## POST `/api/answers`
+
+Requires auth. Records exactly one answer, evaluates it on the server, and
+updates all user-owned tables in one transaction.
+
+Request:
+
+```json
+{ "entryId": "units:unit-01:able", "mode": "en-zh", "answer": "adj 有能力的", "sessionId": "optional-uuid" }
+```
+
+- `entryId`: required string; unknown -> `404 ENTRY_NOT_FOUND`.
+- `mode`: required, one of `en-zh`, `zh-en`, `spelling` (`mixed` is not a valid answer mode; each question in a mixed test uses its own practice mode).
+- `answer`: required string, 1-500 chars, not blank. Empty/whitespace-only -> `400 VALIDATION_ERROR`.
+- `sessionId`: optional. Omit it for progress-only answers. When present, the
+  session must exist, belong to the caller, and be `active`; otherwise
+  `404 SESSION_NOT_FOUND` / `409 SESSION_NOT_ACTIVE`.
+
+### Correctness rules
+
+All comparison is server-side; the client sends what the learner chose/typed.
+
+- **en-zh**: `answer` is the displayed gloss (the app's `getGloss(entry)`:
+  `pos.join('/') + ' ' + clue`, e.g. `"adj 有能力的"`). A clue-only answer
+  (`"有能力的"`) is also accepted. Normalisation: NFKC, lower-case, trim,
+  collapse whitespace, remove spaces around `/` in the POS prefix. Accepted if
+  the normalised answer equals the full gloss or the clue of the target entry,
+  or of any entry in the **same library** with the same gloss key (POS tokens
+  lower-cased and order-insensitive + whitespace-normalised clue). So
+  same-meaning synonyms and `n/v` vs `v/n` glosses count.
+- **zh-en** and **spelling**: `answer` is the selected English term / typed
+  text. Normalisation (identical to the old app's `normalizeAnswer`): NFKC,
+  lower-case, curly apostrophes -> `'`, Unicode dashes and hyphen -> space,
+  `. , ( )` -> space, apostrophes removed, whitespace collapsed, trimmed.
+  Accepted if the normalised answer equals the normalised `variants` of the
+  target entry **or of any same-gloss-key entry in the same library**. The
+  library boundary is never crossed. Examples: `"advertisement"`, `"ad"` and
+  `"advertisement/ad"` all pass for `advertisement/ad`; `"pre"` passes for
+  `pre-`; `"nearly"` passes for `almost` (same-bank synonym); `"frightened"`
+  (a topics synonym) does **not** pass for units `afraid`.
+
+### LEARNED and mistake rules
+
+- Per-entry `correctStreak` = consecutive correct answers for that entry.
+  Correct: `+1`. Wrong: reset to `0`.
+- `learned` is exactly `correctStreak >= 2`. `status` is `"learned"` when
+  learned, otherwise `"learning"` (progress rows only exist after an answer).
+- Correct answer with `learned` now true: the entry's mistake row, if any, is
+  resolved (`active = 0`, `resolved_at` set). A single correct answer after a
+  wrong one does **not** resolve the mistake yet (`learned` is still false).
+- Wrong answer: resets streak, sets `learned = false`, and (re)activates the
+  entry in `user_mistakes` (`active = 1`, `mistake_count + 1`,
+  `last_mistaken_at = now`, `resolved_at = NULL`; first row sets
+  `first_mistaken_at`).
+- **Active mistakes** are always exactly the entries with `active = 1` that are
+  not currently learned (i.e. wrong-answered entries not currently learned).
+- `learned_at` is set when an entry becomes learned and cleared when it stops
+  being learned.
+
+### Transactional side effects (all-or-nothing)
+
+1. `user_entry_progress`: `learned`, `correct_streak`, `seen_count`, `correct_count`, `wrong_count`, `last_answered_at`, `learned_at`.
+2. `user_mistakes`: as above.
+3. `user_mode_stats` (`user_id`, `library_id` of the entry, submitted `mode`): `total_count + 1`, `correct_count + correct`.
+4. `user_daily_stats` (`user_id`, current UTC date `YYYY-MM-DD`): `answered_count + 1`, `correct_count + correct`.
+5. With `sessionId`: inserts `test_session_answers (session_id, entry_id, ...)` and increments the session's `answered_count` (+1) and `correct_count` (+correct).
+
+Session-linked rules:
+
+- A `(sessionId, entryId)` pair can be answered only once. A second attempt ->
+  `409 ALREADY_ANSWERED` and **no** state changes (the primary key on
+  `test_session_answers` enforces this; progress, stats, and session totals are
+  untouched).
+- An `entryId` that is not in the session's planned `entryIds` ->
+  `400 ENTRY_NOT_IN_SESSION` and no state changes.
+- These checks, and the session status/ownership check, run before any write.
+- Answers without `sessionId` have no duplicate protection: every call counts.
+
+Success: `200`
+
+```json
+{
+  "correct": true,
+  "entryId": "units:unit-01:able",
+  "mode": "en-zh",
+  "correctAnswer": { "term": "able", "clue": "有能力的", "pos": ["adj"] },
+  "progress": {
+    "entryId": "units:unit-01:able",
+    "status": "learning",
+    "learned": false,
+    "correctStreak": 1,
+    "seen": 1,
+    "correct": 1,
+    "wrong": 0,
+    "lastAnsweredAt": "2026-12-20T14:20:00.000Z"
+  },
+  "mistakeActive": false
+}
+```
+
+`mistakeActive` is true while the entry is an active mistake. There are no
+day-streak fields in this or any response.
+
+## GET `/api/progress`
+
+Requires auth. Returns only the caller's data.
+
+```json
+{
+  "entries": {
+    "units:unit-01:able": {
+      "entryId": "units:unit-01:able",
+      "status": "learning",
+      "learned": false,
+      "correctStreak": 1,
+      "seen": 6,
+      "correct": 4,
+      "wrong": 2,
+      "lastAnsweredAt": "2026-12-20T14:20:00.000Z"
+    }
+  },
+  "summary": {
+    "totalEntries": 2843,
+    "practised": 6,
+    "learned": 3,
+    "learning": 3,
+    "new": 2837,
+    "totalAnswers": 22,
+    "correctAnswers": 16,
+    "accuracy": 73,
+    "dailyGoal": 10,
+    "today": { "date": "2026-12-20", "answered": 22, "correct": 16 },
+    "activeMistakes": 3,
+    "testsCompleted": 0
+  },
+  "modeStats": {
+    "units": { "en-zh": { "correct": 1, "total": 2 }, "zh-en": { "correct": 0, "total": 0 }, "spelling": { "correct": 0, "total": 0 } },
+    "topics": { "en-zh": { "correct": 0, "total": 0 }, "zh-en": { "correct": 0, "total": 0 }, "spelling": { "correct": 0, "total": 0 } },
+    "roots": { "en-zh": { "correct": 0, "total": 0 }, "zh-en": { "correct": 0, "total": 0 }, "spelling": { "correct": 0, "total": 0 } }
+  },
+  "dailyStats": [ { "date": "2026-12-20", "answered": 22, "correct": 16 } ],
+  "sessions": [ /* latest 20 completed sessions, same shape as GET /api/sessions */ ]
+}
+```
+
+- `entries` contains only entries the user has answered (`seen > 0`).
+- `summary.practised = learned + learning`; `new = totalEntries - practised`.
+- `accuracy` is a rounded integer percentage `0-100`, or `null` when no answers exist.
+- `totalAnswers`/`correctAnswers` are sums of per-entry `seen`/`correct`.
+- `today` uses the **UTC** date; `dailyGoal` is a constant 10 (soft stat only).
+- `activeMistakes` counts active mistakes; `testsCompleted` counts completed test sessions.
+- `modeStats` is zero-filled for every library (`units`, `topics`, `roots`) and practice mode (`en-zh`, `zh-en`, `spelling`).
+- `dailyStats` is ascending by date and includes only days with answers.
+- **There is deliberately no day-streak data.** No `streak`, `dayStreak`, `practiceDays`, or similar key exists in any response or database column. The only streak is the per-entry `correctStreak` (2 consecutive correct = LEARNED).
+
+## GET `/api/mistakes`
+
+Requires auth. Returns the caller's **active** mistakes (newest `last_mistaken_at` first):
+
+```json
+{
+  "mistakes": [
+    {
+      "entryId": "topics:topic-05:maths-mathematics",
+      "mistakeCount": 1,
+      "firstMistakenAt": "2026-12-20T14:20:00.000Z",
+      "lastMistakenAt": "2026-12-20T14:20:00.000Z",
+      "entry": { "id": "topics:topic-05:maths-mathematics", "bank": "topics", "groupId": "topic-05", "term": "maths/mathematics", "variants": ["maths/mathematics", "maths", "mathematics"], "pos": ["n"], "clue": "数学" },
+      "progress": { "learned": false, "correctStreak": 0, "seen": 2, "correct": 1, "wrong": 1 }
+    }
+  ]
+}
+```
+
+`entry` is the full app `Entry`. Resolved mistakes (`active = 0`) are kept in the
+database for history but are never returned here.
+
+## Sessions
+
+A session records a planned test and the answers submitted with its id. Its
+`entryIds` are the planned questions **in question order**; each id is unique.
+
+### Session JSON
+
+```json
+{
+  "id": "uuid",
+  "libraryId": "units",
+  "scopeType": "library",
+  "scopeId": "all",
+  "groupId": null,
+  "mode": "mixed",
+  "plannedCount": 10,
+  "entryIds": ["units:unit-01:able", "..."],
+  "status": "active",
+  "correct": 0,
+  "total": 0,
+  "startedAt": "2026-12-20T14:20:00.000Z",
+  "completedAt": null
+}
+```
+
+- `scopeType`: `library` | `group` | `mistakes`.
+- `scopeId`: `"all"` for a library test, the group id for a group test, `"mistakes"` for a mistake re-test.
+- `plannedCount`: the resolved number of planned questions (`entryIds.length`) — 10/20, the pool size when smaller, or the full pool for All.
+- `correct` / `total`: tracked answers so far (on completion, the final correct/answered counts).
+- `total` is **not** the planned count.
+
+### POST `/api/sessions`
+
+Requires auth. Body fields: `scopeType`, `mode`, `plannedCount` (required),
+`libraryId`, `groupId`. Unknown fields -> `400 VALIDATION_ERROR`.
+
+| `scopeType` | `libraryId` | `groupId` | `mode` | `plannedCount` | Pool / behavior |
+|---|---|---|---|---|---|
+| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10` or `20` only; `"all"`, `null`, missing -> 400 | all entries of the library; prefers entries not yet learned, random within learned/unlearned, fills from learned if needed; size = min(requested, pool size) |
+| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20 use the same learned-deprioritised selection; All returns every entry in source order; size = min(requested, group size) or full group size |
+| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/10/20/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`), newest mistake first; empty -> `409 NO_MISTAKES` |
+
+- Unknown library -> `404 LIBRARY_NOT_FOUND`; unknown group -> `404 GROUP_NOT_FOUND`.
+- Success: `201 { "session": Session }` with `status: "active"`, `correct: 0`, `total: 0`, `completedAt: null`.
+- Mode `"mixed"` is a planning/session label; each submitted answer still uses one of the three practice modes.
+
+### GET `/api/sessions`
+
+Requires auth. Query params (optional):
+
+- `status`: `all` (default) | `active` | `completed`.
+- `limit`: integer 1-50 (default 20).
+
+Invalid values -> `400 VALIDATION_ERROR` with `details` naming `status`/`limit`.
+Returns `200 { "sessions": Session[] }` — only the caller's sessions, newest
+`startedAt` first. (For the progress page, `GET /api/progress` already embeds
+the latest 20 completed sessions.)
+
+### POST `/api/sessions/:id/complete`
+
+Requires auth. No body required.
+
+- Not found or owned by another user -> `404 SESSION_NOT_FOUND`.
+- Already completed -> `409 SESSION_NOT_ACTIVE`.
+- Success: `200 { "session": Session }` with `status: "completed"`,
+  `completedAt` set, and `correct`/`total` taken from the answers tracked
+  through `POST /api/answers` with this `sessionId`. Completing with no tracked
+  answers is allowed and records `correct: 0, total: 0`.
+- After completion, further answers with this `sessionId` -> `409 SESSION_NOT_ACTIVE` and no state changes.
+
+## Recommended frontend flow
+
+1. `POST /api/auth/register` or `/api/auth/login` (cookie stored by the browser; `credentials: 'same-origin'` or `'include'` for the Vite proxy origin).
+2. `GET /api/auth/me` to restore the user and `autoPlayAudio`; unauth -> show login/register.
+3. `GET /api/libraries` and `GET /api/libraries/:id` to load vocabulary; `GET /api/progress` / `GET /api/mistakes` for state.
+4. Start a test with `POST /api/sessions`; build questions for the returned `entryIds` in that order.
+5. For each answered question call `POST /api/answers` once with `{ entryId, mode, answer, sessionId }`; use the response (`correct`, `progress.learned`, `progress.correctStreak`, `mistakeActive`) for feedback.
+6. `POST /api/sessions/:id/complete` after the last question, then refresh `GET /api/progress` (or update from responses).
+
+## Notes and limits
+
+- All timestamps are UTC ISO 8601; daily totals use the UTC date (`today.date` is `YYYY-MM-DD`).
+- Passwords are hashed with bcrypt (bcryptjs, cost 10). `password_hash` never leaves the server.
+- Sessions are revoked server-side on logout and on password change; expired `auth_sessions` rows are rejected by the lookup (`expires_at > now`).
+- There is no login rate limiter in this app; put a proxy/rate limit in front of a public deployment.
+- The vocabulary and health endpoints are public; every user-owned endpoint requires the session cookie.
+- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. No table or column stores a day streak.

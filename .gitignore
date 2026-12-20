@@ -6,9 +6,17 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+server/dist/
 coverage/
 *.tsbuildinfo
 .qa/
+
+# Local tooling and scratch state (never part of the app)
+.agent-teams/
+.agents/
+skills-lock.json
+.qa/
+*.tmpdir/
 
 # Local files
 *.local

@@ -1,19 +1,17 @@
 import { PRACTICE_MODES } from '../types';
-import type { BankId, Entry, PracticeMode, ProgressState } from '../types';
+import type { BankId, Entry, EntryProgress, PracticeMode, ProgressState } from '../types';
 import { MODE_INFO } from './modes';
-import { calculateDayStreak, daysSinceEpoch, toDateKey } from './date';
+import { daysSinceEpoch } from './date';
 import { getEntryStatus } from './progress';
-
-export const DAILY_GOAL = 10;
 
 export interface CollectionStats {
   totalEntries: number;
   newCount: number;
   learningCount: number;
-  masteredCount: number;
-  explored: number;
-  exploredPercent: number;
-  masteredPercent: number;
+  learnedCount: number;
+  practised: number;
+  practisedPercent: number;
+  learnedPercent: number;
   learningPercent: number;
 }
 
@@ -24,10 +22,10 @@ export interface AnswerSummary {
 }
 
 export interface OverviewStats extends CollectionStats, AnswerSummary {
-  streak: number;
   todayAnswered: number;
   dailyGoal: number;
-  totalSessions: number;
+  testsCompleted: number;
+  activeMistakes: number;
 }
 
 export interface ModeAccuracy {
@@ -43,29 +41,30 @@ export function percentage(part: number, total: number): number {
   return Math.round((part / total) * 100);
 }
 
+/** Counts NEW / LEARNING / LEARNED entries for any scope (all libraries or one bank/group). */
 export function getCollectionStats(entries: readonly Entry[], progress: ProgressState): CollectionStats {
   let newCount = 0;
   let learningCount = 0;
-  let masteredCount = 0;
+  let learnedCount = 0;
 
   for (const entry of entries) {
     const status = getEntryStatus(progress.entries[entry.id]);
     if (status === 'new') newCount += 1;
-    else if (status === 'mastered') masteredCount += 1;
+    else if (status === 'learned') learnedCount += 1;
     else learningCount += 1;
   }
 
   const totalEntries = entries.length;
-  const explored = learningCount + masteredCount;
+  const practised = learningCount + learnedCount;
 
   return {
     totalEntries,
     newCount,
     learningCount,
-    masteredCount,
-    explored,
-    exploredPercent: percentage(explored, totalEntries),
-    masteredPercent: percentage(masteredCount, totalEntries),
+    learnedCount,
+    practised,
+    practisedPercent: percentage(practised, totalEntries),
+    learnedPercent: percentage(learnedCount, totalEntries),
     learningPercent: percentage(learningCount, totalEntries),
   };
 }
@@ -113,54 +112,19 @@ export function getModeAccuracies(progress: ProgressState, bank?: BankId): ModeA
   });
 }
 
-export function getOverview(
-  entries: readonly Entry[],
-  progress: ProgressState,
-  today: Date = new Date(),
-): OverviewStats {
+/** Overview for Home and the quiz metrics strip; all values come from server progress. */
+export function getOverview(entries: readonly Entry[], progress: ProgressState): OverviewStats {
   const collection = getCollectionStats(entries, progress);
   const answers = getAnswerSummary(progress);
-  const todayAnswered = progress.dailyStats[toDateKey(today)]?.answered ?? 0;
 
   return {
     ...collection,
     ...answers,
-    streak: calculateDayStreak(progress.practiceDays, today),
-    todayAnswered,
-    dailyGoal: DAILY_GOAL,
-    totalSessions: progress.totalSessions,
+    todayAnswered: progress.summary.today.answered,
+    dailyGoal: progress.summary.dailyGoal,
+    testsCompleted: progress.summary.testsCompleted,
+    activeMistakes: progress.summary.activeMistakes,
   };
-}
-
-/** Entries that have been seen but are not yet mastered, weakest first. */
-export function getReviewEntries(
-  entries: readonly Entry[],
-  progress: ProgressState,
-  limit = 4,
-): Entry[] {
-  return entries
-    .filter((entry) => getEntryStatus(progress.entries[entry.id]) === 'learning')
-    .sort((a, b) => {
-      const first = progress.entries[a.id];
-      const second = progress.entries[b.id];
-      if (!first || !second) return 0;
-      if (first.level !== second.level) return first.level - second.level;
-      const missedFirst = first.wrong - first.correct;
-      const missedSecond = second.wrong - second.correct;
-      if (missedFirst !== missedSecond) return missedSecond - missedFirst;
-      return (first.lastPractisedAt ?? '').localeCompare(second.lastPractisedAt ?? '');
-    })
-    .slice(0, limit);
-}
-
-export function getFreshEntries(
-  entries: readonly Entry[],
-  progress: ProgressState,
-  limit = 4,
-): Entry[] {
-  return entries
-    .filter((entry) => getEntryStatus(progress.entries[entry.id]) === 'new')
-    .slice(0, limit);
 }
 
 export function getEntryOfTheDay(
@@ -171,7 +135,7 @@ export function getEntryOfTheDay(
   return entries[Math.abs(daysSinceEpoch(today)) % entries.length];
 }
 
-export function getEntryAccuracy(progress: ProgressState['entries'][string] | undefined): number | null {
+export function getEntryAccuracy(progress: EntryProgress | undefined): number | null {
   if (!progress || progress.seen === 0) return null;
   return percentage(progress.correct, progress.seen);
 }

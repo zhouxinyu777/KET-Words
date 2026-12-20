@@ -1,0 +1,1147 @@
+# KET Words v2 — acceptance test plan
+
+Companion to [`requirements-matrix.md`](./requirements-matrix.md). Every case ID in the
+matrix has an executable description here. Test IDs in brackets (e.g. `[AUTH-01]`) are the
+literal strings automated tests must include in their test names so results can be traced
+back to this plan.
+
+- Phase owner: qa-engineer. API/DB cases are executed in **t7** (`qa/reports/api.md`);
+  browser cases are executed in **t8** (`qa/reports/e2e.md`, screenshots in
+  `qa/artifacts/screenshots/`). Harness cases are executed in **t6**
+  (`qa/reports/harness-t6.md`).
+- Environment, commands, fixtures and safety rules: [`../README.md`](../README.md),
+  [`fixtures.md`](./fixtures.md). All runtime data is the isolated `ket_words_test` DB and
+  QA ports only (backend `3101`, optional Vite QA `5174`). **Never** use `ket_words`, port
+  `5173`, or ports 3001/3002/3306 for QA actions.
+
+### Plan revisions after the t5 implementation contract (2026-12-20)
+
+- **NAV-03 / NAV-06 (superseded wording, per the t5 task contract):** NEXT is rendered on
+  every question but **disabled until the current question is answered** — unanswered
+  questions cannot be skipped. PREVIOUS is disabled on Q1 and enabled from Q2 onwards
+  (even while the current question is unanswered). A round reaches results only after
+  every question has been answered. PREVIOUS on an answered question shows its recorded
+  feedback read-only (answers disabled, no second POST, no re-armed timer, no re-speak).
+- **Timing:** the correct-answer auto-advance design delay is 800 ms (measured ~0.85 s);
+  the PASS band stays 0.4–2.5 s. Wrong answers never auto-advance (verified ≥ 2.5 s).
+- **Metric labels:** the mockup's "Mastered" slot is rendered as **Learned**; the quiz
+  metrics panel reads Correct, Accuracy, Combo, Today's goal, Learned. Home metrics:
+  Today's goal, Explored, Learned, Accuracy. Progress metrics: Explored, Accuracy,
+  Learned, Tests.
+- **Auto-play switch:** visible in the quiz toolbar for en-zh and mixed sessions; hidden
+  for pure zh-en / spelling sessions. The per-user setting is also mirrored in the
+  account menu (`input[type=checkbox]`, accessible name /Auto-play audio/i).
+- **Feedback copy:** correct = "Correct!" + check icon + 3-note triangle Web Audio arpeggio
+  (880 / 1174.66 / 1567.98 Hz); wrong = "Not quite." + "Correct meaning:"/"Correct answer:"
+  + correct term/gloss + an extra `OK` button (no OK on correct). LEARNED badge text
+  "LEARNED" appears only when the server returns `progress.learned === true`.
+- **Auth shell note:** the login/register card reuses `.dash-card`; "no app content"
+  checks use app-specific markers (`.hero`, `.library-card`, `.group-card`, `.answers`,
+  `.quiz-stage`, `.progress-head`, …).
+- **Expected console noise:** one `401 (Unauthorized)` from the signed-out
+  `GET /api/auth/me` probe per anonymous page load is filtered by the browser runner;
+  everything else fails the case (see `qa/e2e/README.md`).
+
+## 0. How to execute
+
+1. **Prepare the isolated database + backend** (from the repo root):
+
+   ```
+   node qa/tools/run-mysql-harness.mjs
+   ```
+
+   This snapshots `ket_words` (must stay unchanged), drops/recreates `ket_words_test`,
+   runs the backend's migrate + seed commands against it, starts the backend on
+   `127.0.0.1:3101` with the QA env, runs the smoke request, and stops the backend.
+   Details in `qa/README.md`.
+
+2. **API/DB suite (t7)**: implement Node tests under `qa/tests/*.test.mjs` using
+   `node:test` + the helpers in `qa/lib/` (`ApiClient`, `mysql.mjs`, `fixtures.mjs`).
+   Each test name starts with `[<CASE-ID>]`. `node qa/tools/run-api-tests.mjs` (or the
+   documented runner) resets the DB, starts the backend, runs all tests, stops the
+   backend, and writes `qa/reports/api.md` with pass/fail/evidence per case.
+
+   For direct DB assertions use `qa/lib/mysql.mjs` (`queryJson`, `sqlNumber`,
+   `columnNames`, `listTables`) against `ket_words_test` only. Table/column names are
+   fixed by the backend migration; discover them with `SHOW TABLES` /
+   `information_schema` and record the mapping in `qa/reports/api.md`. The expected
+   domain tables are libraries, groups, entries, users, user progress, user mistakes,
+   user mode stats, user daily stats, sessions. If a name differs, map it in the report
+   rather than changing this plan's intent.
+
+3. **Browser suite (t8)**: build the frontend (`pnpm build`), start the QA backend on
+   3101 serving `dist/` (production mode, single origin), and drive headless Chrome
+   (`playwright-core`, system Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe`
+   — see `qa/e2e/README.md`) at 1440×960 and 390×844. Never use `5173`. Alternative:
+   Vite dev/preview on `5174` proxying `/api` to `3101`.
+
+4. **Record results** as a table per case: `ID | verdict (PASS/FAIL/BLOCKED/NOT RUN) |
+   evidence (file path / screenshot / DB row dump / response excerpt) | notes`.
+   For every FAIL, file a minimal reproduction and message the owning engineer
+   (backend-engineer or frontend-engineer) with the failing case ID.
+
+### Browser test conventions
+
+- Selector policy: prefer accessible roles/names and visible text (e.g. button named
+  "Next"/"Previous"/"OK", the textbox labelled for spelling, headings). If the UI exposes
+  `data-testid`, list them in `qa/e2e/README.md`; never invent selectors that do not exist
+  — inspect the DOM first (reconnaissance-then-action).
+- Web Audio: inject an init script before page load that wraps/records
+  `AudioContext`/`webkitAudioContext` creation, `OscillatorNode.start`, `GainNode`
+  ramps, and `SpeechSynthesisUtterance`/`speechSynthesis.speak` calls. Record
+  `{at: performance.now(), kind}` events. Do not block real audio.
+- Timing measurement: use `performance.now()` around the answer click, the first
+  feedback paint (mutation/DOM poll), and the question index change. Never use fixed
+  `sleep` longer than needed; poll with short intervals and a cap.
+- Viewports: desktop 1440×960, mobile 390×844. Overflow check:
+  `document.documentElement.scrollWidth <= window.innerWidth + 1` at every screen.
+- Console: collect `console.error`, `pageerror`, failed requests (>399, except expected
+  401 checks). Any unexpected error fails the case.
+- Test users: create fresh users via the API/registration per case (helper `makeUser()`),
+  then log in through the UI; never reuse fixed fixture emails across runs that did not
+  reset the DB.
+- "Auto-advance timing band": the exact feedback delay is a frontend implementation
+  detail. PASS band = advance happens with no user input, after the success feedback is
+  visible, within **0.4 s – 2.5 s** of the answer click; wrong answers must **not**
+  advance within **2.5 s** (observe ≥ 2.5 s, then press OK/NEXT). Record the measured
+  value in the report. If the implementation intentionally uses another delay, record it
+  and confirm with the captain before failing.
+
+### API test conventions
+
+- Use a fresh `ApiClient` per user; cookies are captured automatically.
+- Assert status codes, JSON error shape (uniform `{ error: ... }`), and that responses
+  never include `password`, `password_hash`, or stack traces.
+- For every user-owned write, assert the owning row in `ket_words_test` and that a second
+  user (Bob) cannot read/modify it.
+- Expected quantities: see [`fixtures.md`](./fixtures.md).
+
+---
+
+## A. Harness
+
+### HARNESS-01 — Clean test DB prepared from scratch + smoke request (R2, R4)
+- Type: Harness (Node + MySQL CLI). Priority: P0.
+- Automation: `qa/tools/run-mysql-harness.mjs` (t6).
+- Preconditions: no process listening on the QA API port (default 3101); MySQL reachable;
+  `qa/.env.test` present (copy of `qa/.env.test.example` with local password).
+- Steps:
+  1. Record the `ket_words` snapshot (existence + per-table row counts) and whether port
+     5173 is listening.
+  2. Drop and recreate only `ket_words_test`.
+  3. Run the backend migrate command, then the seed command, with the QA env
+     (`DB_NAME=ket_words_test`, `PORT=3101`, etc., see `qa/lib/config.mjs`).
+  4. Verify counts in the test DB: libraries 3; groups 76 (30 units, 43 topics, 3 roots);
+     entries 2,843 (1486/1253/104).
+  5. Run migrate + seed a second time and verify counts and content are unchanged and
+     the exit codes are 0.
+  6. Start the backend on `127.0.0.1:3101`; poll `GET /api/health`.
+  7. Smoke: `GET /api/health` → 200; `GET /api/libraries` → 3 libraries with the correct
+     bank ids; vocabulary endpoints return expected group/entry counts.
+  8. Stop the backend; compare the `ket_words` snapshot and 5173 listener with step 1.
+- Expected: exit code 0; report shows `HARNESS PASS`; `ket_words` unchanged (or still
+  absent); 5173 listener unchanged; backend stopped; no leftover process on 3101.
+- Evidence: console summary + `qa/artifacts/logs/harness-*.log`; record in
+  `qa/reports/harness-t6.md`.
+
+### HARNESS-02 — Isolation guards reject unsafe targets (R2)
+- Type: Harness unit check. Priority: P0.
+- Automation: `qa/tools/check-guards.mjs` (run automatically at the start of
+  HARNESS-01).
+- Steps:
+  1. Assert `assertSafeTestDbName` accepts `ket_words_test`, `ket_words_test_ci`;
+     rejects `ket_words`, `mysql`, `information_schema`, `ket_words_test; DROP DATABASE
+     ket_words`, empty string.
+  2. Assert `assertSafeApiPort` accepts 3101/3100/3199; rejects 5173, 5174, 3001, 3002,
+     3306, 80, 0, `abc`.
+  3. Assert `backendEnv()` sets `DB_NAME`, `DB_DATABASE`, `MYSQL_DATABASE`,
+     `DATABASE_URL` to the test DB and `PORT` to the QA port only.
+  4. Config check: `qa/.env.test` (if present) is git-ignored (`git check-ignore`).
+- Expected: all assertions pass; script prints `GUARDS PASS`.
+
+---
+
+## B. Visual / UI baseline (browser, t8)
+
+Reference mockups: `.qa/preview/home.png`, `quiz.png`, `progress.png` and their HTML/CSS
+(`.qa/preview/*.html`, `preview.css`); palette tokens: `--bg #111827`, `--bg-deep
+#0c1322`, `--panel #1f2937`, indigo accent `#6366f1`/`#818cf8`, text `#e5e7eb`,
+success `#34d399`, danger `#fb7185`; system UI sans + mono. Screenshots go to
+`qa/artifacts/screenshots/<case>-<viewport>.png`.
+
+### UI-01 — Dark Qwerty visual tokens match approved mockups (R1)
+- Type: UI (static + computed style). Priority: P0.
+- Steps: 1. Load login and Home at 1440×960. 2. Evaluate computed
+  `document.documentElement` color-scheme, body background-color / gradient base,
+  primary panel background, text color, accent color and font families for body and
+  logo/mono elements. 3. Compare to the mockup tokens above and side-by-side with the
+  mockup PNGs.
+- Expected: dark theme (`color-scheme: dark`; background resolves to the deep navy/indigo
+  family of `#111827`/`#0c1322`, not light/cream); panel surfaces are the raised navy
+  family; text is light (`#e5e7eb` family); accent is indigo (`#6366f1`/`#818cf8`);
+  success/danger colors are green/rose families; system sans + mono typography; no
+  light "warm editorial" leftover.
+- Evidence: screenshots + computed-style JSON in `qa/reports/e2e.md`.
+
+### UI-02 — Home layout at desktop and mobile (R1, R10)
+- Type: UI. Priority: P0.
+- Preconditions: logged-in fixture user with some progress (answer a few entries via
+  API or UI first).
+- Steps: 1. Open Home at 1440×960; screenshot; assert brand/top bar, hero h1 "Test your
+  KET words.", word of the day (`.wotd-inline`, aria-label "Word of the day: …"), three
+  library cards (Unit Words, Topic Words, Roots & Affixes) and the four overview metrics
+  (Today's goal, Explored, Learned, Accuracy) matching `GET /api/progress`. 2. Repeat at
+  390×844. 3. Browse: click the Unit Words card → library h1 + 30 `.group-card`s → click
+  Unit 01 → group h1 + entry rows → back link returns to the library. 4. Check no
+  horizontal overflow and no console errors.
+- Expected: layout follows `home.png`; all three library cards navigate; metrics match
+  the API; **no day-streak metric** (also covered by STREAK-01); no overflow at either
+  viewport.
+- Evidence: `qa/artifacts/screenshots/ui-02-*.png`.
+
+### UI-03 — Quiz layout + LEARNED indicator (R1, R3, R7, R8, R9, R10)
+- Type: UI. Priority: P0.
+- Steps: 1. Seed one prior correct answer per entry of topic-14 (API, progress-only), so
+  the next correct in the UI is the second consecutive one. 2. Open the topic-14 group
+  page, choose All + Meaning match, start the test. 3. Screenshot the question at
+  1440×960 and 390×844. 4. Assert: quiz toolbar with scope label, mode label, audio play
+  control, auto-play switch, Exit; question counter "Question 1 of 6"; prompt word;
+  four answers; round progress bar; PREVIOUS/NEXT controls; metrics panel with Correct,
+  Accuracy, Combo, Today's goal, Learned (initial Correct 0, Combo x0). 5. Answer Q1
+  correctly: "Correct!" + check icon + `.answer.is-correct` + the LEARNED badge
+  (`.learned-badge` text "LEARNED"); feedback has role=status; no OK button.
+- Expected: matches `quiz.png` dark layout; auto-play switch visible in en-zh; metrics
+  panel present with Combo but **no day-streak**; LEARNED indicator is visible after the
+  second consecutive correct; no overflow/console errors.
+- Evidence: `qa/artifacts/screenshots/ui-03-*.png` + checklist in `qa/reports/e2e.md`.
+
+### UI-04 — Progress layout (R1, R10)
+- Type: UI. Priority: P0.
+- Steps: 1. Open Progress at 1440×960 and 390×844 with progress present. 2. Assert per-
+  library and overall summary, mastery stats, accuracy, recent sessions/results,
+  mistakes/review link. 3. Assert no day-streak metric/section and no overflow/console
+  errors.
+- Expected: matches `progress.png`; **no day-streak**; daily-answered/today stat allowed;
+  data agrees with API (`GET /api/progress`) totals.
+- Evidence: screenshots.
+
+### UI-05 — No runtime dependency on `.qa/`; production build serves the new UI (R1, R2)
+- Type: Static scan + runtime. Priority: P0.
+- Steps: 1. `grep` `src/`, `index.html`, `public/` and built `dist/` for `.qa` references
+  — expect none. 2. Build (`pnpm build`) and serve `dist/` from the QA backend on 3101
+  (or Vite preview on 5174 with API proxy to 3101). 3. Load the app from that server;
+  it must render and talk to `/api/*` on the same origin.
+- Expected: no `.qa` reference in shipped code or bundle; built app works without the
+  `.qa` folder being served; only same-origin `/api` requests for data.
+- Evidence: grep output, build log, network log sample.
+
+### UI-06 — Auth-first gating and redirects (R1, R3)
+- Type: UI. Priority: P0.
+- Steps: 1. With no cookies, visit `/`, `/progress`, `/units`, `/units/unit-01`, `/test/...`,
+  `/mistakes` (actual route paths per `src/App.tsx`). 2. Assert unauthenticated visitors
+  see the login/register UI (no app data, no quiz, no library list). 3. Register or log in
+  through the UI; land on Home. 4. Visit a protected deep link while logged out → after
+  login, land on the original page (or Home if the implementation does not preserve
+  deep links — record actual behavior). 5. Log out from the UI; assert protected routes
+  show login/register again and the session cookie is gone.
+- Expected: auth-first everywhere; no protected content flashes before redirect; login
+  and register forms validate and show inline errors for bad input; logout returns to
+  auth screen; back button does not reveal protected pages.
+- Evidence: screenshots + URL log.
+
+### UI-07 — Accessibility baseline and reduced motion (R1)
+- Type: UI/static. Priority: P1.
+- Steps: 1. On login, Home, quiz and Progress, assert each screen has an `h1`, inputs have
+  labels, buttons have accessible names, focus is visible on keyboard Tab, and quiz
+  answer options are keyboard-operable (Enter/Space). 2. Emulate
+  `prefers-reduced-motion: reduce` and confirm animations are reduced/near-zero. 3.
+  Check the feedback live region exists (announces correct/incorrect). 4. Optional
+  axe-core/contrast spot check for the main text on panels.
+- Expected: no keyboard traps; answerable quiz via keyboard; reduced-motion honoured;
+  no obvious contrast failures on primary text (≥ 4.5:1 target for body text).
+- Evidence: notes in `qa/reports/e2e.md`.
+
+### UI-08 — Console/network/overflow sweep across routes and viewports (R1)
+- Type: UI. Priority: P0.
+- Steps: Visit login, register, Home, library pages (units/topics/roots), a group page,
+  quiz (all four modes), mistakes page, Progress — at both viewports — logged in where
+  required. Record console errors, page errors, failed API requests, and
+  `scrollWidth > innerWidth`.
+- Expected: zero console errors, zero page errors, no failed API requests,
+  no horizontal overflow; screenshots for every visited route.
+- Evidence: `qa/reports/e2e.md` route matrix + screenshots folder.
+
+---
+
+## C. Data & MySQL (API/DB, t7)
+
+Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.md`.
+
+### DATA-01 — Clean DB migration + seed counts (R2, R4)
+- Type: DB. Priority: P0.
+- Steps: 1. Harness output / direct SQL: count libraries, groups per bank, entries per
+  bank, total. 2. Assert 3 / 30+43+3=76 / 1486+1253+104=2843.
+- Expected: exact counts; all three bank ids present (`units`, `topics`, `roots`);
+  group ids include `unit-01`…`unit-30`, `topic-01`…`topic-43`, `prefixes`,
+  `word-roots`, `suffixes`.
+- Evidence: SQL result + harness report.
+
+### DATA-02 — Migration and seed are repeatable/idempotent (R2, R4)
+- Type: DB. Priority: P0.
+- Steps: 1. Run migrate + seed again on the already-seeded `ket_words_test` (harness
+  does this). 2. Compare libraries/groups/entries counts and a checksum sample (entry
+  ids + terms) before/after. 3. Create a fixture user with some progress, re-run the
+  seed, confirm the user + progress rows still exist and entry counts unchanged (seed
+  must not truncate user data; if the documented contract makes seed wipe users, record
+  and flag to backend-engineer).
+- Expected: exit 0 both runs; no duplicate rows; counts identical; user data preserved.
+- Evidence: command output + before/after counts.
+
+### DATA-03 — Schema completeness, keys and FKs (R4)
+- Type: DB. Priority: P0.
+- Steps: 1. `SHOW TABLES` in `ket_words_test`; expected tables from
+  `server/migrations/001_initial_schema.sql`: `libraries`, `groups`, `entries`, `users`,
+  `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`,
+  `user_daily_stats`, `test_sessions`, `test_session_answers`, `schema_migrations`
+  (helpers/constants in `qa/lib/verify.mjs`). 2. For each: list columns, PK, unique
+  keys, FKs (`information_schema.KEY_COLUMN_USAGE` / `REFERENTIAL_CONSTRAINTS`).
+  3. Check PKs: libraries(id); groups(library_id,id); entries(id); users(id),
+  UNIQUE(username), UNIQUE(email); auth_sessions(id); user_entry_progress(user_id,
+  entry_id); user_mistakes(user_id, entry_id); user_mode_stats(user_id, library_id,
+  mode); user_daily_stats(user_id, stat_date); test_sessions(id);
+  test_session_answers(session_id, entry_id). Check FKs: groups→libraries,
+  entries→groups, progress/mistakes/mode stats/daily stats/sessions/auth sessions→users,
+  entries→groups, session answers→sessions/users/entries. 4. Check no column named
+  `day_streak`, `streak_days`, `practice_days`, `daily_streak` (allowed: per-entry
+  `correct_streak` — see STREAK-03).
+- Expected: all listed tables and keys/FKs exist; the composite `test_session_answers`
+  PK prevents duplicate per-session answers; password stored as `password_hash` only;
+  `user_entry_progress.learned`/`correct_streak` present; seed leaves `auto_play_audio`
+  default 0.
+- Evidence: schema dump in `qa/reports/api.md`.
+
+### DATA-04 — Vocabulary API matches `generated.ts` (R2, R4)
+- Type: API + DB. Priority: P0.
+- Steps: 1. `GET /api/libraries` → `{libraries:[{id,title,titleZh,description,order,
+  groupCount,entryCount}]}` ordered `units`, `topics`, `roots`; counts 30/1486,
+  43/1253, 3/104. 2. For each bank, `GET /api/libraries/:bank` →
+  `{library, groups:[{id,order,title,titleZh?,entryCount}], entries:[{id,bank,groupId,
+  term,variants,pos,clue}]}`; compare against `fixtures.loadVocab()`: group
+  ids/order/titles/titleZh/entryCount and entry id, bank, groupId, term, variants, pos,
+  clue for ALL 2,843 entries (deep equality, arrays element-wise). 3. Check entry counts
+  per group (unit-01=58, unit-18=61, unit-30=57, topic-07=87, prefixes=19,
+  word-roots=49, suffixes=36; all 76 groups in `generated.ts`). 4. Unknown bank → 404
+  `{error:{code:"LIBRARY_NOT_FOUND",message}}`; unknown `/api/*` route → 404
+  `{error:{code:"NOT_FOUND",...}}`. 5. Vocabulary reads are public (no cookie needed).
+- Expected: full equality with `generated.ts`; group counts exact; error contract exact.
+- Evidence: diff summary (0 mismatches) in `qa/reports/api.md`.
+
+### DATA-05 — Library/group API contract and edge lookups (R2, R4)
+- Type: API. Priority: P1.
+- Steps: 1. `GET /api/libraries/:bank` for each valid bank (200, JSON content-type).
+  2. Unknown bank (`nope`, `UNITS`, `units%00`, very long id) → 404/400 JSON, never
+  500. 3. If group/entry lookup endpoints exist (e.g. `GET /api/groups/:id`, entry
+  detail), check valid + unknown ids. 4. If absent, record the contract omits them.
+- Expected: consistent JSON envelopes, uniform error shape, no 5xx.
+- Evidence: response excerpts.
+
+### DATA-06 — User progress and mistakes are stored in MySQL (R4)
+- Type: API + DB. Priority: P0.
+- Steps: 1. Register Alice; submit one wrong answer and two correct answers for fixture
+  entries (no sessionId). 2. Query `user_entry_progress`, `user_mistakes`,
+  `user_mode_stats`, `user_daily_stats` via SQL (helpers in `qa/lib/mysql.mjs`:
+  `queryJson('SELECT JSON_OBJECT(...) AS x FROM ...')`, `sqlNumber`). 3. Assert rows
+  exist keyed by Alice's user id and the right entry ids; DB values match API responses;
+  Bob has no rows; `user_mode_stats` has correct_count/total_count per library+mode;
+  `user_daily_stats` has answered_count/correct_count for today's UTC date.
+- Expected: progress/mistakes/stats persisted in DB, not only in responses; per-user
+  scoping; JSON columns `variants`/`pos` stored natively.
+- Evidence: SQL row dumps + API responses in `qa/reports/api.md`.
+
+### DATA-07 — API serves data from MySQL (survives restart; no localStorage source) (R2, R4)
+- Type: API + DB/browser. Priority: P0.
+- Steps: 1. Create user + progress via API. 2. Restart the backend (harness stop/start)
+  against the same `ket_words_test`; log in again with a fresh `ApiClient`; assert
+  progress/mistakes/settings identical. 3. In the browser, clear `localStorage`/
+  `sessionStorage` and reload while logged in; progress remains (UI-05/UI-06 context).
+  4. Verify the frontend source does not use `localStorage` as the progress source of
+  truth (grep `src/`; localStorage for non-progress UI prefs is acceptable if documented).
+- Expected: data survives restart and client storage clearing; API responses equal DB
+  contents.
+- Evidence: before/after responses + grep results.
+
+### DATA-08 — Referential integrity / no orphans (R4)
+- Type: DB. Priority: P0.
+- Steps: run `orphanChecks()` from `qa/lib/verify.mjs` (SQL left-join orphan checks for
+  entries→groups, groups→libraries, progress→users/entries, mistakes→users/entries,
+  active-mistakes-that-are-learned invariant, sessions→users, session answers→sessions,
+  auth sessions→users), then try to create progress/answers for an unknown entry
+  (API → 4xx, no inserted row).
+- Expected: zero orphan rows and zero `active=1 AND learned=1` rows; unknown
+  entry/user/session IDs are rejected with 4xx and no partial writes.
+- Evidence: SQL counts all zero.
+
+---
+
+## D. Auth & users (API/DB t7; UI t8)
+
+### AUTH-01 — Register a new user succeeds (R3)
+- Type: API. Priority: P0.
+- Steps: `POST /api/auth/register` with `{username, email, password}` (fresh
+  `makeUser()` from `qa/lib/fixtures.mjs`).
+- Expected: 201 `{user}` with exactly `id` (uuid), `username`, `email` (trimmed +
+  lowercased), `autoPlayAudio: false`, `createdAt` (ISO-8601 UTC) — no other user
+  fields, no `password`/`password_hash`; sets session cookie `ket_session`
+  (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age` from `SESSION_TTL_HOURS`);
+  `GET /api/auth/me` with the same client returns the same user; DB `users` has exactly
+  one new row with a bcrypt `password_hash`.
+- Evidence: response headers + body + DB row.
+
+### AUTH-02 — Duplicate email/username rejected (R3)
+- Type: API. Priority: P0.
+- Steps: register user U. Then register again with (a) the same email in different case
+  (`QA...` upper/mixed) and a new username → expect 409 `EMAIL_TAKEN`; (b) the same
+  username in different case (`QA_ALICE`) with a new email → 409 `USERNAME_TAKEN`;
+  (c) unique username and email with a different password → succeeds (separate user).
+- Expected: 409 uniform JSON error codes; no second row for the duplicate; the original
+  password still works. Email/username uniqueness is case-insensitive (utf8mb4_0900_ai_ci).
+- Evidence: responses + DB count.
+
+### AUTH-03 — Registration and login input validation (R3)
+- Type: API. Priority: P0.
+- Steps: attempt register/login with: missing fields, empty body, invalid email
+  (`not-an-email`, `a@b`, no TLD), username 2 chars / 33 chars / invalid chars
+  (`bad name!`), password 7 chars and 73 chars, non-string types (`password: 12345678`,
+  `email: ["x"]`), leading/trailing spaces in email (trimmed), and malformed JSON.
+- Expected: 400 `VALIDATION_ERROR` with `error.details` (or clear message); no user
+  created; no 5xx; no stack traces; passwords never echoed. Password length 8–72 and
+  username 3–32 `[A-Za-z0-9_.-]`.
+- Evidence: table of input → status/body.
+
+### AUTH-04 — Login / me / logout lifecycle (R3)
+- Type: API. Priority: P0.
+- Steps: 1. Register Alice (`POST /api/auth/register`). 2. New client:
+  `POST /api/auth/login` with `{identifier: email, password}` → 200 `{user}` + cookie.
+  Repeat with `identifier: username` and different email casing → works. 3. `GET
+  /api/auth/me` → same user. 4. `POST /api/auth/logout` → 200 `{ok:true}` and cookie
+  cleared (`Set-Cookie` with empty/expired value). 5. `GET /api/auth/me` after logout →
+  401 `UNAUTHENTICATED`. 6. Login again works.
+- Expected: full lifecycle works; logout clears the cookie and revokes the server-side
+  session (`auth_sessions` row deleted).
+- Evidence: response excerpts + `auth_sessions` count.
+
+### AUTH-05 — Wrong credentials produce uniform errors (R3)
+- Type: API. Priority: P0.
+- Steps: login with existing email + wrong password; login with unknown email; login
+  with wrong-case password; login with empty password; login with SQL-injection-shaped
+  identifier/password.
+- Expected: all 401 `INVALID_CREDENTIALS` with the same generic message (no user
+  enumeration, no SQL error); no cookie set; account still logs in with correct
+  credentials; malformed/missing fields → 400 `VALIDATION_ERROR`.
+- Evidence: responses.
+
+### AUTH-06 — Protected APIs require a valid session (R3)
+- Type: API. Priority: P0.
+- Steps: call each protected endpoint (`GET /api/auth/me`, `PATCH /api/auth/settings`,
+  `POST /api/answers`, `GET /api/progress`, `GET /api/mistakes`, `GET/POST /api/sessions`,
+  `POST /api/sessions/:id/complete`, `POST /api/auth/change-password`) with: no cookie,
+  garbage cookie string, a tampered `ket_session` JWT (flip a signature character), a
+  forged HS256 token signed with a different secret, and an `alg: none` token. Also call
+  `POST /api/auth/logout` without a cookie and record the behavior (idempotent 200
+  `{ok:true}` or 401 — `server/API.md` allows the session to simply not exist).
+- Expected: 401 JSON (`UNAUTHENTICATED`) for every protected endpoint, never 200 with
+  data, never 500; `GET /api/health` and vocabulary endpoints behave per contract
+  (public); logout without a session is never 5xx. (A well-formed token whose `sid` row
+  was deleted is covered by AUTH-09's replay test.)
+- Evidence: endpoint × credential matrix.
+
+### AUTH-07 — Password hashing and no secret leakage (R3)
+- Type: DB + API. Priority: P0.
+- Steps: 1. After AUTH-01, inspect the `users` row: `password_hash` is a bcrypt hash
+  (`$2a$`/`$2b$`, 60 chars), not the plaintext; check all API responses for `password`,
+  `password_hash`, `hash` fields (none). 2. Register with a unique password string and
+  grep all DB text columns and responses for it. 3. Check logs/health for secrets/env.
+- Expected: bcrypt hash only; zero occurrences of plaintext password or hash in API
+  responses.
+- Evidence: DB excerpt (hash truncated) + grep results.
+
+### AUTH-08 — Session cookie flags (R3)
+- Type: API. Priority: P1.
+- Steps: inspect `Set-Cookie` from register/login: cookie name `ket_session`,
+  `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age`/`Expires` matching
+  `SESSION_TTL_HOURS`, `Secure` absent/false with `COOKIE_SECURE=false` in QA env
+  (production defaults true — check `server/src/config.ts`). Verify the token is not
+  readable from JS (`document.cookie` in browser — also covered in UI-06) and not in the
+  JSON body.
+- Expected: `HttpOnly` present; `SameSite=Lax`; `Path=/`; cookie value is the only place
+  the JWT appears.
+- Evidence: raw `Set-Cookie` lines.
+
+### AUTH-09 — Logout invalidates the session server-side (R3)
+- Type: API. Priority: P0.
+- Steps: login and save the cookie; record the `auth_sessions` row count; logout; replay
+  the saved cookie manually to `GET /api/auth/me` and to `POST /api/answers`.
+- Expected: replaying a logged-out cookie fails with 401 `UNAUTHENTICATED`; the
+  `auth_sessions` row for that login is gone; other users' sessions are unaffected.
+- Evidence: response + `auth_sessions` before/after.
+
+### AUTH-10 — User isolation (R3, R4)
+- Type: API. Priority: P0.
+- Steps: 1. Alice and Bob register separate clients. 2. Alice answers questions, has
+  mistakes, settings `autoPlayAudio:true`, a session. 3. Bob queries progress, mistakes,
+  sessions, me; tries to complete Alice's session id; tries to post an answer with
+  extra `userId: <alice>`/`id` fields; tries to PATCH Alice's settings via body/query
+  fields (`userId`, `id`).
+- Expected: Bob never sees Alice's data; Bob cannot mutate Alice's rows; query-string
+  identity parameters (`?userId=`) are ignored (Bob still sees only his own data);
+  client-supplied identity fields in JSON bodies (`userId`, …) are rejected as unknown
+  fields → 400 `VALIDATION_ERROR` (per `server/API.md`, strict schema); Alice's rows and
+  Bob's own rows are unchanged by the rejected attempts.
+- Evidence: response matrix + DB before/after.
+
+### AUTH-11 — UI register/login/logout flow (R3)
+- Type: UI. Priority: P0.
+- Steps: 1. Unauthenticated → auth screen. 2. Register a fresh user via the form (bad
+  input first → inline error, then valid). 3. Land on Home with the user's identity
+  shown. 4. Reload → still signed in. 5. Logout → auth screen. 6. Login again via form
+  (username or email + password) → Home. 7. Try wrong password in UI → visible error,
+  no navigation. 8. Check `document.cookie` on an app page does not expose `ket_session`.
+- Expected: full flow works, errors are visible and non-destructive, no app content
+  before auth; session survives reload via HttpOnly cookie.
+- Evidence: screenshots + network log.
+
+### AUTH-12 — Account settings API (autoPlayAudio) validation/persistence (R3, R9)
+- Type: API + DB. Priority: P0.
+- Steps: 1. After register, `GET /api/auth/me` returns `{user}` with exactly
+  `{id, username, email, autoPlayAudio, createdAt}`; default `autoPlayAudio` is false.
+  2. `PATCH /api/auth/settings` with `{autoPlayAudio: true}` → 200 `{user}` with true;
+     re-read returns true; DB `users.auto_play_audio = 1`. 3. Invalid bodies:
+  `{autoPlayAudio:"yes"}`, `{autoPlayAudio:1}`, `{autoPlayAudio:null}`, `{}`, unknown
+  field `{autoPlayAudio:true, role:"admin"}` → 400 `VALIDATION_ERROR`, state unchanged.
+  4. `POST /api/auth/change-password` with wrong current password → 401/400; with valid
+  current+new → 200 `{ok:true}`, old password fails, new works, current session still
+  valid and other sessions of the same user are revoked. 5. Bob's setting unaffected.
+- Expected: boolean-only validation, persisted per user, reflected in `me`.
+- Evidence: responses + DB row.
+
+---
+
+## E. Quiz navigation (browser, t8)
+
+### NAV-01 — PREVIOUS and NEXT are present on every question (R5)
+- Type: UI. Priority: P0.
+- Steps: start a 10-question group test in each mode (en-zh, zh-en, spelling, mixed) and
+  for each scope type (unit, topic, root group, whole library, mistakes re-test). For
+  every question index 1…N assert both controls exist and are visible (disabled at
+  boundaries is fine; hidden is not).
+- Expected: both PREVIOUS and NEXT present on every question, in every mode/scope,
+  desktop and mobile; labels/aria readable.
+- Evidence: DOM assertion log + screenshots (first/middle/last question).
+
+### NAV-02 — PREVIOUS navigates back (R5)
+- Type: UI. Priority: P0.
+- Steps: on Q1, assert PREVIOUS is disabled or a no-op (and still visible). Answer Q1
+  (take note of feedback), go NEXT to Q2, click PREVIOUS.
+- Expected: returns to Q1 with the same entry/prompt; the previously given feedback is
+  shown (correct/incorrect + correct answer if wrong); the question counter returns to
+  "Question 1 of N"; no duplicate answer request is sent for the re-displayed question.
+- Evidence: screenshots + network log.
+
+### NAV-03 — NEXT navigates forward one step and reaches results from the last question (R5, R7)
+- Type: UI. Priority: P0.
+- Steps: 1. On unanswered Q1, assert NEXT is disabled; force-clicking it does nothing
+  (no question change, no answer POST). 2. Answer Q1 correctly, then click NEXT during
+  the auto-advance delay → exactly one step forward (Q2); wait ≥ 1.1 s and assert the
+  timer was cancelled (still Q2, no double advance). 3. Answer Q2–Q5, using NEXT after
+  each feedback (manual NEXT cancels the pending timer); answer Q6 correctly and let the
+  auto-advance fire → results card. 4. Assert results ring shows 6 / 6, the session is
+  completed with total 6/correct 6, and exactly 6 answer POSTs were sent.
+- Expected: NEXT advances one question per click; is disabled while the current
+  question is unanswered; manual NEXT during the delay cancels the timer (no double
+  advance); on the last question NEXT/auto-advance ends the round (results).
+- Evidence: question counter log, network POST count, session API, results screenshot.
+
+### NAV-04 — Returning to answered questions preserves state without re-scoring (R5)
+- Type: UI. Priority: P0.
+- Steps: 1. Answer Q1 correctly and let it auto-advance to Q2. 2. Answer Q2 wrongly (OK
+  shown, no auto-advance). 3. PREVIOUS to Q1: assert recorded "Correct!" feedback, 4
+  disabled answers, no OK, no auto-advance after waiting, no new answer POST. 4. NEXT
+  back to Q2: assert recorded "Not quite." feedback + the correct meaning, answers
+  disabled, OK present, no new POST. 5. Click OK → advances to Q3. 6. Compare
+  `GET /api/progress` totalAnswers/correctAnswers with the 2 answers submitted.
+- Expected: revisited answered questions show their recorded result read-only, never
+  re-submit/re-score, never re-arm auto-advance; OK on a revisited wrong answer advances.
+- Evidence: network log (no extra POST) + progress API before/after + screenshots.
+
+### NAV-05 — Navigation vs. auto-advance timer (R5, R7)
+- Type: UI. Priority: P0.
+- Steps: 1. Q1 correct → natural auto-advance to Q2. 2. Answer Q2 correctly and click
+  PREVIOUS during the delay → goes to Q1 and stays there for ≥ 1.2 s (timer cancelled).
+  3. NEXT → Q2 (read-only) → NEXT → Q3. 4. Answer Q3 correctly and click NEXT during
+  the delay → advances exactly one position (Q4); wait ≥ 1.1 s, still Q4. 5. Answer Q4
+  correctly and wait → auto-advance fires exactly once to Q5 (measure 0.4–2.5 s).
+  6. Finish the round; exactly 6 answers are posted/recorded.
+- Expected: the pending timer never fires after manual navigation from that question;
+  no skipped questions or double jumps; natural auto-advance fires exactly once.
+- Evidence: question index timeline log + measured timing.
+
+### NAV-06 — Unanswered questions cannot be skipped; PREVIOUS stays enabled later (R5, R6)
+- Type: UI. Priority: P0.
+- Steps: 1. Q1 (unanswered): PREVIOUS disabled, NEXT disabled; force-click NEXT → still
+  Q1, no answer POST. 2. Answer Q1, NEXT to Q2: PREVIOUS enabled, NEXT disabled; force-
+  click NEXT → still Q2, no new POST. 3. PREVIOUS from unanswered Q2 → Q1 (answered);
+  NEXT → Q2 (still unanswered, NEXT disabled). 4. Answer every remaining question and
+  finish: results show 6 / 6; progress totalAnswers === 6 and exactly 6 answer POSTs.
+- Expected (per the t5 contract, superseding the earlier skip wording): a round can only
+  reach results after every question is answered; unanswered questions are never
+  recorded as answers and cannot be skipped with NEXT; PREVIOUS works from later
+  unanswered questions; no stale/skipped entries in results.
+- Evidence: network log + progress API counts + results screenshot.
+
+---
+
+## F. Test counts (browser t8 + API t7)
+
+Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
+`word-roots` 49; `suffixes` 36. Whole library: units 1,486 / topics 1,253 / roots 104.
+
+### COUNT-01 — Group launchers offer 10 / 20 / All (R6)
+- Type: UI. Priority: P0.
+- Steps: open a unit group page, a topic group page, and a root group page (Prefixes,
+  Word Roots, Suffixes); inspect the test count chooser in the launcher.
+- Expected: all three groups show exactly the options 10, 20, All (not 30/50 etc.);
+  one is selected by default sensibly (e.g. 10); the displayed "actual questions" count
+  matches the chosen count/cap.
+- Evidence: screenshots.
+
+### COUNT-02 — All runs the whole group (R6)
+- Type: UI + API. Priority: P0.
+- Steps: 1. Start an All test for `prefixes` (19 entries) and for `unit-01` (58) /
+  `topic-07` (87) (at least one topic and one unit) in a single mode. 2. Assert the
+  question counter reads "Question 1 of 19" (resp. 58/87); step through with NEXT and
+  collect every prompt id/term via the API/network or DOM. 3. Compare the set to all
+  entries in the group; assert no duplicates and full coverage. 4. Complete the round:
+  session record shows total = group size.
+- Expected: All = the entire group, each entry exactly once (single mode), counter and
+  results/session totals = group size.
+- Evidence: counter/screenshot, collected terms vs expected list, session API row.
+
+### COUNT-03 — 10 and 20 counts and small-group capping (R6)
+- Type: UI + API. Priority: P0.
+- Steps: 1. Start 10-question and 20-question tests on `unit-01` (58) and `topic-07` (87)
+  → counter "Question 1 of 10" / "of 20". 2. Try 20 on `prefixes` (19) → actual is 19
+  (capped) and the launcher advertises this or the round ends at 19; record behavior.
+  3. Collect all terms → count equals actual.
+- Expected: 10→10, 20→20 for large groups; cap at group size for smaller groups; no
+  duplicates; session record total = actual count.
+- Evidence: counters, collected lists, session row.
+
+### COUNT-04 — Whole-library tests keep 10/20 only (R6)
+- Type: UI + API. Priority: P0.
+- Steps: 1. Open Units, Topics, Roots library pages: the whole-library test launcher must
+  offer only 10 and 20 (no All). 2. Drive the session API directly with
+  `scopeType: library`/`scope: all` and a count `all` (and a large numeric count like
+  1000) — expect 400 for `all`/unsupported counts; 10/20 accepted.
+- Expected: no All option for whole-library tests in UI; backend rejects it with 400;
+  no unintended 2,843-question round.
+- Evidence: launcher DOM/screenshot + API responses.
+
+### COUNT-05 — Session start validates scope and planned count (R6)
+- Type: API. Priority: P0.
+- Steps: 1. `POST /api/sessions` with `{scopeType, libraryId?, groupId?, mode,
+  plannedCount}` → 201 `{session:{id, libraryId, scopeType, scopeId, groupId, mode,
+  plannedCount, entryIds, status:"active", correct, total, startedAt, completedAt}}`.
+  2. Valid: group scope `unit-01` with 10, 20, `"all"` and `null` (null = all); library
+  scope `units` with 10, 20; mistakes scope with `"all"` and with `null` (when active
+  mistakes exist) plus optional `libraryId` filter; `prefixes` (19 entries) with 20 →
+  entryIds.length 19 and stored/returned `plannedCount` 19; `topic-14` (6 entries) with
+  10 → `plannedCount` 6; group All sets equal the group's entries in source order.
+  3. Invalid: `plannedCount` 0, -1, 5, 11, 21, 1000, `10.5`, `"10"`, `"all"` for a
+  library scope, `null` for a library scope, missing count for any scope, `10`/`20` for
+  a mistakes scope, `11`/`21`/`5` for group, unknown group (`GROUP_NOT_FOUND`), unknown
+  library (`LIBRARY_NOT_FOUND`), group from another library (`GROUP_NOT_FOUND`),
+  missing/extra fields, invalid mode, array body. 4. Start with `today answered = 0` to
+  confirm no daily-practice gate. 5. Empty mistakes (`NO_MISTAKES` 409).
+- Expected: valid combos accepted; `plannedCount` is required for every scope; library =
+  10/20 only (`"all"`/null/missing → 400 `VALIDATION_ERROR`); group = 10/20/`"all"`/null
+  with `plannedCount = min(requested, group size)` (or full group size); mistakes =
+  `"all"`/null only, resolved count = active mistakes; invalid inputs → 400/404 JSON; no
+  session row created on failure; no daily-requirement error.
+- Evidence: request → response table + DB `test_sessions` rows.
+
+### COUNT-06 — No duplicate questions within a round (R6)
+- Type: API. Priority: P0.
+- Steps: for 10/20/All group sessions (`unit-01` 58, `prefixes` 19, `topic-07` 87) and
+  10/20 whole-library sessions in each single mode (en-zh, zh-en, spelling), start the
+  session and inspect `entryIds`.
+- Expected: `entryIds.length` = resolved `plannedCount`; all entries belong to the
+  requested scope (group entries or library entries); within a single-mode session every
+  entry appears exactly once (no duplicates); for a group All session the set equals
+  every entry in the group. Mixed mode: record whether an entry repeats across modes and
+  verify the total equals the resolved planned count.
+- Evidence: set-comparison summary.
+
+### COUNT-07 — Session completion totals and results (R6, R7)
+- Type: API + UI. Priority: P1.
+- Steps: 1. Start a 10-question session; answer 3 questions with `sessionId` (2 correct,
+  1 wrong); inspect the session (correct=2, total/answered=3). 2. Complete it:
+  `POST /api/sessions/:id/complete` (no body) → 200 `{session}` with
+  `status:"completed"`, `completedAt`, correct/total from tracked answers; inspect
+  `GET /api/progress` (`summary.testsCompleted` increments once). 3. Complete again →
+  409 `SESSION_NOT_ACTIVE`; complete an unknown id → 404 `SESSION_NOT_FOUND`; complete
+  a freshly started session with zero answers → allowed, totals 0/0. 4. UI: finish a
+  round and compare the results screen numbers with the server session.
+- Expected: totals match tracked answers; tests count increments once; double complete
+  rejected without double counting; results screen numbers match the server.
+- Evidence: responses + DB rows.
+
+---
+
+## G. Answer evaluation & feedback (API t7; browser t8)
+
+### ANS-01 — Correct answer: success sign, chime and auto-advance (R7)
+- Type: UI. Priority: P0.
+- Steps: 1. Start a 10-question en-zh test with audio instrumentation. 2. Click the
+  correct answer. 3. Record: success indicator visible (check/✓/"Correct"/green state),
+  Web Audio chime event (oscillator/gain), time until the question index changes
+  without any further input. 4. Repeat for one zh-en multiple-choice and one spelling
+  correct answer.
+- Expected: success sign appears immediately (≤ ~300 ms); success sound is triggered via
+  Web Audio (bright chime, distinct from error sound if any); the next question appears
+  automatically after the feedback delay (PASS band 0.4–2.5 s, recorded), exactly one
+  step; counter increments; no extra input; `[ANS-01]` timing record in report.
+- Evidence: screenshots of success state (desktop+mobile), timing log, audio event log.
+
+### ANS-02 — Wrong answer: error sign + correct answer, waits for OK/NEXT (R7)
+- Type: UI. Priority: P0.
+- Steps: 1. On a question, click a wrong option (en-zh), submit a wrong spelling, and
+  click a wrong zh-en option. 2. Observe for ≥ 2.5 s without input. 3. Assert error
+  sign/indicator and the correct answer text are shown. 4. Press OK (or NEXT) and assert
+  advance.
+- Expected: error sign visible + the correct answer clearly displayed (e.g. the correct
+  Chinese meaning with POS, or the correct English term/spelling); question does NOT
+  auto-advance within 2.5 s; both "OK" and "NEXT" (if both exist) advance; no chime that
+  would be mistaken for success (record sound behavior).
+- Evidence: screenshots + timing log (no advance until input).
+
+### ANS-03 — Server-side answer evaluation across modes (R7)
+- Type: API. Priority: P0.
+- Steps: use `POST /api/answers` with `{entryId, mode:"en-zh"|"zh-en"|"spelling",
+  answer, sessionId?}`; response is `{correct, entryId, mode, correctAnswer:{term, clue,
+  pos}, progress:{entryId, status, learned, correctStreak, seen, correct, wrong,
+  lastAnsweredAt}, mistakeActive}`. Cases (fresh user per group where state matters):
+  - en-zh: full gloss `pos.join('/') + ' ' + clue` (e.g. `adv 在国外；到国外` for
+    `units:unit-01:abroad`) → correct; clue alone `在国外；到国外` → correct; a
+    distractor's gloss → wrong. Same-meaning synonym option accepted: target
+    `units:unit-01:aeroplane`, answer `n 飞机` (or `飞机`) → correct.
+  - zh-en: correct term → correct; another term → wrong; same-gloss synonym in the same
+    library accepted (`units:unit-01:aeroplane` answered `plane`; check both directions).
+  - spelling: exact term; different case (`ABROAD`); surrounding/extra whitespace;
+    variant forms of `units:unit-01:advertisement-ad` (`advertisement/ad`,
+    `advertisement`, `ad`); `topics:topic-05:maths-mathematics` (`maths`,
+    `mathematics`, `maths/mathematics`); same-gloss synonym (`units:unit-01:aeroplane`
+    answered `plane`; `roots:prefixes:fore` answered `pre-`? — same-gloss entries in
+    roots: test `fore-` target with `pre-` if within the same library); unrelated word
+    → wrong. Normalization from the old engine: NFKC, lowercase, curly apostrophes→',
+    unicode dashes + hyphen→space, `. , ( )`→space, strip apostrophes, collapse spaces.
+    `break (a nose)` variants: `break a nose`, `break`, `break (a nose)` → accepted.
+  - Empty/whitespace answer or >500 chars → 400 `VALIDATION_ERROR`; unknown entry →
+    404; `mode:"mixed"` → 400.
+- Expected: responses have `correct` true/false consistent with the rules; wrong
+  distractors never accepted; accepted variants/synonyms recorded in report.
+- Evidence: case table in `qa/reports/api.md`.
+
+### ANS-04 — Correctness is computed server-side (R7)
+- Type: API. Priority: P0.
+- Steps: submit a wrong `answer` together with extra client-claimed fields (`correct:
+  true`, `isCorrect: true`, `learned: true`, `correctStreak: 99`, `progress: {...}`);
+  also omit `answer` entirely while sending `correct: true`; then submit the same wrong
+  text without claims.
+- Expected (per `server/API.md`: unknown JSON fields are rejected): claim requests →
+  400 `VALIDATION_ERROR` naming the offending fields and **no state change**; omitting
+  `answer` → 400 `VALIDATION_ERROR`; the plain wrong text is evaluated by the server as
+  wrong (`learned=false`, streak 0, mistake active). No forged learned/streak state.
+- Evidence: responses + DB rows.
+
+### ANS-05 — No duplicate processing on rapid double submit (R7)
+- Type: API + UI. Priority: P1.
+- Steps: 1. API with a session: start a session and submit the same `{sessionId,
+  entryId}` answer twice → second response 409 `ALREADY_ANSWERED` with **no state
+  changes** (progress counters, streak, mode stats, daily stats, session totals and the
+  `test_session_answers` row count unchanged — verify via DB/API before and after).
+  2. Answer without a `sessionId` twice: each call is a new answer per contract (progress
+  increments twice) — record this documented behavior. 3. UI: double-click an answer
+  option / press Enter twice quickly; assert only one POST and one advance.
+- Expected: duplicate in-session answer is rejected atomically; no double increment; no
+  double advance in the UI.
+- Evidence: network log + DB counts before/after.
+
+### ANS-06 — Feedback sound implementation & fallback (R7)
+- Type: UI. Priority: P1.
+- Steps: 1. With instrumentation, answer correctly and wrongly; record Web Audio usage
+  (AudioContext created/resumed, oscillator start, gain envelope). 2. Simulate missing
+  audio support (`window.AudioContext = undefined` via init script) and replay; assert
+  no crash and the quiz continues. 3. Simulate `AudioContext` suspended (autoplay
+  policy) and click answer → context resumes or failure is swallowed.
+- Expected: success chime produced by Web Audio on correct answers; wrong answers do
+  not play the success chime; missing/suspended audio degrades gracefully with no
+  console errors breaking the flow.
+- Evidence: instrumented event log + report notes.
+
+### ANS-07 — Feedback accessibility and keyboard (R7)
+- Type: UI. Priority: P1.
+- Steps: answer with keyboard only (Tab/arrow to option, Enter); assert focus moves to
+  feedback/OK/NEXT; assert the aria-live region text includes the result (and correct
+  answer for wrong); press Enter on OK/NEXT to advance.
+- Expected: fully keyboard-operable quiz path; feedback announced via live region; focus
+  management does not trap or lose the user.
+- Evidence: accessibility snapshot + notes.
+
+### COMBO-01 — Combo metric increments and resets (R7, R1)
+- Type: UI. Priority: P0.
+- Steps: 1. Start a 10-question test; answer Q1–Q3 correctly; read the Combo metric in
+  the metrics panel after each. 2. Answer Q4 wrongly; read Combo. 3. Continue correctly
+  and observe Combo restart. 4. Finish and start a new round; assert Combo starts fresh
+  (0/—/x0 per UI convention).
+- Expected: Combo displays consecutive-correct count (x1, x2, x3…); resets to 0/— on a
+  wrong answer; restarts after a wrong; new round resets; matches the mockup metrics
+  panel; no backend day-streak implications.
+- Evidence: metric values per step in `qa/reports/e2e.md` + screenshots.
+
+---
+
+## H. LEARNED state (API/DB, t7 + UI badge t8)
+
+### LEARN-01 — First correct answer is not learned (R8)
+- Type: API + DB. Priority: P0.
+- Steps: fresh user; submit one correct answer for `units:unit-01:abroad` (e.g. en-zh
+  `adv 在国外；到国外`, no sessionId so every call is a new answer); inspect the answer
+  response `progress` and the `user_entry_progress` row.
+- Expected: `correct` true; `progress.learned` false; `progress.status` `"learning"`
+  (not `"learned"`); `correctStreak` 1; `seen` 1; `correct` 1; `wrong` 0;
+  `mistakeActive` false; DB `learned=0`, `correct_streak=1`, `correct_count=1`,
+  `learned_at IS NULL`; `GET /api/progress` entries shows the same and `summary.learned`
+  does not count it.
+- Evidence: response + DB row.
+
+### LEARN-02 — Second consecutive correct marks LEARNED (R8)
+- Type: API + DB. Priority: P0.
+- Steps: continue with a second correct answer for the same entry (no sessionId; any
+  mode — e.g. spelling `abroad` or zh-en `abroad`); inspect response/DB/progress.
+  Repeat the learned state through a session (`sessionId` present, same entry answered
+  in a later session correctly) to check persistence.
+- Expected: `correct` true; `learned` true; `status:"learned"`; `correctStreak` 2;
+  DB `learned=1`, `correct_streak=2`, `learned_at` not null; `GET /api/progress`
+  marks it learned and `summary.learned` increments; `GET /api/mistakes` excludes it.
+- Evidence: response + DB row + progress excerpt.
+
+### LEARN-03 — Correct → wrong → correct does not mark learned (R8)
+- Type: API + DB. Priority: P0.
+- Steps: fresh entry/user: correct, wrong, correct for the same entry (no sessionId);
+  inspect after each step.
+- Expected: after the 3rd answer (second correct, but non-consecutive) `correctStreak` 1,
+  learned false, status `"learning"`; `mistakeActive` true (from the wrong); the entry
+  is listed in `GET /api/mistakes`.
+- Evidence: response sequence + DB row.
+
+### LEARN-04 — Wrong after learned clears learned and reactivates the mistake (R8, R9)
+- Type: API + DB. Priority: P0.
+- Steps: reach learned on an entry (two corrects); then submit a wrong answer for it;
+  inspect response, DB, `GET /api/progress`, `GET /api/mistakes`.
+- Expected: `correct` false; `learned` false; `status:"learning"`; `correctStreak` 0;
+  `mistakeActive` true; DB `learned=0`, `correct_streak=0`, `user_mistakes.active=1`
+  (row reactivated if it existed, created if not); `GET /api/mistakes` includes the
+  entry with incremented `mistakeCount`; progress `summary.learned` decrements.
+- Evidence: responses + DB rows.
+
+### LEARN-05 — Learned is per user and per entry, and persists (R8)
+- Type: API + DB. Priority: P1.
+- Steps: Alice learns `abroad`; Bob answers `abroad` once (first correct → not learned);
+  Alice checks another entry of hers stays unlearned; Alice logs in with a fresh client
+  and re-reads progress; restart the backend (harness stop/start or documented helper)
+  and re-read Alice's progress.
+- Expected: independence per user/entry; learned persists across sessions, clients and
+  a backend restart.
+- Evidence: response comparison.
+
+### LEARN-06 — Streak and learned updates are persisted in MySQL (R4, R8)
+- Type: DB. Priority: P0.
+- Steps: after LEARN-02 and LEARN-04, inspect `user_entry_progress` columns directly:
+  `learned`, `correct_streak`, `seen_count`, `correct_count`, `wrong_count`,
+  `last_answered_at`, `learned_at`; and `user_mistakes.active`, `mistake_count`,
+  `resolved_at`.
+- Expected: DB values equal the API's values (e.g. `correct_streak=2`, `learned=1`,
+  `learned_at` set; then `correct_streak=0`, `learned=0` after wrong and
+  `user_mistakes.active=1`); `last_answered_at` updated; rows scoped to `user_id` +
+  `entry_id`; the invariant `active=1 AND learned=1` never occurs.
+- Evidence: SQL dump.
+
+---
+
+## I. Mistakes (API/DB, t7 + UI t8)
+
+### MISTAKE-01 — A wrong answer creates an active mistake (R9, R4)
+- Type: API + DB. Priority: P0.
+- Steps: fresh user; answer `units:unit-01:abroad` wrongly (no sessionId); call
+  `GET /api/mistakes`; query `user_mistakes`.
+- Expected: `GET /api/mistakes` → `{mistakes:[{entryId, mistakeCount,
+  firstMistakenAt, lastMistakenAt, entry:{...full Entry}, progress:{learned,
+  correctStreak, seen, correct, wrong}}]}` containing the entry with complete Entry
+  fields; DB row for (user, entry) with `active=1`, `mistake_count=1`; API list is keyed
+  to the cookie user only.
+- Evidence: response + DB row.
+
+### MISTAKE-02 — Active mistakes = wrong-answered, not currently learned (R8, R9)
+- Type: API + DB. Priority: P0.
+- Steps: 1. Create mistakes on two entries A and B (wrong once each). 2. Answer A
+  correctly once → still an active mistake (`mistakeActive` true, list still has A).
+  3. Answer A correctly a second consecutive time → learned; `GET /api/mistakes` must
+  drop A while B remains. 4. Check DB: no row with `active=1` whose progress is
+  `learned=1`; record A's active/resolved_at (expected active=0, resolved_at set per
+  schema contract; the API must exclude it either way).
+- Expected: A stays until learned, then leaves the active list; B remains; only active
+  (wrong-answered, not learned) entries are returned.
+- Evidence: response at each step + DB.
+
+### MISTAKE-03 — Wrong on a learned entry reactivates it (R9)
+- Type: API. Priority: P0.
+- Steps: learn entry B (two corrects), then answer B wrongly; `GET /api/mistakes`;
+  inspect DB `user_mistakes` row (active=1, mistake_count incremented).
+- Expected: B reappears in active mistakes immediately; learned is false; streak 0.
+- Evidence: responses + DB row.
+
+### MISTAKE-04 — Mistakes re-test runs all active mistakes (R9)
+- Type: API + UI. Priority: P0.
+- Steps: 1. With 3 active mistakes (and one learned entry that used to be a mistake),
+  start a mistakes re-test via `POST /api/sessions {scopeType:"mistakes",
+  plannedCount:"all", mode}` (and via the UI button on Home/Progress/Mistakes page).
+  2. Inspect `session.entryIds`. 3. Answer the mistakes; those answered correctly twice
+  leave the active list; a mistake answered wrongly stays (and increments mistakeCount).
+  4. Re-test again until the active mistakes are empty; assert UI empty state and
+  `POST /api/sessions {scopeType:"mistakes"}` → 409 `NO_MISTAKES`.
+  5. Optional `libraryId` filter on the mistakes session restricts entryIds to that
+  library.
+- Expected: re-test includes exactly the active mistakes (3, never the learned one),
+  `plannedCount` = active mistake count; no daily-practice gate; empty → 409
+  `NO_MISTAKES` and friendly UI empty state.
+- Evidence: session entryIds, UI screenshots, final mistakes list.
+
+### MISTAKE-05 — Mistakes list ownership, shape and empty state (R9)
+- Type: API + UI. Priority: P1.
+- Steps: Bob's `GET /api/mistakes`; fresh user with no mistakes; UI mistakes page (or
+  review section) for a user with mistakes and one without.
+- Expected: Bob sees only his mistakes (none of Alice's); empty user sees
+  `{mistakes:[]}` and a friendly empty state; entry fields complete; no other user data
+  in the response.
+- Evidence: responses + screenshots.
+
+---
+
+## J. Audio auto-play (API t7 + browser t8)
+
+### AUDIO-01 — en-zh auto-play switch exists and reflects server state (R9)
+- Type: UI + API. Priority: P0.
+- Steps: 1. Login as a user whose `autoPlayAudio` is false; start an en-zh test; find the
+  auto-play word audio switch (toggle); assert off. 2. PATCH settings to true via API,
+  reload, start en-zh → switch shows on. 3. Check the switch is present (visible,
+  labelled) in the en-zh quiz; record whether it is hidden in other modes.
+- Expected: a labelled switch/toggle for auto-play word audio in the en-zh quiz, state
+  from server settings (default off), not from localStorage only.
+- Evidence: screenshots + DOM state.
+
+### AUDIO-02 — Toggling the switch persists to the server/DB (R9, R3)
+- Type: UI + DB + API. Priority: P0.
+- Steps: 1. In the en-zh quiz, toggle the switch on; watch network for the settings
+  request; assert success. 2. Check DB user/settings row and `GET /api/auth/me`. 3.
+  Toggle off; assert persistence again. 4. Simulate a failing settings request (optional,
+  via route interception) and confirm the UI handles it (reverts or shows error) rather
+  than lying. 5. Reload and verify state restored both times.
+- Expected: each toggle immediately persists per user via API; DB matches; reload keeps
+  the value; failure does not silently corrupt state.
+- Evidence: network log + DB row + reload screenshot.
+
+### AUDIO-03 — Auto-play on speaks the English word for each en-zh question (R9)
+- Type: UI. Priority: P0.
+- Steps: with auto-play on, start an en-zh 10-question test with SpeechSynthesis
+  instrumented (`speak` calls recorded: text/lang/at). Advance through at least 3
+  questions (auto or NEXT); record each `speak` call.
+- Expected: each new en-zh question triggers exactly one automatic `speak` for that
+  English word (utterance text = the entry's term/headword in English; lang `en-GB` or
+  `en-US`); no Chinese clue is spoken; timing coincides with question display (not on
+  answer); manual play button remains available.
+- Evidence: speech event log + question terms.
+
+### AUDIO-04 — Auto-play off: silence on question display, manual play still works (R9)
+- Type: UI. Priority: P0.
+- Steps: with auto-play off, start en-zh 10-question test with instrumentation; advance
+  through 2 questions; then click the manual play/audio button on the question.
+- Expected: zero automatic `speak` calls on question display; clicking the manual audio
+  button calls `speak` for the word; toggling the switch on mid-round makes the next
+  question auto-play.
+- Evidence: speech event log.
+
+### AUDIO-05 — Switch value is per user and persists across fresh logins (R9, R3)
+- Type: API + UI. Priority: P0.
+- Steps: Alice enables auto-play; Bob (separate client) reads his settings (must be
+  off/default) and sees off in the quiz; log Alice in with a brand-new client (fresh
+  cookies, e.g. new browser context) and check `me`/settings + quiz switch; logout/login
+  Alice again.
+- Expected: Alice true, Bob false; fresh logins get the stored per-user value; no
+  cross-user bleed.
+- Evidence: API responses + UI state per user.
+
+### AUDIO-06 — Other modes don't auto-play; speech unavailable is graceful (R9)
+- Type: UI. Priority: P1.
+- Steps: 1. With auto-play on, start a zh-en test and a spelling test: assert no
+  automatic word speech (or record implemented behavior). 2. Remove
+  `window.speechSynthesis` / `SpeechSynthesisUtterance` via init script, run an en-zh
+  question with auto-play on and click manual play: assert no crash, quiz continues, and
+  the play control is disabled or shows an unavailable state.
+- Expected: auto-play is an en-zh (word-prompt) behavior; missing speech API degrades
+  gracefully with zero console errors.
+- Evidence: event log + notes.
+
+---
+
+## K. Day-streak removal (API/DB t7 + browser t8)
+
+### STREAK-01 — Home has no day-streak metric (R10)
+- Type: UI. Priority: P0.
+- Steps: open Home at both viewports; read the full visible text and metric cards.
+- Expected: no day-streak metric ("streak", "连续", "天", fire icon count) anywhere on
+  Home; allowed remaining stats: daily goal / today's answered, mastered, etc.; Home
+  still shows the approved mockup content.
+- Evidence: screenshot + DOM text grep (`/streak|连续|练.*天/i` empty).
+
+### STREAK-02 — Progress has no day-streak; daily goal/today stays (R10)
+- Type: UI. Priority: P0.
+- Steps: open Progress at both viewports with data; inspect all sections.
+- Expected: no day-streak metric or "practice days"/calendar streak section; daily
+  goal / today's answered (soft stat) may appear; rest matches `progress.png`.
+- Evidence: screenshot + DOM text grep.
+
+### STREAK-03 — No day-streak in API responses or schema (R10, R2)
+- Type: API + DB. Priority: P0.
+- Steps: 1. Grep all JSON API responses (`me`, progress, libraries, sessions, answers,
+  mistakes) recursively for keys matching `/day.?streak|practice.?days|streakDays/i`.
+  2. Inspect `information_schema.COLUMNS` in `ket_words_test` for columns matching
+  `/day.?streak|streak.?days|practice.?days|daily.?streak/i` (helper
+  `findDayStreakColumns` in `qa/lib/verify.mjs`). 3. Distinguish the allowed per-entry
+  correct streak (`user_entry_progress.correct_streak` / progress `correctStreak`) from
+  any daily streak. 4. `summary` has `today` + `dailyGoal` and `dailyStats` only as soft
+  stats (no consecutive-day calculation).
+- Expected: no day-streak / practice-days field in any response or table (only the
+  per-entry `correct_streak`); `dailyGoal` / `today` allowed.
+- Evidence: key inventory + schema column list.
+
+### STREAK-04 — No daily-practice requirement or gating (R10)
+- Type: UI + API. Priority: P0.
+- Steps: 1. Fresh user with 0 answers today: start tests (10/20/All) from every scope
+  directly → must work; no blocking dialog/copy requiring daily practice. 2. Search UI
+  copy for "daily practice", "practice today", "keep your streak", "每日练习" gates on
+  Home/Progress/quiz. 3. Start a test after a day with no practice (fresh user
+  simulates this) — allowed.
+- Expected: tests can be started any time; no daily-practice requirement message or
+  gate; daily goal/today's answered purely informational.
+- Evidence: flows + screenshots + copy grep.
+
+### STREAK-05 — Quiz metrics panel has no day-streak (R10, R1)
+- Type: UI. Priority: P1.
+- Steps: start a test; read the metrics panel.
+- Expected: panel metrics are Correct, Accuracy, Combo, Today's goal, Learned (the
+  mockup's "Mastered" slot) — no day-streak value; layout matches `quiz.png`.
+- Evidence: screenshot.
+
+---
+
+## L. Sessions & progress (API/DB, t7 + persistence UI t8)
+
+### SESS-01 — Session create/list/complete ownership (R4, R6)
+- Type: API. Priority: P0.
+- Steps: 1. Alice creates sessions (group 10, group all, library 20, mistakes all);
+   list sessions (`GET /api/sessions?limit=&status=`) → only Alice's, newest first;
+   check each session has id, libraryId, scopeType, scopeId, groupId, mode,
+   plannedCount, entryIds, status, correct, total, startedAt, completedAt. 2. Bob
+   lists sessions → none of Alice's; Bob calls `POST /api/sessions/<aliceSession>/complete`
+   → 404 `SESSION_NOT_FOUND`; unknown session id → 404. 3. Alice completes her session
+   → 200 `{session}` with `status:"completed"`, `correct`/`total` from tracked answers,
+   `completedAt`; list reflects completed state; completing again → 409
+   `SESSION_NOT_ACTIVE`. 4. Invalid mode/scope payloads → 400 `VALIDATION_ERROR`.
+- Expected: strict ownership on every session endpoint (non-owned ids behave as not
+  found); create/list/complete behave as documented; no cross-user leakage.
+- Evidence: request matrix + DB `test_sessions` rows.
+
+### SESS-02 — Session and answer lifecycle edge cases (R4, R7)
+- Type: API. Priority: P1.
+- Steps: 1. Start a session, answer 2 questions with its `sessionId`, leave it
+   incomplete, log out, log in; `GET /api/sessions` shows it still active with
+   `total=2`, and answers are already persisted; complete it later. 2. Submit an answer
+   with a `sessionId` for an entry not in that session's `entryIds` → 400
+   `ENTRY_NOT_IN_SESSION` with no state changes (progress/mistakes/mode/daily/session/
+   `test_session_answers` unchanged). 3. Submit an answer for an unknown entry id →
+   404 with no progress row. 4. Submit with another user's session id → 404
+   `SESSION_NOT_FOUND`, no state changes. 5. `mode:"mixed"` on an answer → 400.
+- Expected: defined, non-500 behavior; answers immediately persisted per user; no partial
+  rows on invalid input.
+- Evidence: responses + DB counts.
+
+### PROG-01 — Progress aggregates are correct and contain no streak (R4, R10)
+- Type: API. Priority: P0.
+- Steps: build a known history for a fresh user: answers across two libraries/modes
+  with known correct/wrong outcomes, one learned entry, one active mistake, one
+  completed session. Query `GET /api/progress`; inspect:
+  - `entries` map keyed by entryId → `{entryId, status, learned, correctStreak, seen,
+    correct, wrong, lastAnsweredAt}`;
+  - `summary` → `{totalEntries, practised, learned, learning, new, totalAnswers,
+    correctAnswers, accuracy, dailyGoal, today:{date, answered, correct},
+    activeMistakes, testsCompleted}`;
+  - `modeStats[bank][mode]` → `{correct, total}`;
+  - `dailyStats` → `[{date, answered, correct}]`;
+  - `sessions` list.
+- Expected: aggregates equal the hand-computed history; `accuracy` = integer 0–100 (or
+  null with no answers) consistent with correct/total; `today.answered` counts today's
+  answers (UTC date); `testsCompleted` matches completed sessions; no `practiceDays` /
+  `streak` / `dayStreak` keys anywhere (only per-entry `correctStreak`); only the user's
+  own data.
+- Evidence: response + hand-computed expectations.
+
+### PROG-02 — Progress persists and is user-scoped across sessions (R4, R10)
+- Type: API + UI. Priority: P0.
+- Steps: 1. Alice answers/learns entries; logout/login fresh client → same progress.
+  2. Bob → empty/own progress only. 3. Browser: reload, clear storage, new browser
+  context logged in as Alice → Home/Progress show the same learned/mistakes/stats from
+  the API. 4. If a reset-progress endpoint exists, it affects only the current user and
+  is confirmed; otherwise record that none exists.
+- Expected: database-backed persistence across clients, no cross-user data; UI reflects
+  server values after reload/storage clear.
+- Evidence: responses + browser screenshots.
+
+---
+
+## M. API robustness
+
+### API-01 — API robustness and error handling (R2, R3)
+- Type: API. Priority: P1.
+- Steps: for auth, answers, sessions, settings endpoints: malformed JSON body (`{`),
+  wrong `Content-Type`, empty body, oversized payload (>1 MB), unknown fields, unknown
+  IDs, wrong types, SQL-injection-shaped strings (`' OR 1=1 --`, `"; DROP TABLE`),
+  path traversal-ish ids, HTTP methods not allowed, unknown routes (`/api/nope`,
+  `/api/libraries/units/../../etc`).
+- Expected: 4xx JSON errors with uniform shape; no 5xx; no stack traces/SQL errors;
+  data untouched (DB row counts unchanged); parameterized queries hold; unknown routes
+  return JSON 404 (not HTML).
+- Evidence: request → status/body table.
+
+---
+
+## N. Execution checklist for t7 / t8
+
+1. Run HARNESS-01 (fresh `ket_words_test`, backend on 3101) and HARNESS-02 guards.
+2. t7: implement `qa/tests/*.test.mjs` covering every API/DB case ID, run the full suite
+   against the harness-managed backend, write `qa/reports/api.md` (per-case verdict +
+   evidence + defects).
+3. t8: build and serve the app (3101 production or 5174 proxied), run browser checks for
+   every UI case at both viewports, capture `qa/artifacts/screenshots/`, write
+   `qa/reports/e2e.md`.
+4. Update the matrix status columns/evidence in the reports; report remaining
+   failures/blockers to the captain and owning engineers with case IDs.

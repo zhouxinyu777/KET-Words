@@ -1,0 +1,4709 @@
+{
+  "appBase": "http://127.0.0.1:3101",
+  "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "height": 960
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "startedAt": "2026-12-20T15:56:47.032Z",
+  "finishedAt": "2026-12-20T16:00:00.769Z",
+  "filter": null,
+  "protectedDatabaseUnchanged": true,
+  "totals": {
+    "runs": 53,
+    "passed": 53,
+    "failed": 0,
+    "checks": 673,
+    "failedChecks": 0,
+    "screenshots": 86
+  },
+  "results": [
+    {
+      "id": "UI-01",
+      "title": "dark Qwerty visual tokens match approved mockups (login + home)",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "login: color-scheme dark",
+          "ok": true,
+          "detail": "dark"
+        },
+        {
+          "name": "login: palette tokens equal approved mockup values",
+          "ok": true,
+          "detail": "{\"bg\":\"#111827\",\"bgDeep\":\"#0c1322\",\"panel\":\"#1f2937\",\"indigo\":\"#6366f1\",\"text\":\"#e5e7eb\",\"success\":\"#34d399\",\"danger\":\"#fb7185\",\"ui\":\"-apple-system, BlinkMacSystemFont, \\\"Segoe UI\\\", Roboto, Oxygen, Ubuntu, Cantarell, \\\"Fira Sans\\\", \\\"Droid Sans\\\", \\\"Helvetica Neue\\\", sans-serif\",\"mono\":\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \\\"Liberation Mono\\\", \\\"Courier New\\\", monospace\"}"
+        },
+        {
+          "name": "login: body background is the dark #111827 family",
+          "ok": true,
+          "detail": "rgb(17, 24, 39)"
+        },
+        {
+          "name": "login: body text is the light #e5e7eb family",
+          "ok": true,
+          "detail": "rgb(229, 231, 235)"
+        },
+        {
+          "name": "login: body uses the system UI font stack (no Fraunces/DM Sans)",
+          "ok": true,
+          "detail": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sa"
+        },
+        {
+          "name": "login: no Fraunces/DM Sans webfont loaded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "login: primary action is indigo (#6366f1 family)",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0) / linear-gradient(135deg, rgb(110, 112, 246), rgb(91, 94, 232))"
+        },
+        {
+          "name": "login: card surface is dark navy, not light",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "home: color-scheme dark",
+          "ok": true,
+          "detail": "dark"
+        },
+        {
+          "name": "home: palette tokens equal approved mockup values",
+          "ok": true,
+          "detail": "{\"bg\":\"#111827\",\"bgDeep\":\"#0c1322\",\"panel\":\"#1f2937\",\"indigo\":\"#6366f1\",\"text\":\"#e5e7eb\",\"success\":\"#34d399\",\"danger\":\"#fb7185\",\"ui\":\"-apple-system, BlinkMacSystemFont, \\\"Segoe UI\\\", Roboto, Oxygen, Ubuntu, Cantarell, \\\"Fira Sans\\\", \\\"Droid Sans\\\", \\\"Helvetica Neue\\\", sans-serif\",\"mono\":\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \\\"Liberation Mono\\\", \\\"Courier New\\\", monospace\"}"
+        },
+        {
+          "name": "home: body background is the dark #111827 family",
+          "ok": true,
+          "detail": "rgb(17, 24, 39)"
+        },
+        {
+          "name": "home: body text is the light #e5e7eb family",
+          "ok": true,
+          "detail": "rgb(229, 231, 235)"
+        },
+        {
+          "name": "home: body uses the system UI font stack (no Fraunces/DM Sans)",
+          "ok": true,
+          "detail": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sa"
+        },
+        {
+          "name": "home: no Fraunces/DM Sans webfont loaded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "home: primary action is indigo (#6366f1 family)",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0) / linear-gradient(135deg, rgb(110, 112, 246), rgb(91, 94, 232))"
+        },
+        {
+          "name": "home: card surface is dark navy, not light",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "all requests are same-origin (no external fonts/assets)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no request touches .qa",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "2 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-01-login-desktop.png",
+        "qa/artifacts/screenshots/ui-01-home-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:47.214Z",
+      "durationMs": 1710
+    },
+    {
+      "id": "UI-01",
+      "title": "dark Qwerty visual tokens match approved mockups (login + home)",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "login: color-scheme dark",
+          "ok": true,
+          "detail": "dark"
+        },
+        {
+          "name": "login: palette tokens equal approved mockup values",
+          "ok": true,
+          "detail": "{\"bg\":\"#111827\",\"bgDeep\":\"#0c1322\",\"panel\":\"#1f2937\",\"indigo\":\"#6366f1\",\"text\":\"#e5e7eb\",\"success\":\"#34d399\",\"danger\":\"#fb7185\",\"ui\":\"-apple-system, BlinkMacSystemFont, \\\"Segoe UI\\\", Roboto, Oxygen, Ubuntu, Cantarell, \\\"Fira Sans\\\", \\\"Droid Sans\\\", \\\"Helvetica Neue\\\", sans-serif\",\"mono\":\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \\\"Liberation Mono\\\", \\\"Courier New\\\", monospace\"}"
+        },
+        {
+          "name": "login: body background is the dark #111827 family",
+          "ok": true,
+          "detail": "rgb(17, 24, 39)"
+        },
+        {
+          "name": "login: body text is the light #e5e7eb family",
+          "ok": true,
+          "detail": "rgb(229, 231, 235)"
+        },
+        {
+          "name": "login: body uses the system UI font stack (no Fraunces/DM Sans)",
+          "ok": true,
+          "detail": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sa"
+        },
+        {
+          "name": "login: no Fraunces/DM Sans webfont loaded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "login: primary action is indigo (#6366f1 family)",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0) / linear-gradient(135deg, rgb(110, 112, 246), rgb(91, 94, 232))"
+        },
+        {
+          "name": "login: card surface is dark navy, not light",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "home: color-scheme dark",
+          "ok": true,
+          "detail": "dark"
+        },
+        {
+          "name": "home: palette tokens equal approved mockup values",
+          "ok": true,
+          "detail": "{\"bg\":\"#111827\",\"bgDeep\":\"#0c1322\",\"panel\":\"#1f2937\",\"indigo\":\"#6366f1\",\"text\":\"#e5e7eb\",\"success\":\"#34d399\",\"danger\":\"#fb7185\",\"ui\":\"-apple-system, BlinkMacSystemFont, \\\"Segoe UI\\\", Roboto, Oxygen, Ubuntu, Cantarell, \\\"Fira Sans\\\", \\\"Droid Sans\\\", \\\"Helvetica Neue\\\", sans-serif\",\"mono\":\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \\\"Liberation Mono\\\", \\\"Courier New\\\", monospace\"}"
+        },
+        {
+          "name": "home: body background is the dark #111827 family",
+          "ok": true,
+          "detail": "rgb(17, 24, 39)"
+        },
+        {
+          "name": "home: body text is the light #e5e7eb family",
+          "ok": true,
+          "detail": "rgb(229, 231, 235)"
+        },
+        {
+          "name": "home: body uses the system UI font stack (no Fraunces/DM Sans)",
+          "ok": true,
+          "detail": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Fira Sa"
+        },
+        {
+          "name": "home: no Fraunces/DM Sans webfont loaded",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "home: primary action is indigo (#6366f1 family)",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0) / linear-gradient(135deg, rgb(110, 112, 246), rgb(91, 94, 232))"
+        },
+        {
+          "name": "home: card surface is dark navy, not light",
+          "ok": true,
+          "detail": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "name": "all requests are same-origin (no external fonts/assets)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no request touches .qa",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "2 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-01-login-mobile.png",
+        "qa/artifacts/screenshots/ui-01-home-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:48.924Z",
+      "durationMs": 1549
+    },
+    {
+      "id": "UI-02",
+      "title": "Home layout (hero, 3 library cards, metrics, word of the day) and library/group browsing",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Home h1 present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "three library cards are shown",
+          "ok": true,
+          "detail": "3"
+        },
+        {
+          "name": "cards are Unit Words, Topic Words, Roots & Affixes",
+          "ok": true,
+          "detail": "30 units | 43 topics | 3 groups"
+        },
+        {
+          "name": "word of the day is present with an accessible label",
+          "ok": true,
+          "detail": "Word of the day: parent"
+        },
+        {
+          "name": "Home metrics are Today's goal, Explored, Learned, Accuracy",
+          "ok": true,
+          "detail": "[{\"label\":\"Today's goal\",\"value\":\"4/10\"},{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
+        },
+        {
+          "name": "Home metric values equal GET /api/progress",
+          "ok": true,
+          "detail": "ui={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+        },
+        {
+          "name": "Home has no day-streak / daily-practice wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Home has no aria/title with \"streak\"",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Home has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "library card navigates to the Unit Words library",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units"
+        },
+        {
+          "name": "library shows 30 unit group cards",
+          "ok": true,
+          "detail": "30"
+        },
+        {
+          "name": "library has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "group card navigates to #/units/unit-01",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units/unit-01"
+        },
+        {
+          "name": "group page lists entries",
+          "ok": true,
+          "detail": "58"
+        },
+        {
+          "name": "group has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "back link returns to the library",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-02-home-desktop.png",
+        "qa/artifacts/screenshots/ui-02-library-units-desktop.png",
+        "qa/artifacts/screenshots/ui-02-group-unit-01-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:50.473Z",
+      "durationMs": 1888
+    },
+    {
+      "id": "UI-02",
+      "title": "Home layout (hero, 3 library cards, metrics, word of the day) and library/group browsing",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Home h1 present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "three library cards are shown",
+          "ok": true,
+          "detail": "3"
+        },
+        {
+          "name": "cards are Unit Words, Topic Words, Roots & Affixes",
+          "ok": true,
+          "detail": "30 units | 43 topics | 3 groups"
+        },
+        {
+          "name": "word of the day is present with an accessible label",
+          "ok": true,
+          "detail": "Word of the day: parent"
+        },
+        {
+          "name": "Home metrics are Today's goal, Explored, Learned, Accuracy",
+          "ok": true,
+          "detail": "[{\"label\":\"Today's goal\",\"value\":\"4/10\"},{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
+        },
+        {
+          "name": "Home metric values equal GET /api/progress",
+          "ok": true,
+          "detail": "ui={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+        },
+        {
+          "name": "Home has no day-streak / daily-practice wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Home has no aria/title with \"streak\"",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Home has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "library card navigates to the Unit Words library",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units"
+        },
+        {
+          "name": "library shows 30 unit group cards",
+          "ok": true,
+          "detail": "30"
+        },
+        {
+          "name": "library has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "group card navigates to #/units/unit-01",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units/unit-01"
+        },
+        {
+          "name": "group page lists entries",
+          "ok": true,
+          "detail": "58"
+        },
+        {
+          "name": "group has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "back link returns to the library",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-02-home-mobile.png",
+        "qa/artifacts/screenshots/ui-02-library-units-mobile.png",
+        "qa/artifacts/screenshots/ui-02-group-unit-01-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:52.361Z",
+      "durationMs": 1631
+    },
+    {
+      "id": "UI-03",
+      "title": "quiz layout per quiz mockup + LEARNED badge on second consecutive correct",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "launcher footer advertises 6 questions for topic-14 All",
+          "ok": true,
+          "detail": "6 questions"
+        },
+        {
+          "name": "question counter is \"Question 1 of 6\"",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "topbar has the quiz toolbar with scope/mode labels",
+          "ok": true,
+          "detail": "Learning a Language Meaning match Auto-play Exit"
+        },
+        {
+          "name": "prompt word is shown",
+          "ok": true,
+          "detail": "reading"
+        },
+        {
+          "name": "four answer options are rendered",
+          "ok": true,
+          "detail": "4"
+        },
+        {
+          "name": "round progress block exists",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS and NEXT controls exist",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "question mode is en-zh (Meaning match)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz metrics panel = Correct, Accuracy, Combo, Today's goal, Learned",
+          "ok": true,
+          "detail": "[{\"label\":\"Correct\",\"value\":\"0\"},{\"label\":\"Accuracy\",\"value\":\"—\"},{\"label\":\"Combo\",\"value\":\"x0\"},{\"label\":\"Today's goal\",\"value\":\"6/10\"},{\"label\":\"Learned\",\"value\":\"0\"}]"
+        },
+        {
+          "name": "metrics start at 0 correct, Combo x0",
+          "ok": true,
+          "detail": "{\"Correct\":\"0\",\"Accuracy\":\"—\",\"Combo\":\"x0\",\"Today's goal\":\"6/10\",\"Learned\":\"0\"}"
+        },
+        {
+          "name": "auto-play word audio switch is visible in the quiz toolbar",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz page has no day-streak wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz layout has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz has an h1 (sr-only)",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "correct feedback title is \"Correct!\"",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "LEARNED badge appears after the second consecutive correct (LEARNED text)",
+          "ok": true,
+          "detail": "{\"learned\":true,\"text\":\"LEARNED\"}"
+        },
+        {
+          "name": "feedback is a live status region",
+          "ok": true,
+          "detail": "status/polite"
+        },
+        {
+          "name": "success indicator (icon + correct option mark) is visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no OK button on a correct answer",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "group",
+          "data": "Learning a Language"
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-03-question-desktop.png",
+        "qa/artifacts/screenshots/ui-03-learned-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:53.992Z",
+      "durationMs": 1365
+    },
+    {
+      "id": "UI-03",
+      "title": "quiz layout per quiz mockup + LEARNED badge on second consecutive correct",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "launcher footer advertises 6 questions for topic-14 All",
+          "ok": true,
+          "detail": "6 questions"
+        },
+        {
+          "name": "question counter is \"Question 1 of 6\"",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "topbar has the quiz toolbar with scope/mode labels",
+          "ok": true,
+          "detail": "Learning a Language Meaning match Auto-play Exit"
+        },
+        {
+          "name": "prompt word is shown",
+          "ok": true,
+          "detail": "reading"
+        },
+        {
+          "name": "four answer options are rendered",
+          "ok": true,
+          "detail": "4"
+        },
+        {
+          "name": "round progress block exists",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS and NEXT controls exist",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "question mode is en-zh (Meaning match)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz metrics panel = Correct, Accuracy, Combo, Today's goal, Learned",
+          "ok": true,
+          "detail": "[{\"label\":\"Correct\",\"value\":\"0\"},{\"label\":\"Accuracy\",\"value\":\"—\"},{\"label\":\"Combo\",\"value\":\"x0\"},{\"label\":\"Today's goal\",\"value\":\"6/10\"},{\"label\":\"Learned\",\"value\":\"0\"}]"
+        },
+        {
+          "name": "metrics start at 0 correct, Combo x0",
+          "ok": true,
+          "detail": "{\"Correct\":\"0\",\"Accuracy\":\"—\",\"Combo\":\"x0\",\"Today's goal\":\"6/10\",\"Learned\":\"0\"}"
+        },
+        {
+          "name": "auto-play word audio switch is visible in the quiz toolbar",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz page has no day-streak wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz layout has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz has an h1 (sr-only)",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "correct feedback title is \"Correct!\"",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "LEARNED badge appears after the second consecutive correct (LEARNED text)",
+          "ok": true,
+          "detail": "{\"learned\":true,\"text\":\"LEARNED\"}"
+        },
+        {
+          "name": "feedback is a live status region",
+          "ok": true,
+          "detail": "status/polite"
+        },
+        {
+          "name": "success indicator (icon + correct option mark) is visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no OK button on a correct answer",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "group",
+          "data": "Learning a Language"
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-03-question-mobile.png",
+        "qa/artifacts/screenshots/ui-03-learned-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:55.357Z",
+      "durationMs": 1233
+    },
+    {
+      "id": "UI-04",
+      "title": "Progress layout (metrics, learning progress, review list, recent tests) per progress mockup",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Progress metrics are Explored, Accuracy, Learned, Tests",
+          "ok": true,
+          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
+        },
+        {
+          "name": "Progress metric values equal GET /api/progress",
+          "ok": true,
+          "detail": "ui={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
+        },
+        {
+          "name": "learning-progress legend is rendered",
+          "ok": true,
+          "detail": "0% learned Learned 1 Learning 2 Not started 2840"
+        },
+        {
+          "name": "review list shows the active mistake (able)",
+          "ok": true,
+          "detail": "able adj. 有能力的"
+        },
+        {
+          "name": "recent tests list shows the completed session",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress has no day-streak / daily-practice wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress has no aria/title with \"streak\"",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-04-progress-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:56.590Z",
+      "durationMs": 976
+    },
+    {
+      "id": "UI-04",
+      "title": "Progress layout (metrics, learning progress, review list, recent tests) per progress mockup",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Progress metrics are Explored, Accuracy, Learned, Tests",
+          "ok": true,
+          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
+        },
+        {
+          "name": "Progress metric values equal GET /api/progress",
+          "ok": true,
+          "detail": "ui={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
+        },
+        {
+          "name": "learning-progress legend is rendered",
+          "ok": true,
+          "detail": "0% learned Learned 1 Learning 2 Not started 2840"
+        },
+        {
+          "name": "review list shows the active mistake (able)",
+          "ok": true,
+          "detail": "able adj. 有能力的"
+        },
+        {
+          "name": "recent tests list shows the completed session",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress has no day-streak / daily-practice wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress has no aria/title with \"streak\"",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-04-progress-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:57.567Z",
+      "durationMs": 973
+    },
+    {
+      "id": "UI-05",
+      "title": "production build works without .qa; no .qa references; no localStorage progress source",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "no .qa references in src/, public/, index.html or dist/ bundle",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no localStorage/sessionStorage calls in runtime frontend sources",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "dist/index.html and a built JS bundle exist",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "app is served from the QA backend origin (single origin 3101)",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101"
+        },
+        {
+          "name": "all requests are same-origin (no .qa, no external hosts)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "rendered page contains no .qa reference",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "production JS/CSS assets were requested",
+          "ok": true,
+          "detail": "index-BxMHkIUS.js, index-CLycipHd.css"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:58.540Z",
+      "durationMs": 817
+    },
+    {
+      "id": "UI-06",
+      "title": "auth-first gating: signed-out visitors see login/register; deep link returns after login",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "/: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/progress: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/units: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/topics: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/roots: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/units/unit-01: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/mistakes: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/test/units/unit-01/en-zh?count=10: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "#/register shows the register screen for signed-out visitors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "auth screens have no bypass link to the app",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "deep link: after login the user lands on #/progress",
+          "ok": true,
+          "detail": "#/progress"
+        },
+        {
+          "name": "signed-in visitor at #/login is redirected to Home",
+          "ok": true,
+          "detail": "#/"
+        },
+        {
+          "name": "signed-in visitor at #/register is redirected to Home",
+          "ok": true,
+          "detail": "#/"
+        },
+        {
+          "name": "signed-in Home has no overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "20 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-06-login-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:56:59.357Z",
+      "durationMs": 7537
+    },
+    {
+      "id": "UI-06",
+      "title": "auth-first gating: signed-out visitors see login/register; deep link returns after login",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "/: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/progress: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/units: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/topics: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/roots: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/units/unit-01: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/mistakes: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "/test/units/unit-01/en-zh?count=10: redirects to #/login with no app content",
+          "ok": true,
+          "detail": "hash=#/login appShown=false"
+        },
+        {
+          "name": "#/register shows the register screen for signed-out visitors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "auth screens have no bypass link to the app",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "deep link: after login the user lands on #/progress",
+          "ok": true,
+          "detail": "#/progress"
+        },
+        {
+          "name": "signed-in visitor at #/login is redirected to Home",
+          "ok": true,
+          "detail": "#/"
+        },
+        {
+          "name": "signed-in visitor at #/register is redirected to Home",
+          "ok": true,
+          "detail": "#/"
+        },
+        {
+          "name": "signed-in Home has no overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "20 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-06-login-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:06.894Z",
+      "durationMs": 7483
+    },
+    {
+      "id": "AUTH-11",
+      "title": "UI register (validation) / home / account menu / sign out / wrong-password alert / login",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "empty register submit shows inline field errors",
+          "ok": true,
+          "detail": "3"
+        },
+        {
+          "name": "invalid username/email/password show field errors",
+          "ok": true,
+          "detail": "Use 3–32 characters: start with a letter, digit, or underscore, then letters, digits, \"_\", \".\", or \"-\" (no spaces). | Enter a valid email address. | Use a passw"
+        },
+        {
+          "name": "valid registration lands on Home",
+          "ok": true,
+          "detail": "#/"
+        },
+        {
+          "name": "signed-in username is shown in the topbar",
+          "ok": true,
+          "detail": "qa_auth11_14i1oc"
+        },
+        {
+          "name": "session cookie is HttpOnly (not readable from document.cookie)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "reload keeps the user signed in",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "account panel shows username and email",
+          "ok": true,
+          "detail": "qa_auth11_14i1oc qa_auth11_14i1oc@ketwords.test Auto-play audio Speak English words in meaning-match"
+        },
+        {
+          "name": "account panel has the Auto-play audio switch",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Sign out returns to the login screen",
+          "ok": true,
+          "detail": "#/login"
+        },
+        {
+          "name": "session is gone after Sign out (GET /api/auth/me -> 401)",
+          "ok": true,
+          "detail": "401"
+        },
+        {
+          "name": "wrong password shows the form alert",
+          "ok": true,
+          "detail": "Incorrect username/email or password. Please try again."
+        },
+        {
+          "name": "wrong password stays on #/login without app content",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "correct login lands on Home",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "6 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 401 POST http://127.0.0.1:3101/api/auth/login",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/auth-11-register-errors-desktop.png",
+        "qa/artifacts/screenshots/auth-11-home-desktop.png",
+        "qa/artifacts/screenshots/auth-11-login-alert-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:14.377Z",
+      "durationMs": 2942
+    },
+    {
+      "id": "STREAK-01",
+      "title": "Home has no day-streak metric or wording",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "visible Home text contains no day-streak wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "visible Home text does not contain the word \"streak\" at all",
+          "ok": true,
+          "detail": "Skip to content K KET Words Units Topic"
+        },
+        {
+          "name": "Home metrics keep today's goal / explored / learned / accuracy, no streak",
+          "ok": true,
+          "detail": "Today's goal,Explored,Learned,Accuracy"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/streak-01-home-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:17.319Z",
+      "durationMs": 982
+    },
+    {
+      "id": "STREAK-01",
+      "title": "Home has no day-streak metric or wording",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "visible Home text contains no day-streak wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "visible Home text does not contain the word \"streak\" at all",
+          "ok": true,
+          "detail": "Skip to content K KET Words Q A2 Key vo"
+        },
+        {
+          "name": "Home metrics keep today's goal / explored / learned / accuracy, no streak",
+          "ok": true,
+          "detail": "Today's goal,Explored,Learned,Accuracy"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/streak-01-home-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:18.302Z",
+      "durationMs": 903
+    },
+    {
+      "id": "STREAK-02",
+      "title": "Progress has no day-streak metric or wording; daily goal/today stays soft",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "visible Progress text contains no day-streak wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "visible Progress text does not contain the word \"streak\" at all",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress metrics are Explored, Accuracy, Learned, Tests (no streak metric)",
+          "ok": true,
+          "detail": "Explored,Accuracy,Learned,Tests"
+        },
+        {
+          "name": "no aria/title carries \"streak\" on Progress",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/streak-02-progress-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:19.205Z",
+      "durationMs": 976
+    },
+    {
+      "id": "STREAK-02",
+      "title": "Progress has no day-streak metric or wording; daily goal/today stays soft",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "visible Progress text contains no day-streak wording",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "visible Progress text does not contain the word \"streak\" at all",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Progress metrics are Explored, Accuracy, Learned, Tests (no streak metric)",
+          "ok": true,
+          "detail": "Explored,Accuracy,Learned,Tests"
+        },
+        {
+          "name": "no aria/title carries \"streak\" on Progress",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/streak-02-progress-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:20.181Z",
+      "durationMs": 958
+    },
+    {
+      "id": "STREAK-04",
+      "title": "no daily-practice requirement: a user with 0 answers today can start a test immediately",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Home has no daily-practice/streak gate copy",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "today's goal starts at 0/10 (soft stat, not a blocker)",
+          "ok": true,
+          "detail": "{\"Today's goal\":\"0/10\",\"Explored\":\"0\",\"Learned\":\"0\",\"Accuracy\":\"—\"}"
+        },
+        {
+          "name": "a fresh user with 0 answers today starts a quiz immediately",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz has no daily-practice gate message",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no blocking dialog is shown",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "session created with plannedCount 10",
+          "ok": true,
+          "detail": "{\"planned\":10,\"n\":10}"
+        },
+        {
+          "name": "Exit returns to the Unit Words library",
+          "ok": true,
+          "detail": "http://127.0.0.1:3101/#/units"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/streak-04-home-zero-today-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:21.139Z",
+      "durationMs": 1176
+    },
+    {
+      "id": "STREAK-05",
+      "title": "quiz metrics panel has no day-streak (Correct, Accuracy, Combo, Today's goal, Learned)",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "quiz metric labels are Correct/Accuracy/Combo/Today's goal/Learned",
+          "ok": true,
+          "detail": "[{\"label\":\"Correct\",\"value\":\"0\"},{\"label\":\"Accuracy\",\"value\":\"—\"},{\"label\":\"Combo\",\"value\":\"x0\"},{\"label\":\"Today's goal\",\"value\":\"0/10\"},{\"label\":\"Learned\",\"value\":\"0\"}]"
+        },
+        {
+          "name": "no quiz metric label mentions a streak",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz text has no \"streak\" wording",
+          "ok": true,
+          "detail": "Skip to content K KET Words Learning a "
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/streak-05-metrics-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:22.315Z",
+      "durationMs": 945
+    },
+    {
+      "id": "UI-07",
+      "title": "accessibility baseline: h1/labels/names, focus ring, keyboard quiz path, reduced motion",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "/progress has an h1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "/mistakes has an h1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "every visible button/link/input on Home has an accessible name",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "keyboard focus shows a visible focus indicator",
+          "ok": true,
+          "detail": "[{\"tag\":\"a\",\"cls\":\"skip-link\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"boxShadow\":true},{\"tag\":\"a\",\"cls\":\"brand\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"boxShadow\":false},{\"tag\":\"a\",\"cls\":\"toolbar-link\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"boxShadow\":false},{\"tag\":\"a\",\"cls\":\"toolbar-link\",\"outlineStyle\":\"solid\",\"outlineWidth\":\"2px\",\"boxShadow\":false}]"
+        },
+        {
+          "name": "keyboard (Enter) submits a wrong answer",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "feedback is announced via a live region (role=status aria-live=polite)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wrong feedback shows the correct meaning text",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: n. 词汇 OK"
+        },
+        {
+          "name": "Enter on the focused OK button advances to the next question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "keyboard (Enter) submits a correct answer",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "prefers-reduced-motion is honoured by the browser context",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "reduced motion: animations/transitions are near-zero on Home elements",
+          "ok": true,
+          "detail": "[{\"sel\":\".hero\",\"transitionDuration\":\"1e-05s\",\"animationDuration\":\"1e-05s\",\"animationName\":\"none\"},{\"sel\":\".library-card\",\"transitionDuration\":\"1e-05s\",\"animationDuration\":\"1e-05s\",\"animationName\":\"none\"},{\"sel\":\".btn-primary\",\"transitionDuration\":\"1e-05s\",\"animationDuration\":\"1e-05s\",\"animationName\":\"none\"},{\"sel\":\".wotd-inline\",\"transitionDuration\":\"1e-05s\",\"animationDuration\":\"1e-05s\",\"animationName\":\"none\"},{\"sel\":\".library-card .progress-fill\",\"transitionDuration\":\"1e-05s\",\"animationDuration\":\"1e-05s\",\"animationName\":\"none\"}]"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "focus samples",
+          "data": [
+            {
+              "tag": "a",
+              "cls": "skip-link",
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "boxShadow": true
+            },
+            {
+              "tag": "a",
+              "cls": "brand",
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "boxShadow": false
+            },
+            {
+              "tag": "a",
+              "cls": "toolbar-link",
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "boxShadow": false
+            },
+            {
+              "tag": "a",
+              "cls": "toolbar-link",
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "boxShadow": false
+            }
+          ]
+        },
+        {
+          "label": "reduced-motion samples",
+          "data": {
+            "media": true,
+            "samples": [
+              {
+                "sel": ".hero",
+                "transitionDuration": "1e-05s",
+                "animationDuration": "1e-05s",
+                "animationName": "none"
+              },
+              {
+                "sel": ".library-card",
+                "transitionDuration": "1e-05s",
+                "animationDuration": "1e-05s",
+                "animationName": "none"
+              },
+              {
+                "sel": ".btn-primary",
+                "transitionDuration": "1e-05s",
+                "animationDuration": "1e-05s",
+                "animationName": "none"
+              },
+              {
+                "sel": ".wotd-inline",
+                "transitionDuration": "1e-05s",
+                "animationDuration": "1e-05s",
+                "animationName": "none"
+              },
+              {
+                "sel": ".library-card .progress-fill",
+                "transitionDuration": "1e-05s",
+                "animationDuration": "1e-05s",
+                "animationName": "none"
+              }
+            ]
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:23.260Z",
+      "durationMs": 4101
+    },
+    {
+      "id": "COUNT-01",
+      "title": "group launchers (unit/topic/root group) offer exactly 10 / 20 / All; library launchers 10 / 20",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "unit-01: count choices are exactly 10, 20, All",
+          "ok": true,
+          "detail": "10,20,All"
+        },
+        {
+          "name": "unit-01: 10 is selected by default",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "unit-01: All footer advertises 58 questions",
+          "ok": true,
+          "detail": "58 questions"
+        },
+        {
+          "name": "unit-01: All start link carries count=all",
+          "ok": true,
+          "detail": "#/test/units/unit-01/mixed?count=all"
+        },
+        {
+          "name": "unit-01: page heading is Unit 01",
+          "ok": true,
+          "detail": "Unit 01"
+        },
+        {
+          "name": "topic-14: count choices are exactly 10, 20, All",
+          "ok": true,
+          "detail": "10,20,All"
+        },
+        {
+          "name": "topic-14: 10 is selected by default",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "topic-14: All footer advertises 6 questions",
+          "ok": true,
+          "detail": "6 questions"
+        },
+        {
+          "name": "topic-14: All start link carries count=all",
+          "ok": true,
+          "detail": "#/test/topics/topic-14/mixed?count=all"
+        },
+        {
+          "name": "topic-14: page heading is Learning a Language",
+          "ok": true,
+          "detail": "Learning a Language"
+        },
+        {
+          "name": "prefixes: count choices are exactly 10, 20, All",
+          "ok": true,
+          "detail": "10,20,All"
+        },
+        {
+          "name": "prefixes: 10 is selected by default",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "prefixes: All footer advertises 19 questions",
+          "ok": true,
+          "detail": "19 questions"
+        },
+        {
+          "name": "prefixes: All start link carries count=all",
+          "ok": true,
+          "detail": "#/test/roots/prefixes/mixed?count=all"
+        },
+        {
+          "name": "prefixes: page heading is Prefixes",
+          "ok": true,
+          "detail": "Prefixes"
+        },
+        {
+          "name": "units library launcher: only 10 and 20 (no All)",
+          "ok": true,
+          "detail": "10,20"
+        },
+        {
+          "name": "topics library launcher: only 10 and 20 (no All)",
+          "ok": true,
+          "detail": "10,20"
+        },
+        {
+          "name": "roots library launcher: only 10 and 20 (no All)",
+          "ok": true,
+          "detail": "10,20"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/count-01-launcher-topic-14-desktop.png",
+        "qa/artifacts/screenshots/count-01-launcher-prefixes-desktop.png",
+        "qa/artifacts/screenshots/count-01-launcher-units-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:27.361Z",
+      "durationMs": 4597
+    },
+    {
+      "id": "COUNT-01",
+      "title": "group launchers (unit/topic/root group) offer exactly 10 / 20 / All; library launchers 10 / 20",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "unit-01: count choices are exactly 10, 20, All",
+          "ok": true,
+          "detail": "10,20,All"
+        },
+        {
+          "name": "unit-01: 10 is selected by default",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "unit-01: All footer advertises 58 questions",
+          "ok": true,
+          "detail": "58 questions"
+        },
+        {
+          "name": "unit-01: All start link carries count=all",
+          "ok": true,
+          "detail": "#/test/units/unit-01/mixed?count=all"
+        },
+        {
+          "name": "unit-01: page heading is Unit 01",
+          "ok": true,
+          "detail": "Unit 01"
+        },
+        {
+          "name": "topic-14: count choices are exactly 10, 20, All",
+          "ok": true,
+          "detail": "10,20,All"
+        },
+        {
+          "name": "topic-14: 10 is selected by default",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "topic-14: All footer advertises 6 questions",
+          "ok": true,
+          "detail": "6 questions"
+        },
+        {
+          "name": "topic-14: All start link carries count=all",
+          "ok": true,
+          "detail": "#/test/topics/topic-14/mixed?count=all"
+        },
+        {
+          "name": "topic-14: page heading is Learning a Language",
+          "ok": true,
+          "detail": "Learning a Language"
+        },
+        {
+          "name": "prefixes: count choices are exactly 10, 20, All",
+          "ok": true,
+          "detail": "10,20,All"
+        },
+        {
+          "name": "prefixes: 10 is selected by default",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "prefixes: All footer advertises 19 questions",
+          "ok": true,
+          "detail": "19 questions"
+        },
+        {
+          "name": "prefixes: All start link carries count=all",
+          "ok": true,
+          "detail": "#/test/roots/prefixes/mixed?count=all"
+        },
+        {
+          "name": "prefixes: page heading is Prefixes",
+          "ok": true,
+          "detail": "Prefixes"
+        },
+        {
+          "name": "units library launcher: only 10 and 20 (no All)",
+          "ok": true,
+          "detail": "10,20"
+        },
+        {
+          "name": "topics library launcher: only 10 and 20 (no All)",
+          "ok": true,
+          "detail": "10,20"
+        },
+        {
+          "name": "roots library launcher: only 10 and 20 (no All)",
+          "ok": true,
+          "detail": "10,20"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/count-01-launcher-topic-14-mobile.png",
+        "qa/artifacts/screenshots/count-01-launcher-prefixes-mobile.png",
+        "qa/artifacts/screenshots/count-01-launcher-units-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:31.958Z",
+      "durationMs": 4370
+    },
+    {
+      "id": "COUNT-02",
+      "title": "All runs the whole group: prefixes 19 questions; topic-14 6 questions completed with 6/6 results",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "prefixes All: counter is \"Question 1 of 19\"",
+          "ok": true,
+          "detail": "Question 1 of 19"
+        },
+        {
+          "name": "prefixes All session: plannedCount 19 and entryIds = every prefix entry",
+          "ok": true,
+          "detail": "{\"planned\":19,\"n\":19}"
+        },
+        {
+          "name": "prefixes All POST body has scopeType group + plannedCount all",
+          "ok": true,
+          "detail": "{\"scopeType\":\"group\",\"mode\":\"en-zh\",\"plannedCount\":\"all\",\"libraryId\":\"roots\",\"groupId\":\"prefixes\"}"
+        },
+        {
+          "name": "topic-14 All: 6 questions",
+          "ok": true,
+          "detail": "Question 1 of 6/6"
+        },
+        {
+          "name": "topic-14 All results ring shows 6 / 6",
+          "ok": true,
+          "detail": "100% 6 / 6"
+        },
+        {
+          "name": "server session: plannedCount 6, total 6, correct 6, completed",
+          "ok": true,
+          "detail": "{\"planned\":6,\"total\":6,\"correct\":6,\"status\":\"completed\"}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/count-02-prefixes-all-question-desktop.png",
+        "qa/artifacts/screenshots/count-02-topic14-results-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:36.329Z",
+      "durationMs": 3937
+    },
+    {
+      "id": "COUNT-03",
+      "title": "10/20 counts resolve correctly; small groups are capped (topic-14 10->6, prefixes 20->19)",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "topic-14 with 10: counter shows 6 questions",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "topic-14 with 10: session resolved to 6 (plannedCount + entryIds length + unique)",
+          "ok": true,
+          "detail": "{\"planned\":6,\"n\":6}"
+        },
+        {
+          "name": "prefixes with 20: counter shows 19 questions",
+          "ok": true,
+          "detail": "Question 1 of 19"
+        },
+        {
+          "name": "prefixes with 20: session resolved to 19 (plannedCount + entryIds length + unique)",
+          "ok": true,
+          "detail": "{\"planned\":19,\"n\":19}"
+        },
+        {
+          "name": "unit-01 with 10: counter shows 10 questions",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "unit-01 with 10: session resolved to 10 (plannedCount + entryIds length + unique)",
+          "ok": true,
+          "detail": "{\"planned\":10,\"n\":10}"
+        },
+        {
+          "name": "unit-01 with 20: counter shows 20 questions",
+          "ok": true,
+          "detail": "Question 1 of 20"
+        },
+        {
+          "name": "unit-01 with 20: session resolved to 20 (plannedCount + entryIds length + unique)",
+          "ok": true,
+          "detail": "{\"planned\":20,\"n\":20}"
+        },
+        {
+          "name": "topic-07 with 20: counter shows 20 questions",
+          "ok": true,
+          "detail": "Question 1 of 20"
+        },
+        {
+          "name": "topic-07 with 20: session resolved to 20 (plannedCount + entryIds length + unique)",
+          "ok": true,
+          "detail": "{\"planned\":20,\"n\":20}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/count-03-topic14-10-capped-desktop.png",
+        "qa/artifacts/screenshots/count-03-prefixes-20-capped-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:40.266Z",
+      "durationMs": 3579
+    },
+    {
+      "id": "COUNT-04",
+      "title": "whole-library tests keep 10/20 only; count=all on a library URL falls back to 10",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "library URL with count=all: counter shows 10 questions",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "library URL with count=all: POST /api/sessions plannedCount is 10 (not all)",
+          "ok": true,
+          "detail": "{\"scopeType\":\"library\",\"mode\":\"en-zh\",\"plannedCount\":10,\"libraryId\":\"units\"}"
+        },
+        {
+          "name": "session is library scope with 10 unique entryIds",
+          "ok": true,
+          "detail": "{\"scope\":\"library\",\"n\":10}"
+        },
+        {
+          "name": "library URL with count=20: counter shows 20 questions",
+          "ok": true,
+          "detail": "Question 1 of 20"
+        },
+        {
+          "name": "library 20 session has plannedCount 20",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz page has no overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:43.846Z",
+      "durationMs": 1473
+    },
+    {
+      "id": "COUNT-04",
+      "title": "whole-library tests keep 10/20 only; count=all on a library URL falls back to 10",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "library URL with count=all: counter shows 10 questions",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "library URL with count=all: POST /api/sessions plannedCount is 10 (not all)",
+          "ok": true,
+          "detail": "{\"scopeType\":\"library\",\"mode\":\"en-zh\",\"plannedCount\":10,\"libraryId\":\"units\"}"
+        },
+        {
+          "name": "session is library scope with 10 unique entryIds",
+          "ok": true,
+          "detail": "{\"scope\":\"library\",\"n\":10}"
+        },
+        {
+          "name": "library URL with count=20: counter shows 20 questions",
+          "ok": true,
+          "detail": "Question 1 of 20"
+        },
+        {
+          "name": "library 20 session has plannedCount 20",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz page has no overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:45.319Z",
+      "durationMs": 1451
+    },
+    {
+      "id": "NAV-01",
+      "title": "PREVIOUS and NEXT are rendered on every question (10/20/all flow over a 6-question round)",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "PREVIOUS is visible on every question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "NEXT is visible on every question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS is disabled on Q1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS is enabled from Q2 onwards",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "NEXT is disabled while the current question is unanswered (not skippable)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "round completes after every question is answered",
+          "ok": true,
+          "detail": "100% 6 / 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/nav-01-q1-nav-desktop.png",
+        "qa/artifacts/screenshots/nav-01-q2-nav-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:46.770Z",
+      "durationMs": 3003
+    },
+    {
+      "id": "NAV-01",
+      "title": "PREVIOUS and NEXT are rendered on every question (10/20/all flow over a 6-question round)",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "PREVIOUS is visible on every question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "NEXT is visible on every question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS is disabled on Q1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS is enabled from Q2 onwards",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "NEXT is disabled while the current question is unanswered (not skippable)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "round completes after every question is answered",
+          "ok": true,
+          "detail": "100% 6 / 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/nav-01-q1-nav-mobile.png",
+        "qa/artifacts/screenshots/nav-01-q2-nav-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:49.773Z",
+      "durationMs": 2869
+    },
+    {
+      "id": "NAV-02",
+      "title": "PREVIOUS returns to the previous question with its feedback read-only; no re-score, no re-arm, no hidden controls",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Q2: PREVIOUS is enabled, NEXT disabled until answered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PREVIOUS returns to Q1 prompt",
+          "ok": true,
+          "detail": "vocabulary"
+        },
+        {
+          "name": "revisited Q1 shows its recorded Correct! feedback",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "revisited Q1 answers are disabled (read-only)",
+          "ok": true,
+          "detail": "4"
+        },
+        {
+          "name": "revisited correct question has no OK button",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no extra answer POST on revisit",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "revisited Q1 does not auto-advance",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "revisited Q1 does not re-submit or replay the chime",
+          "ok": true,
+          "detail": "answers=1 osc=3"
+        },
+        {
+          "name": "server progress still counts 1 answer after revisiting",
+          "ok": true,
+          "detail": "{\"totalEntries\":2843,\"practised\":1,\"learned\":0,\"learning\":1,\"new\":2842,\"totalAnswers\":1,\"correctAnswers\":1,\"accuracy\":100,\"dailyGoal\":10,\"today\":{\"date\":\"2026-12-20\",\"answered\":1,\"correct\":1},\"activeMistakes\":0,\"testsCompleted\":0}"
+        },
+        {
+          "name": "NEXT from the revisited question returns to Q2",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Q2 is unanswered again (NEXT disabled)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/nav-02-q1-revisited-readonly-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:52.642Z",
+      "durationMs": 3020
+    },
+    {
+      "id": "NAV-03",
+      "title": "NEXT moves forward one step; manual NEXT during the auto-advance delay cancels the timer; last question reaches results",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "NEXT starts disabled on unanswered Q1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "force-clicking disabled NEXT does not skip Q1 (no answer POST)",
+          "ok": true,
+          "detail": "Question 1 of 6 posts=0"
+        },
+        {
+          "name": "manual NEXT during the delay advances exactly one step (Q2 stays Q2; timer cancelled)",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "last answered question auto-advances to the results card",
+          "ok": true,
+          "detail": "100% 6 / 6"
+        },
+        {
+          "name": "results heading is visible",
+          "ok": true,
+          "detail": "Perfect round!"
+        },
+        {
+          "name": "session completed with total 6 / correct 6",
+          "ok": true,
+          "detail": "{\"status\":\"completed\",\"total\":6,\"correct\":6}"
+        },
+        {
+          "name": "exactly 6 answers posted (no duplicate / skipped question)",
+          "ok": true,
+          "detail": "6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/nav-03-results-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:55.662Z",
+      "durationMs": 4189
+    },
+    {
+      "id": "NAV-04",
+      "title": "revisiting answered questions shows recorded correct/wrong feedback read-only; OK advances from a revisited wrong answer",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Q2 wrong feedback recorded",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "Q1 revisit shows Correct! with 4 disabled answers",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "Q1 revisit does not auto-advance",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no re-POST while revisiting Q1",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "Q2 revisit shows the recorded wrong feedback read-only",
+          "ok": true,
+          "detail": "{\"title\":\"Not quite.\",\"ok\":true}"
+        },
+        {
+          "name": "Q2 revisit still shows the correct meaning",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: v. 说 OK"
+        },
+        {
+          "name": "no re-POST while revisiting Q2 (still 2 answers)",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "revisited wrong question still waits (no auto-advance)",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "OK on the revisited wrong question advances to Q3",
+          "ok": true,
+          "detail": "Question 3 of 6"
+        },
+        {
+          "name": "server still counts exactly 2 answers (nothing re-scored)",
+          "ok": true,
+          "detail": "{\"total\":2,\"correct\":1}"
+        },
+        {
+          "name": "no extra answer POST after OK",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/nav-04-q2-revisited-wrong-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:57:59.851Z",
+      "durationMs": 3904
+    },
+    {
+      "id": "NAV-05",
+      "title": "navigation during the auto-advance delay cancels the pending timer (PREVIOUS and NEXT), natural auto-advance fires exactly once",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "PREVIOUS during the delay cancels auto-advance (still Q1 after 1.25s)",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "Q1 revisit after cancelled timer shows read-only Correct! feedback",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "NEXT during the delay advances exactly one question (still Q4 after 1.15s)",
+          "ok": true,
+          "detail": "Question 4 of 6"
+        },
+        {
+          "name": "natural auto-advance fires once within the expected window (0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=856ms q=Question 5 of 6"
+        },
+        {
+          "name": "exactly 6 answers posted / recorded",
+          "ok": true,
+          "detail": "posts=6 total=6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "natural auto-advance ms",
+          "data": 856
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:03.755Z",
+      "durationMs": 7110
+    },
+    {
+      "id": "NAV-06",
+      "title": "unanswered questions cannot be skipped (NEXT disabled); PREVIOUS stays enabled on later unanswered questions; every question must be answered before results",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Q1: PREVIOUS disabled, NEXT disabled while unanswered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "force-clicking NEXT on unanswered Q1 does nothing",
+          "ok": true,
+          "detail": "Question 1 of 6 posts=0"
+        },
+        {
+          "name": "Q2 (unanswered): PREVIOUS is enabled, NEXT is disabled",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "force-clicking NEXT on unanswered Q2 does nothing",
+          "ok": true,
+          "detail": "Question 2 of 6 posts=1"
+        },
+        {
+          "name": "PREVIOUS on unanswered Q2 returns to answered Q1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "returning to Q2 shows it unanswered again (NEXT disabled)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "results show 6 / 6 after all questions are answered",
+          "ok": true,
+          "detail": "100% 6 / 6"
+        },
+        {
+          "name": "server recorded all 6 answers (none skipped)",
+          "ok": true,
+          "detail": "total=6 posts=6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:10.865Z",
+      "durationMs": 3190
+    },
+    {
+      "id": "ANS-01",
+      "title": "correct answer: sign + bright Web Audio chime then auto-advance (en-zh, zh-en, spelling); timing measured",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly (84ms)",
+          "ok": true,
+          "detail": "Correct! in 84ms"
+        },
+        {
+          "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "en-zh: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "en-zh: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "en-zh: auto-advances without input to the next question (874ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=874ms counter=Question 2 of 6"
+        },
+        {
+          "name": "zh-en: correct feedback \"Correct!\" appears quickly (88ms)",
+          "ok": true,
+          "detail": "Correct! in 88ms"
+        },
+        {
+          "name": "zh-en: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "zh-en: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "zh-en: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "zh-en: auto-advances without input to the next question (877ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=877ms counter=Question 2 of 6"
+        },
+        {
+          "name": "spelling: correct feedback \"Correct!\" appears quickly (82ms)",
+          "ok": true,
+          "detail": "Correct! in 82ms"
+        },
+        {
+          "name": "spelling: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "spelling: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "spelling: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "spelling: auto-advances without input to the next question (876ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=876ms counter=Question 2 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "en-zh auto-advance ms",
+          "data": 874
+        },
+        {
+          "label": "en-zh feedback latency ms",
+          "data": 84
+        },
+        {
+          "label": "zh-en auto-advance ms",
+          "data": 877
+        },
+        {
+          "label": "zh-en feedback latency ms",
+          "data": 88
+        },
+        {
+          "label": "spelling auto-advance ms",
+          "data": 876
+        },
+        {
+          "label": "spelling feedback latency ms",
+          "data": 82
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ans-01-correct-feedback-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:14.056Z",
+      "durationMs": 4699
+    },
+    {
+      "id": "ANS-01",
+      "title": "correct answer: sign + bright Web Audio chime then auto-advance (en-zh, zh-en, spelling); timing measured",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly (82ms)",
+          "ok": true,
+          "detail": "Correct! in 82ms"
+        },
+        {
+          "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "en-zh: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "en-zh: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "en-zh: auto-advances without input to the next question (874ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=874ms counter=Question 2 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "en-zh auto-advance ms",
+          "data": 874
+        },
+        {
+          "label": "en-zh feedback latency ms",
+          "data": 82
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:18.755Z",
+      "durationMs": 1701
+    },
+    {
+      "id": "ANS-02",
+      "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "wrong feedback title is \"Not quite.\"",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "wrong feedback is an error state with a sign (feedback--incorrect + icon)",
+          "ok": true,
+          "detail": "icon + is-wrong"
+        },
+        {
+          "name": "wrong feedback shows the correct answer/meaning",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: n. 说话；谈话 OK"
+        },
+        {
+          "name": "wrong answer shows no LEARNED badge",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wrong answer offers OK and keeps NEXT enabled",
+          "ok": true,
+          "detail": "{\"ok\":true}"
+        },
+        {
+          "name": "wrong answer plays no success chime",
+          "ok": true,
+          "detail": "{\"before\":0,\"after\":0}"
+        },
+        {
+          "name": "wrong answer does not auto-advance after 2.5s+ (still Q1)",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "only one answer POST so far",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "OK advances to Q2",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "Q2 wrong stays put after 1.2s",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "NEXT on a wrong answer advances to Q3",
+          "ok": true,
+          "detail": "Question 3 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ans-02-wrong-feedback-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:20.456Z",
+      "durationMs": 5206
+    },
+    {
+      "id": "ANS-02",
+      "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "wrong feedback title is \"Not quite.\"",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "wrong feedback is an error state with a sign (feedback--incorrect + icon)",
+          "ok": true,
+          "detail": "icon + is-wrong"
+        },
+        {
+          "name": "wrong feedback shows the correct answer/meaning",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: v. 说 OK"
+        },
+        {
+          "name": "wrong answer shows no LEARNED badge",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wrong answer offers OK and keeps NEXT enabled",
+          "ok": true,
+          "detail": "{\"ok\":true}"
+        },
+        {
+          "name": "wrong answer plays no success chime",
+          "ok": true,
+          "detail": "{\"before\":0,\"after\":0}"
+        },
+        {
+          "name": "wrong answer does not auto-advance after 2.5s+ (still Q1)",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "only one answer POST so far",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "OK advances to Q2",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "Q2 wrong stays put after 1.2s",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "NEXT on a wrong answer advances to Q3",
+          "ok": true,
+          "detail": "Question 3 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ans-02-wrong-feedback-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:25.662Z",
+      "durationMs": 5151
+    },
+    {
+      "id": "ANS-06",
+      "title": "feedback chime implementation: Web Audio on correct only; missing or throwing AudioContext degrades gracefully",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "correct answer: 3 oscillators started, gain envelopes created, AudioContext constructed",
+          "ok": true,
+          "detail": "{\"contexts\":1,\"oscillators\":3,\"gains\":3,\"resumed\":0,\"types\":[\"triangle\",\"triangle\",\"triangle\"],\"frequencies\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "wrong answer: no oscillators / no AudioContext created",
+          "ok": true,
+          "detail": "{\"before\":3,\"after\":3}"
+        },
+        {
+          "name": "AudioContext is unavailable in the no-audio context",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "missing AudioContext: correct feedback still shows",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "missing AudioContext: quiz still auto-advances to Q2",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "missing AudioContext: no oscillators recorded, no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "throwing AudioContext: correct feedback still shows",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "throwing AudioContext: quiz still auto-advances (error swallowed)",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:30.814Z",
+      "durationMs": 5371
+    },
+    {
+      "id": "ANS-07",
+      "title": "feedback accessibility: live region, correct-answer text, keyboard-only answer + OK flow",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "answer options are in a labelled group",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "keyboard Enter submits the focused wrong option",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "feedback region has role=status and aria-live=polite",
+          "ok": true,
+          "detail": "status/polite"
+        },
+        {
+          "name": "live feedback text includes the correct meaning",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: n. 词汇 OK"
+        },
+        {
+          "name": "keyboard Enter on OK advances to the next question",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "keyboard Enter on the correct option shows Correct!",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "question progress and navigation controls remain real buttons",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:36.185Z",
+      "durationMs": 930
+    },
+    {
+      "id": "COMBO-01",
+      "title": "Combo metric: x1, x2, x3 on consecutive corrects, resets to x0 on wrong, restarts, x0 on a new round",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Combo is x1 after the first correct",
+          "ok": true,
+          "detail": "x1"
+        },
+        {
+          "name": "Combo is x2 after the second consecutive correct",
+          "ok": true,
+          "detail": "x2"
+        },
+        {
+          "name": "Combo is x3 after the third consecutive correct",
+          "ok": true,
+          "detail": "x3"
+        },
+        {
+          "name": "wrong answer resets Combo to x0",
+          "ok": true,
+          "detail": "x0"
+        },
+        {
+          "name": "Combo restarts at x1 after the reset",
+          "ok": true,
+          "detail": "x1"
+        },
+        {
+          "name": "Combo continues to x2",
+          "ok": true,
+          "detail": "x2"
+        },
+        {
+          "name": "server agrees with the round: 6 answers, 5 correct",
+          "ok": true,
+          "detail": "{\"total\":6,\"correct\":5}"
+        },
+        {
+          "name": "new round starts with Combo x0",
+          "ok": true,
+          "detail": "x0"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "combo sequence",
+          "data": {
+            "q1": "x1",
+            "q2": "x2",
+            "q3": "x3",
+            "q4wrong": "x0",
+            "q5": "x1",
+            "q6": "x2",
+            "newRound": "x0"
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/combo-01-combo-x3-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:37.115Z",
+      "durationMs": 2883
+    },
+    {
+      "id": "COUNT-07",
+      "title": "results screen numbers match the completed server session (4/6 = 67%) and progress refreshes",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "results title is a score message",
+          "ok": true,
+          "detail": "Nice progress!"
+        },
+        {
+          "name": "results ring shows 67% and 4 / 6",
+          "ok": true,
+          "detail": "67% 4 / 6"
+        },
+        {
+          "name": "results card offers Try again and a way back",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "server session: completed, correct 4, total 6, plannedCount 6",
+          "ok": true,
+          "detail": "{\"status\":\"completed\",\"correct\":4,\"total\":6,\"planned\":6}"
+        },
+        {
+          "name": "progress summary: testsCompleted 1, totalAnswers 6, correctAnswers 4, accuracy 67",
+          "ok": true,
+          "detail": "{\"tests\":1,\"total\":6,\"correct\":4,\"accuracy\":67}"
+        },
+        {
+          "name": "progress embeds the same completed session (4/6)",
+          "ok": true,
+          "detail": "[{\"id\":\"7ccc6baa-b422-4a91-a173-fa8952d70f19\",\"c\":4,\"t\":6}]"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "results",
+          "data": {
+            "title": "Nice progress!",
+            "ring": "67% 4 / 6",
+            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries spelling n. 拼写 Meaning vocabulary n. 词汇 Meaning Review mistakes"
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/count-07-results-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:39.998Z",
+      "durationMs": 2852
+    },
+    {
+      "id": "MISTAKE-05",
+      "title": "Mistakes page empty state, active rows with Missed-once/twice counts and newest-first order",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "empty state: 0 active mistakes",
+          "ok": true,
+          "detail": "0 active mistakes"
+        },
+        {
+          "name": "empty state: no mistake rows",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empty state: no active mistakes message",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empty state: no re-test link",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empty state has no horizontal overflow",
+          "ok": true,
+          "detail": "{\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "two active mistakes listed",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "count text is \"2 active mistakes\"",
+          "ok": true,
+          "detail": "2 active mistakes"
+        },
+        {
+          "name": "rows are newest mistake first (abroad), then able",
+          "ok": true,
+          "detail": "abroad adv. 在国外；到国外 Missed 2 times Unit 01 || able adj. 有能力的 Missed once Unit 01"
+        },
+        {
+          "name": "row count labels: \"Missed 2 times\" then \"Missed once\"",
+          "ok": true,
+          "detail": "Missed 2 times | Missed once"
+        },
+        {
+          "name": "re-test link is shown when mistakes exist",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/mistake-05-empty-desktop.png",
+        "qa/artifacts/screenshots/mistake-05-two-mistakes-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:42.850Z",
+      "durationMs": 1728
+    },
+    {
+      "id": "MISTAKE-04",
+      "title": "mistakes page lists active mistakes and re-tests all of them; two consecutive corrects clear each; empty state + NO_MISTAKES error",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "two active mistake rows are listed with their terms",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "count text is \"2 active mistakes\"",
+          "ok": true,
+          "detail": "2 active mistakes"
+        },
+        {
+          "name": "choosing Meaning match links to #/test/mistakes/all/en-zh",
+          "ok": true,
+          "detail": "#/test/mistakes/all/en-zh"
+        },
+        {
+          "name": "re-test runs all active mistakes: \"Question 1 of 2\"",
+          "ok": true,
+          "detail": "Question 1 of 2"
+        },
+        {
+          "name": "quiz toolbar labels the scope \"Mistakes re-test\"",
+          "ok": true,
+          "detail": "Mistakes re-test Meaning match Auto-play Exit"
+        },
+        {
+          "name": "session POST = {scopeType:\"mistakes\", mode:\"en-zh\", plannedCount:\"all\"}",
+          "ok": true,
+          "detail": "{\"scopeType\":\"mistakes\",\"mode\":\"en-zh\",\"plannedCount\":\"all\"}"
+        },
+        {
+          "name": "mistakes session: scopeType mistakes, plannedCount 2, entryIds = active mistakes newest-first",
+          "ok": true,
+          "detail": "{\"scope\":\"mistakes\",\"planned\":2,\"ids\":[\"topics:topic-14:say\",\"topics:topic-14:reading\"]}"
+        },
+        {
+          "name": "re-test Q1: first correct after a wrong answer does not show LEARNED yet",
+          "ok": true,
+          "detail": "{\"title\":\"Correct!\",\"learned\":false}"
+        },
+        {
+          "name": "re-test Q2: first correct on the second mistake shows no LEARNED badge",
+          "ok": true,
+          "detail": "{\"title\":\"Correct!\",\"learned\":false}"
+        },
+        {
+          "name": "re-test 1 results: 2 / 2 correct",
+          "ok": true,
+          "detail": "100% 2 / 2"
+        },
+        {
+          "name": "after one correct re-test both mistakes are still active",
+          "ok": true,
+          "detail": "2 / 2 active mistakes"
+        },
+        {
+          "name": "second re-test still runs both active mistakes (newest first)",
+          "ok": true,
+          "detail": "[\"topics:topic-14:say\",\"topics:topic-14:reading\"]"
+        },
+        {
+          "name": "second consecutive correct in the re-test shows the LEARNED badge",
+          "ok": true,
+          "detail": "{\"title\":\"Correct!\",\"learned\":true}"
+        },
+        {
+          "name": "Q2 in re-test 2 is also a second consecutive correct -> LEARNED badge",
+          "ok": true,
+          "detail": "{\"title\":\"Correct!\",\"learned\":true}"
+        },
+        {
+          "name": "re-test 2 results: 2 / 2 correct",
+          "ok": true,
+          "detail": "100% 2 / 2"
+        },
+        {
+          "name": "after each active mistake was answered correctly twice, the list is empty (0 active mistakes, no rows, no re-test link)",
+          "ok": true,
+          "detail": "0 active mistakes"
+        },
+        {
+          "name": "server: activeMistakes 0, learned 2, testsCompleted 2, totalAnswers 6, correctAnswers 4",
+          "ok": true,
+          "detail": "{\"active\":0,\"learned\":2,\"tests\":2,\"total\":6,\"correct\":4}"
+        },
+        {
+          "name": "empty re-test direct URL shows \"We couldn't start this test.\" error state",
+          "ok": true,
+          "detail": "We couldn’t start this test. There are no active mistakes to review. Try again Back to Mis"
+        },
+        {
+          "name": "error message says there are no active mistakes to review",
+          "ok": true,
+          "detail": "We couldn’t start this test. There are no active mistakes to review. Try again Back to Mistakes"
+        },
+        {
+          "name": "error state offers Try again and Back to Mistakes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "2 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "mistakes",
+          "data": [
+            {
+              "id": "topics:topic-14:say",
+              "count": 1
+            },
+            {
+              "id": "topics:topic-14:reading",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 409 POST http://127.0.0.1:3101/api/sessions",
+        "[primary] console: Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/mistake-04-list-desktop.png",
+        "qa/artifacts/screenshots/mistake-04-retest-question-desktop.png",
+        "qa/artifacts/screenshots/mistake-04-learned-badge-desktop.png",
+        "qa/artifacts/screenshots/mistake-04-empty-after-retests-desktop.png",
+        "qa/artifacts/screenshots/mistake-04-empty-error-state-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:44.578Z",
+      "durationMs": 6107
+    },
+    {
+      "id": "AUDIO-01",
+      "title": "en-zh auto-play switch exists, off by default, visible for en-zh/mixed and hidden for zh-en/spelling",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "en-zh quiz shows the \"Auto-play word audio\" switch",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "switch defaults to off (user.autoPlayAudio false)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "manual audio button is present in the prompt row",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "switch state comes from the server user setting",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "zh-en quiz hides the auto-play switch (no word prompt to auto-speak)",
+          "ok": true,
+          "detail": "count=0 visible=false"
+        },
+        {
+          "name": "spelling quiz hides the auto-play switch (no word prompt to auto-speak)",
+          "ok": true,
+          "detail": "count=0 visible=false"
+        },
+        {
+          "name": "mixed quiz shows the auto-play switch",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/audio-01-en-zh-toolbar-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:50.685Z",
+      "durationMs": 2812
+    },
+    {
+      "id": "AUDIO-01",
+      "title": "en-zh auto-play switch exists, off by default, visible for en-zh/mixed and hidden for zh-en/spelling",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "en-zh quiz shows the \"Auto-play word audio\" switch",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "switch defaults to off (user.autoPlayAudio false)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "manual audio button is present in the prompt row",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "switch state comes from the server user setting",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "zh-en quiz hides the auto-play switch (no word prompt to auto-speak)",
+          "ok": true,
+          "detail": "count=0 visible=false"
+        },
+        {
+          "name": "spelling quiz hides the auto-play switch (no word prompt to auto-speak)",
+          "ok": true,
+          "detail": "count=0 visible=false"
+        },
+        {
+          "name": "mixed quiz shows the auto-play switch",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/audio-01-en-zh-toolbar-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:53.497Z",
+      "durationMs": 2752
+    },
+    {
+      "id": "AUDIO-02",
+      "title": "toggling the quiz auto-play switch persists through PATCH /api/auth/settings and survives reload; failure keeps server state",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "switch starts off",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "clicking the switch sends PATCH /api/auth/settings {autoPlayAudio:true}",
+          "ok": true,
+          "detail": "{\"autoPlayAudio\":true}"
+        },
+        {
+          "name": "switch is checked and /api/auth/me reports true",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after reload the switch is still on (restored from /api/auth/me)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "account menu auto-play switch mirrors the persisted setting (checked)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "new quiz session reflects the persisted ON state",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "turning off sends {autoPlayAudio:false} and persists",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after reload the switch stays off",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "failed settings PATCH shows a toolbar alert",
+          "ok": true,
+          "detail": "Simulated failure"
+        },
+        {
+          "name": "failed toggle keeps the switch at the server value (off)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after the failure clears, toggling on works again",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "2 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 500 PATCH http://127.0.0.1:3101/api/auth/settings",
+        "[primary] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/audio-02-switch-on-desktop.png",
+        "qa/artifacts/screenshots/audio-02-switch-failure-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:56.249Z",
+      "durationMs": 3695
+    },
+    {
+      "id": "AUDIO-03",
+      "title": "auto-play ON speaks each newly displayed en-zh word once (en-GB, rate 0.85), not on revisit/toggle, incl. root morphemes",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Q1 display auto-speaks the English word exactly once",
+          "ok": true,
+          "detail": "[\"spelling\"]"
+        },
+        {
+          "name": "auto speech uses en-GB at rate 0.85 and never speaks the Chinese clue",
+          "ok": true,
+          "detail": "{\"lang\":\"en-GB\",\"rate\":0.85}"
+        },
+        {
+          "name": "switch is shown checked (user setting true)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Q2 display auto-speaks its headword once (2 events total)",
+          "ok": true,
+          "detail": "[\"spelling\",\"reading\"]"
+        },
+        {
+          "name": "revisiting Q1 does not re-speak the word",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "returning to Q2 does not re-speak the word",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "toggling auto-play on during a displayed question does not speak that question",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "with auto-play off, Q3 display speaks nothing",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "toggling on mid-question does not speak the current Q3",
+          "ok": true,
+          "detail": "2"
+        },
+        {
+          "name": "the next newly displayed question (Q4) is auto-spoken once",
+          "ok": true,
+          "detail": "[\"spelling\",\"reading\",\"vocabulary\"]"
+        },
+        {
+          "name": "root-group en-zh prompt auto-speaks its morpheme once (en-GB)",
+          "ok": true,
+          "detail": "{\"got\":[\"pro-\"],\"expected\":\"pro-\"}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/audio-03-q1-spoken-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:58:59.944Z",
+      "durationMs": 7552
+    },
+    {
+      "id": "AUDIO-04",
+      "title": "auto-play OFF: no automatic speech; manual audio button still speaks; toggling on applies from the next question",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "auto-play off: nothing spoken when Q1 is displayed",
+          "ok": true,
+          "detail": "[]"
+        },
+        {
+          "name": "manual audio button speaks the current word (en-GB)",
+          "ok": true,
+          "detail": "{\"text\":\"say\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797782348825}"
+        },
+        {
+          "name": "auto-play off: Q2 display does not auto-speak",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "toggling on mid-question Q2 does not speak Q2",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "Q3 (first new question after enabling) is auto-spoken once",
+          "ok": true,
+          "detail": "[\"say\",\"reading\"]"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/audio-04-manual-audio-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:07.496Z",
+      "durationMs": 4210
+    },
+    {
+      "id": "AUDIO-05",
+      "title": "auto-play state is per user: Alice ON, Bob OFF; each sees their own value in quiz + account menu; toggles are isolated",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Alice: quiz auto-play switch is ON",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Bob: quiz auto-play switch is OFF (not affected by Alice)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Bob: /api/auth/me reports autoPlayAudio false",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Alice account menu auto-play switch is checked",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Bob account menu auto-play switch is unchecked",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Bob toggling ON does not alter Alice",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Bob persisted ON for himself",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Alice switching OFF in the account menu persists false for Alice",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Alice switching OFF leaves Bob ON",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Alice in a fresh browser context still has auto-play OFF (server-side setting)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:11.706Z",
+      "durationMs": 5024
+    },
+    {
+      "id": "AUDIO-06",
+      "title": "other modes do not auto-speak (zh-en, spelling); mixed only speaks en-zh prompts; missing SpeechSynthesis degrades gracefully",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "zh-en: no auto speech on Q1",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zh-en: no auto speech on Q2 after advancing",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "spelling: no auto speech on Q1",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "spelling: no auto speech on Q2",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "mixed: only en-zh prompts auto-speak (zh-en/spelling silent); all 6 questions observed",
+          "ok": true,
+          "detail": "{\"seenModes\":[\"spelling\",\"zh-en\",\"en-zh\",\"spelling\",\"en-zh\",\"zh-en\"],\"observed\":[{\"i\":1,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":2,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":3,\"mode\":\"en-zh\",\"prompt\":\"reading\",\"spoken\":[\"reading\"]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"reading\"]},{\"i\":5,\"mode\":\"en-zh\",\"prompt\":\"say\",\"spoken\":[\"reading\",\"say\"]},{\"i\":6,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"reading\",\"say\"]}]}"
+        },
+        {
+          "name": "SpeechSynthesis missing: no automatic speak attempt",
+          "ok": true,
+          "detail": "[]"
+        },
+        {
+          "name": "SpeechSynthesis missing: SpeechSynthesisUtterance is unavailable",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "SpeechSynthesis missing: manual audio button is disabled",
+          "ok": true,
+          "detail": "{\"count\":1,\"disabled\":true}"
+        },
+        {
+          "name": "SpeechSynthesis missing: correct answer still shows Correct!",
+          "ok": true,
+          "detail": "Correct!"
+        },
+        {
+          "name": "SpeechSynthesis missing: quiz still auto-advances to Q2",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "SpeechSynthesis missing: still no speak attempts",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "mixed modes seen",
+          "data": [
+            {
+              "i": 1,
+              "mode": "spelling",
+              "prompt": null,
+              "spoken": []
+            },
+            {
+              "i": 2,
+              "mode": "zh-en",
+              "prompt": null,
+              "spoken": []
+            },
+            {
+              "i": 3,
+              "mode": "en-zh",
+              "prompt": "reading",
+              "spoken": [
+                "reading"
+              ]
+            },
+            {
+              "i": 4,
+              "mode": "spelling",
+              "prompt": null,
+              "spoken": [
+                "reading"
+              ]
+            },
+            {
+              "i": 5,
+              "mode": "en-zh",
+              "prompt": "say",
+              "spoken": [
+                "reading",
+                "say"
+              ]
+            },
+            {
+              "i": 6,
+              "mode": "zh-en",
+              "prompt": null,
+              "spoken": [
+                "reading",
+                "say"
+              ]
+            }
+          ]
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:16.731Z",
+      "durationMs": 12787
+    },
+    {
+      "id": "UI-08",
+      "title": "route sweep (Home/libraries/group/mistakes/progress/4 quiz modes): no console errors, no failed APIs, no horizontal overflow",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "/: heading \"Test your KET words.\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/units: heading \"Unit Words\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/topics: heading \"Topic Words\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/roots: heading \"Roots & Affixes\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/units/unit-01: heading \"Unit 01\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/topics/topic-14: heading \"Learning a Language\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/roots/prefixes: heading \"Prefixes\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/mistakes: heading \"Mistakes\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "/progress: heading \"Progress\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "desktop 1440: top toolbar visible, mobile nav hidden",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "desktop toolbar includes the Mistakes link",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "breakpoint: 921px shows desktop toolbar, no overflow",
+          "ok": true,
+          "detail": "{\"toolbar\":true,\"mobile\":false,\"noOv\":true}"
+        },
+        {
+          "name": "breakpoint: 920px switches to mobile nav, no overflow",
+          "ok": true,
+          "detail": "{\"toolbar\":false,\"mobile\":true,\"noOv\":true}"
+        },
+        {
+          "name": "quiz en-zh: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz en-zh: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "en-zh quiz shows prompt word + audio button",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz en-zh: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz en-zh: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz zh-en: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz zh-en: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz zh-en: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz zh-en: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz spelling: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz spelling: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "spelling quiz shows the typed-answer input",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz spelling: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz spelling: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz mixed: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz mixed: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz mixed: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz mixed: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "auth /login: heading + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "auth /register: heading + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "4 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[anon] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[anon] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[anon] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[anon] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-08-home-desktop.png",
+        "qa/artifacts/screenshots/ui-08-units-desktop.png",
+        "qa/artifacts/screenshots/ui-08-group-desktop.png",
+        "qa/artifacts/screenshots/ui-08-mistakes-desktop.png",
+        "qa/artifacts/screenshots/ui-08-progress-desktop.png",
+        "qa/artifacts/screenshots/ui-08-quiz-en-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-08-quiz-zh-en-desktop.png",
+        "qa/artifacts/screenshots/ui-08-quiz-spelling-desktop.png",
+        "qa/artifacts/screenshots/ui-08-quiz-mixed-desktop.png",
+        "qa/artifacts/screenshots/ui-08-auth-login-desktop.png",
+        "qa/artifacts/screenshots/ui-08-auth-register-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:29.518Z",
+      "durationMs": 12210
+    },
+    {
+      "id": "UI-08",
+      "title": "route sweep (Home/libraries/group/mistakes/progress/4 quiz modes): no console errors, no failed APIs, no horizontal overflow",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "/: heading \"Test your KET words.\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/units: heading \"Unit Words\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/topics: heading \"Topic Words\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/roots: heading \"Roots & Affixes\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/units/unit-01: heading \"Unit 01\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/topics/topic-14: heading \"Learning a Language\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/roots/prefixes: heading \"Prefixes\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/mistakes: heading \"Mistakes\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "/progress: heading \"Progress\" + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "mobile 390: mobile nav visible with 6 destinations incl. Mistakes; desktop toolbar hidden",
+          "ok": true,
+          "detail": "Home Units Topics Roots Mistakes Progress"
+        },
+        {
+          "name": "quiz en-zh: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz en-zh: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "en-zh quiz shows prompt word + audio button",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz en-zh: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz en-zh: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz zh-en: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz zh-en: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz zh-en: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz zh-en: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz spelling: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz spelling: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "spelling quiz shows the typed-answer input",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz spelling: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz spelling: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz mixed: starts with 10 questions (Question 1 of 10)",
+          "ok": true,
+          "detail": "Question 1 of 10"
+        },
+        {
+          "name": "quiz mixed: Previous and Next are visible",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz mixed: no day-streak wording on quiz",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz mixed: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "auth /login: heading + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "auth /register: heading + no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "4 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[anon] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[anon] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[anon] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[anon] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-08-home-mobile.png",
+        "qa/artifacts/screenshots/ui-08-units-mobile.png",
+        "qa/artifacts/screenshots/ui-08-group-mobile.png",
+        "qa/artifacts/screenshots/ui-08-mistakes-mobile.png",
+        "qa/artifacts/screenshots/ui-08-progress-mobile.png",
+        "qa/artifacts/screenshots/ui-08-quiz-en-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-08-quiz-zh-en-mobile.png",
+        "qa/artifacts/screenshots/ui-08-quiz-spelling-mobile.png",
+        "qa/artifacts/screenshots/ui-08-quiz-mixed-mobile.png",
+        "qa/artifacts/screenshots/ui-08-auth-login-mobile.png",
+        "qa/artifacts/screenshots/ui-08-auth-register-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:41.728Z",
+      "durationMs": 11070
+    },
+    {
+      "id": "PROG-02",
+      "title": "progress persists after reload, storage clear and in a fresh browser context; values come from the server",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "initial UI matches API (metrics + review rows + session rows)",
+          "ok": true,
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"acefd0dd-0bd5-4fd2-aff1-06ed5ef69d5f\"]}}"
+        },
+        {
+          "name": "initial state has a learned entry, an active mistake and a completed test",
+          "ok": true,
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"acefd0dd-0bd5-4fd2-aff1-06ed5ef69d5f\"]}"
+        },
+        {
+          "name": "review card lists the active mistake term",
+          "ok": true,
+          "detail": "able adj. 有能力的"
+        },
+        {
+          "name": "after reload: metrics, review rows and session rows are identical",
+          "ok": true,
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+        },
+        {
+          "name": "localStorage/sessionStorage are empty after clear",
+          "ok": true,
+          "detail": "{\"local\":0,\"session\":0}"
+        },
+        {
+          "name": "after clearing storage + reload: progress identical (no browser-local progress)",
+          "ok": true,
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+        },
+        {
+          "name": "Home still shows the signed-in username after storage clear",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Home metrics still reflect the server progress after storage clear",
+          "ok": true,
+          "detail": "{\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+        },
+        {
+          "name": "fresh browser context sees the same progress (server-backed, survives new session)",
+          "ok": true,
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"fresh\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "progress at load",
+          "data": {
+            "api": {
+              "practised": 3,
+              "accuracy": 75,
+              "learned": 1,
+              "tests": 1,
+              "totalAnswers": 4,
+              "mistakes": [
+                "able"
+              ],
+              "sessions": [
+                "acefd0dd-0bd5-4fd2-aff1-06ed5ef69d5f"
+              ]
+            },
+            "ui": {
+              "metrics": {
+                "Explored": "3",
+                "Accuracy": "75%",
+                "Learned": "1",
+                "Tests": "1"
+              },
+              "reviewText": "able adj. 有能力的",
+              "reviewRows": 1,
+              "sessionRows": 1
+            }
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/prog-02-fresh-context-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:52.798Z",
+      "durationMs": 3513
+    },
+    {
+      "id": "PROG-02",
+      "title": "progress persists after reload, storage clear and in a fresh browser context; values come from the server",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "initial UI matches API (metrics + review rows + session rows)",
+          "ok": true,
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"feb99738-3c1b-40fd-8d01-7b18c7d83741\"]}}"
+        },
+        {
+          "name": "initial state has a learned entry, an active mistake and a completed test",
+          "ok": true,
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"feb99738-3c1b-40fd-8d01-7b18c7d83741\"]}"
+        },
+        {
+          "name": "review card lists the active mistake term",
+          "ok": true,
+          "detail": "able adj. 有能力的"
+        },
+        {
+          "name": "after reload: metrics, review rows and session rows are identical",
+          "ok": true,
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+        },
+        {
+          "name": "localStorage/sessionStorage are empty after clear",
+          "ok": true,
+          "detail": "{\"local\":0,\"session\":0}"
+        },
+        {
+          "name": "after clearing storage + reload: progress identical (no browser-local progress)",
+          "ok": true,
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+        },
+        {
+          "name": "Home still shows the signed-in username after storage clear",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Home metrics still reflect the server progress after storage clear",
+          "ok": true,
+          "detail": "{\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+        },
+        {
+          "name": "fresh browser context sees the same progress (server-backed, survives new session)",
+          "ok": true,
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"fresh\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "progress at load",
+          "data": {
+            "api": {
+              "practised": 3,
+              "accuracy": 75,
+              "learned": 1,
+              "tests": 1,
+              "totalAnswers": 4,
+              "mistakes": [
+                "able"
+              ],
+              "sessions": [
+                "feb99738-3c1b-40fd-8d01-7b18c7d83741"
+              ]
+            },
+            "ui": {
+              "metrics": {
+                "Explored": "3",
+                "Accuracy": "75%",
+                "Learned": "1",
+                "Tests": "1"
+              },
+              "reviewText": "able adj. 有能力的",
+              "reviewRows": 1,
+              "sessionRows": 1
+            }
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/prog-02-fresh-context-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-20T15:59:56.311Z",
+      "durationMs": 3490
+    }
+  ]
+}

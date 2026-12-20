@@ -1,0 +1,11 @@
+# QA-local secrets and scratch output (the harness itself is committed).
+.env.test
+.env.test.local
+!.env.test.example
+node_modules/
+artifacts/tmp/
+artifacts/logs/
+
+# Keep the archived final evidence logs (the transient logs/ directory stays ignored).
+!artifacts/api-tests-final.log
+!artifacts/e2e-final.log
