@@ -158,9 +158,8 @@ export const cases = [
       t.check('word of the day is present with an accessible label', (await wotd.count()) === 1 && /Word of the day:/.test((await wotd.getAttribute('aria-label')) || ''), (await wotd.getAttribute('aria-label')) || '');
       const api = await progressData(page);
       const homeMetrics = await metrics(page, '.metrics-panel[aria-label="Progress at a glance"] .metric');
-      t.check('Home metrics are Today\'s goal, Explored, Learned, Accuracy', JSON.stringify(homeMetrics.pairs.map((p) => p.label)) === JSON.stringify(["Today's goal", 'Explored', 'Learned', 'Accuracy']), JSON.stringify(homeMetrics.pairs));
+      t.check('Home metrics are Explored, Learned, Accuracy (no daily-goal metric)', JSON.stringify(homeMetrics.pairs.map((p) => p.label)) === JSON.stringify(['Explored', 'Learned', 'Accuracy']), JSON.stringify(homeMetrics.pairs));
       const expectedHome = {
-        "Today's goal": `${api.summary.today.answered}/${api.summary.dailyGoal}`,
         Explored: String(api.summary.practised),
         Learned: String(api.summary.learned),
         Accuracy: api.summary.accuracy === null ? '—' : `${api.summary.accuracy}%`,
@@ -224,7 +223,7 @@ export const cases = [
       t.check('PREVIOUS and NEXT controls exist', (await prev.count()) === 1 && (await next.count()) === 1);
       t.check('question mode is en-zh (Meaning match)', (await detectMode(page)) === 'en-zh');
       const quizMetrics = await metrics(page);
-      t.check('quiz metrics panel = Correct, Accuracy, Combo, Today\'s goal, Learned', JSON.stringify(quizMetrics.pairs.map((p) => p.label)) === JSON.stringify(['Correct', 'Accuracy', 'Combo', "Today's goal", 'Learned']), JSON.stringify(quizMetrics.pairs));
+      t.check('quiz metrics panel = Correct, Accuracy, Combo, Learned (no daily-goal metric)', JSON.stringify(quizMetrics.pairs.map((p) => p.label)) === JSON.stringify(['Correct', 'Accuracy', 'Combo', 'Learned']), JSON.stringify(quizMetrics.pairs));
       t.check('metrics start at 0 correct, Combo x0', quizMetrics.map.Correct === '0' && quizMetrics.map.Combo === 'x0', JSON.stringify(quizMetrics.map));
       t.check('auto-play word audio switch is visible in the quiz toolbar', await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isVisible());
       const quizText = await bodyText(page);
@@ -449,13 +448,13 @@ export const cases = [
       t.check('visible Home text contains no day-streak wording', !DAY_STREAK_RE.test(text), (text.match(DAY_STREAK_RE) || [''])[0]);
       t.check('visible Home text does not contain the word "streak" at all', !/streak/i.test(text), text.slice(Math.max(0, text.search(/streak/i) - 40), text.search(/streak/i) + 40));
       const labels = (await metrics(t.page, '.metrics-panel[aria-label="Progress at a glance"] .metric')).pairs.map((p) => p.label);
-      t.check('Home metrics keep today\'s goal / explored / learned / accuracy, no streak', JSON.stringify(labels) === JSON.stringify(["Today's goal", 'Explored', 'Learned', 'Accuracy']), labels.join(','));
+      t.check('Home metrics are explored / learned / accuracy, no streak and no daily-goal metric', JSON.stringify(labels) === JSON.stringify(['Explored', 'Learned', 'Accuracy']), labels.join(','));
       await t.shot('home');
     },
   },
   {
     id: 'STREAK-02',
-    title: 'Progress has no day-streak metric or wording; daily goal/today stays soft',
+    title: 'Progress has no day-streak metric or wording; today\'s totals remain informational',
     tag: 'strk02',
     viewports: ['desktop', 'mobile'],
     prepare: seedHomeProgress,
@@ -482,7 +481,7 @@ export const cases = [
       const home = await bodyText(page);
       t.check('Home has no daily-practice/streak gate copy', !/daily practice|practice today|keep your streak|must practise|每日练习|每日一练/i.test(home));
       const homeMetrics = await metrics(page, '.metrics-panel[aria-label="Progress at a glance"] .metric');
-      t.check('today\'s goal starts at 0/10 (soft stat, not a blocker)', homeMetrics.map["Today's goal"] === '0/10', JSON.stringify(homeMetrics.map));
+      t.check('Home has no daily-goal metric (only Explored, Learned, Accuracy)', JSON.stringify(Object.keys(homeMetrics.map)) === JSON.stringify(['Explored', 'Learned', 'Accuracy']), JSON.stringify(homeMetrics.map));
       await page.locator('.library-card').filter({ hasText: 'Unit Words' }).click();
       await page.getByRole('heading', { level: 1, name: 'Unit Words' }).waitFor({ timeout: 15_000 });
       // Start a test directly from the whole-library launcher.
@@ -504,13 +503,13 @@ export const cases = [
   },
   {
     id: 'STREAK-05',
-    title: 'quiz metrics panel has no day-streak (Correct, Accuracy, Combo, Today\'s goal, Learned)',
+    title: 'quiz metrics panel has no day-streak (Correct, Accuracy, Combo, Learned)',
     tag: 'strk05',
     async run(t) {
       await startDirect(t.page, 'topics', 'topic-14', 'en-zh', 10);
       await waitQuestion(t.page, 1);
       const m = await metrics(t.page);
-      t.check('quiz metric labels are Correct/Accuracy/Combo/Today\'s goal/Learned', JSON.stringify(m.pairs.map((p) => p.label)) === JSON.stringify(['Correct', 'Accuracy', 'Combo', "Today's goal", 'Learned']), JSON.stringify(m.pairs));
+      t.check('quiz metric labels are Correct/Accuracy/Combo/Learned', JSON.stringify(m.pairs.map((p) => p.label)) === JSON.stringify(['Correct', 'Accuracy', 'Combo', 'Learned']), JSON.stringify(m.pairs));
       t.check('no quiz metric label mentions a streak', !m.pairs.some((p) => /streak/i.test(p.label)));
       const text = await bodyText(t.page);
       t.check('quiz text has no "streak" wording', !/streak/i.test(text), text.slice(Math.max(0, text.search(/streak/i) - 40), text.search(/streak/i) + 40));

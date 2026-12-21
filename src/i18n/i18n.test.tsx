@@ -306,7 +306,7 @@ describe('global language switch', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('每日一词')).toBeInTheDocument();
     const metrics = screen.getByRole('region', { name: '进度概览' });
-    for (const label of ['今日目标', '已练习', '已学会', '正确率']) {
+    for (const label of ['已练习', '已学会', '正确率']) {
       expect(within(metrics).getByText(label)).toBeInTheDocument();
     }
     expect(screen.getByRole('group', { name: '语言' })).toBeInTheDocument();
@@ -365,7 +365,7 @@ describe('global language switch', () => {
     expect(screen.getByRole('checkbox', { name: '自动播放单词发音' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: '背景音效' })).toBeInTheDocument();
     const roundStats = screen.getByRole('region', { name: '本轮统计' });
-    for (const label of ['答对', '正确率', '连击', '今日目标', '已学会']) {
+    for (const label of ['答对', '正确率', '连击', '已学会']) {
       expect(within(roundStats).getByText(label)).toBeInTheDocument();
     }
 

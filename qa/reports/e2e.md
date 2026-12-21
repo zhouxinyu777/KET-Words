@@ -61,7 +61,7 @@ $ .\qa\qa.cmd e2e                 # exit 0
 | **R7** | Correct → sign + bright success sound then auto-advance; wrong → sign + correct answer, waits for OK/NEXT | **PASS** | ANS-01 (desktop+mobile): correct click → "Correct!" within ~48–79 ms, success icon + `.answer.is-correct`/correct input, **3 triangle oscillators at 880 / 1174.66 / 1567.98 Hz** with gain envelopes + new AudioContext, then auto-advance without input: en-zh **871 ms** (mobile 870 ms), zh-en **845 ms**, spelling **864 ms** (all in the 0.4–2.5 s band). ANS-02 (both): wrong → "Not quite." + error icon + `.answer.is-wrong`, correct meaning/answer text shown, **no success chime** (0 oscillators), **no auto-advance after 2.5 s+**; OK advances; NEXT advances; no LEARNED badge on wrong. ANS-06: chime only on correct; with `AudioContext` undefined or throwing, feedback + auto-advance still work with zero errors. ANS-07: feedback live region `role=status aria-live=polite`, correct meaning text announced, keyboard-only wrong→OK→next and correct paths work. COMBO-01: Combo x1→x2→x3, reset x0 on wrong, restart x1/x2, new round x0. |
 | **R8** | Mark LEARNED after answering the same entry correctly twice | **PASS** | UI-03 (both): after one seeded prior correct, the first UI correct shows the `.learned-badge` with text **LEARNED** (feedback "Correct!" + icon + live region). MISTAKE-04: re-test 1 (first correct after wrong) shows no badge and the mistake stays active; re-test 2 (second consecutive correct for both entries) shows LEARNED for each; after both are learned the active list is empty, server `learned 2 / activeMistakes 0`. LEARNED state drives progress (UI-04/PROG-02 show Learned counts from API). Backend rules/DB persistence in t7 LEARN-01…06. |
 | **R9** | en-zh auto-play word audio switch persisted per user | **PASS** | AUDIO-01 (both): `Auto-play word audio` switch visible in en-zh and mixed quiz toolbars, hidden in zh-en and spelling, default off from `/api/auth/me`. AUDIO-02: toggling sends `PATCH /api/auth/settings {autoPlayAudio}` and persists (`/api/auth/me`, reload keeps state); account menu switch mirrors it; a simulated 500 shows `.toolbar-alert[role=alert]` and the switch stays at the server value; toggling works again afterwards. AUDIO-03: with auto-play ON each newly displayed en-zh question speaks exactly once (en-GB, rate 0.85, English term, "/"→" or "; never the clue); revisits do not re-speak; toggling off mid-question applies from the next question; toggling on applies from the next question; root-group morphemes (prefixes) are auto-spoken once. AUDIO-04: with auto-play OFF nothing is spoken automatically, the manual audio button still speaks the word, and enabling mid-question affects the next question. AUDIO-05: Alice ON / Bob OFF isolated in quiz + account menu; Bob toggling ON does not change Alice; Alice toggling OFF in the account menu leaves Bob ON; a fresh Alice context still shows OFF. AUDIO-06: zh-en and spelling never auto-speak; mixed speaks only en-zh questions (observed across all 6 mixed questions: zh-en/spelling silent, en-zh prompts spoken with the displayed word); with `SpeechSynthesisUtterance` unavailable there are no speak attempts, the manual button is disabled, and the quiz still works. Server-side persistence in t7 AUDIO-02/05 API cases. |
-| **R10** | Remove day-streak from Home and Progress; no daily-practice requirement | **PASS** | STREAK-01 (both): Home visible text has no day-streak/daily-practice wording and does not contain "streak" at all; no aria/title/alt carries "streak"; metrics are Today's goal, Explored, Learned, Accuracy. STREAK-02 (both): Progress likewise clean; metrics are Explored, Accuracy, Learned, Tests; daily/today allowed as soft stats. STREAK-05: quiz metrics are Correct, Accuracy, Combo, Today's goal, Learned, no streak. STREAK-04: fresh user with Today's goal `0/10` can start a whole-library test immediately (Question 1 of 10, session plannedCount 10), no dialog/gate copy, Exit returns to the library. PROG-02/UI-04: today's goal/daily soft stats remain. API/schema side (no day-streak keys, only `correct_streak`) in t7 STREAK-03/04. |
+| **R10** | Remove day-streak from Home and Progress; no daily-practice requirement | **PASS** | STREAK-01 (both): Home visible text has no day-streak/daily-practice wording and does not contain "streak" at all; no aria/title/alt carries "streak"; metrics are Explored, Learned, Accuracy (no daily-goal metric). STREAK-02 (both): Progress likewise clean; metrics are Explored, Accuracy, Learned, Tests; today's totals remain informational in the API. STREAK-05: quiz metrics are Correct, Accuracy, Combo, Learned, no streak. STREAK-04: fresh user with 0 answers today can start a whole-library test immediately (Question 1 of 10, session plannedCount 10), no dialog/gate copy, Exit returns to the library; Home has no daily-goal metric. PROG-02/UI-04: today's answered/correct totals remain informational; `dailyGoal` is absent from API responses. API/schema side (no day-streak keys, only `correct_streak`) in t7 STREAK-03/04. |
 
 ## Per-case results (final run)
 
@@ -70,7 +70,7 @@ All runs PASS. `d` = 1440×960, `m` = 390×844.
 | Case | Viewports | Checks | Key evidence |
 |---|---|---|---|
 | UI-01 | d, m | 20 + 20 | Tokens/vars/fonts/primary action/card surfaces on login + Home; 0 external requests; no `.qa`; 4 screenshots |
-| UI-02 | d, m | 18 + 18 | Hero h1, 3 library cards, word of the day, Home metrics = API (Today's goal 4/10, Explored 3, Learned 1, Accuracy 75%); card → Unit Words (30 groups) → Unit 01 (entries) → back; no overflow |
+| UI-02 | d, m | 18 + 18 | Hero h1, 3 library cards, word of the day, Home metrics = API (Explored 3, Learned 1, Accuracy 75%; no daily-goal metric); card → Unit Words (30 groups) → Unit 01 (entries) → back; no overflow |
 | UI-03 | d, m | 21 + 21 | Quiz layout per mockup; metrics labels/values; PREVIOUS/NEXT; auto-play switch; LEARNED badge "LEARNED" on 2nd consecutive correct |
 | UI-04 | d, m | 10 + 10 | Progress metrics = API; learning legend; review row "able"; session row; no streak wording/aria; no overflow |
 | UI-05 | d | 9 | 0 `.qa` refs in src/public/index.html/dist; 0 localStorage/sessionStorage calls outside the scoped `PreferencesContext` UI preferences (comments excluded); dist bundles exist; same-origin assets; rendered HTML no `.qa` |
@@ -79,7 +79,7 @@ All runs PASS. `d` = 1440×960, `m` = 390×844.
 | STREAK-01 | d, m | 5 + 5 | No day-streak wording or "streak" text/attributes on Home; metrics unchanged |
 | STREAK-02 | d, m | 6 + 6 | No day-streak wording/"streak" text/attributes on Progress |
 | STREAK-04 | d | 9 | 0/10 today user starts a 10-question quiz with no gate; plannedCount 10; Exit returns to Unit Words |
-| STREAK-05 | d | 5 | Quiz metric labels = Correct/Accuracy/Combo/Today's goal/Learned; no streak wording |
+| STREAK-05 | d | 5 | Quiz metric labels = Correct/Accuracy/Combo/Learned; no streak wording or daily-goal metric |
 | UI-07 | d | 13 | h1 on Home/Progress/Mistakes; all visible buttons/links/inputs named; focus ring on Tab; keyboard wrong→OK→advance and correct path; reduced-motion context: transitions 1e-05 s, animations none, matchMedia true |
 | COUNT-01 | d, m | 20 + 20 | unit-01/topic-14/prefixes: exactly 10, 20, All (default 10); All footers 58/6/19; `count=all` hrefs; library pages only 10/20 |
 | COUNT-02 | d | 8 | prefixes All: "Question 1 of 19", plannedCount 19, all prefix entryIds, exact POST body; topic-14 All completed: results 6 / 6, server session 6/6 planned 6 |
@@ -153,8 +153,9 @@ Authoring-time failures in the QA suite (test-harness bugs, fixed in `qa/e2e/` o
   the earlier plan wording about skipping unanswered questions is superseded and the plan
   text was updated.
 - **Metric labels:** the mockup's "Mastered" slot is rendered as **Learned**; Home metrics
-  are Today's goal, Explored, Learned, Accuracy; Progress metrics are Explored, Accuracy,
-  Learned, Tests (approved variant, consistent across UI, verified against the API).
+  are Explored, Learned, Accuracy; quiz metrics are Correct, Accuracy, Combo, Learned;
+  Progress metrics are Explored, Accuracy, Learned, Tests (approved variant, consistent
+  across UI, verified against the API). There is no daily-goal metric.
 - **Auto-play switch** lives in the quiz toolbar for en-zh/mixed (hidden for pure
   zh-en/spelling) and is mirrored in the account menu; the account-menu instance uses the
   accessible name /Auto-play audio/i, the quiz instance "Auto-play word audio".
@@ -212,7 +213,7 @@ switch) and 7 (account default test mode, default `en-zh`) in the browser.
 ### Final full run
 
 ```
-$ .\qa\qa.cmd e2e        (built dist index-B9ufJEcQ.css / index-KBZSR5KJ.js, QA backend 127.0.0.1:3101, DB ket_words_test)
+$ .\qa\qa.cmd e2e        (built dist index-CpiTyd0c.css / index-qnhQMOrR.js, QA backend 127.0.0.1:3101, DB ket_words_test)
 [e2e] 61/61 runs passed · 911 checks (0 failed) · 120 screenshots
 [e2e] stopped the QA backend started by this run
 [e2e] protected ket_words unchanged: OK
@@ -251,7 +252,7 @@ $ .\qa\qa.cmd e2e        (built dist index-B9ufJEcQ.css / index-KBZSR5KJ.js, QA 
    follow-up):** `.topbar-actions .account-name { display: none }` for
    921–1159px (avatar + chevron keep the account-menu button, full name stays in the open
    panel, name returns at ≥1160px) so a max-length (32-char) username fits. **Re-verified
-   after rebuild (index-B9ufJEcQ.css / index-KBZSR5KJ.js):** probe at 390 and
+   after rebuild (index-CpiTyd0c.css / index-qnhQMOrR.js):** probe at 390 and
    900/920/921/940/960/980/1000/1024/1080/1100/1160/1200/1280/1440 with a 32-char
    username → `scrollWidth == innerWidth`, 0 overflow offenders; UI-08 passes desktop 35
    + mobile 32 checks; final full run 61/61.
@@ -285,6 +286,8 @@ see `qa/reports/api.md` v4 addendum (51/51 tests). Consolidated report:
 
 ## Final integration rerun (post-review copy fix)
 
-The reviewer's only visible-copy advisory (duplicated `中` in the Chinese results sentence) was fixed in `src/i18n/zh.ts` with a pinning assertion in `src/i18n/i18n.test.tsx`. After `pnpm typecheck`, `pnpm test` (10 files, 98 tests) and `pnpm build`, the full `.\qa\qa.cmd e2e` was rerun against the final bundle `index-B9ufJEcQ.css` / `index-KBZSR5KJ.js`: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`. The tracked `qa/artifacts/e2e-summary.json`, logs and screenshots reflect this final run; `e2e-summary-t14-final.json` remains the archived t14 snapshot.
+The reviewer's only visible-copy advisory (duplicated `中` in the Chinese results sentence) was fixed in `src/i18n/zh.ts` with a pinning assertion in `src/i18n/i18n.test.tsx`. After `pnpm typecheck`, `pnpm test` (10 files, 98 tests) and `pnpm build`, the full `.\qa\qa.cmd e2e` was rerun against the final bundle `index-CpiTyd0c.css` / `index-qnhQMOrR.js`: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`. The tracked `qa/artifacts/e2e-summary.json`, logs and screenshots reflect this final run; `e2e-summary-t14-final.json` remains the archived t14 snapshot.
 
-A follow-up localization fix moved library titles/descriptions into the i18n `banks` dictionary; UI-10 now verifies the Chinese Home cards and library-page title/description, and the suite was rerun on the rebuilt bundle `index-B9ufJEcQ.css` / `index-KBZSR5KJ.js` with the same **61/61 runs, 911 checks and 120 screenshots**.
+A follow-up localization fix moved library titles/descriptions into the i18n `banks` dictionary; UI-10 now verifies the Chinese Home cards and library-page title/description, and the suite was rerun on the rebuilt bundle `index-CpiTyd0c.css` / `index-qnhQMOrR.js` with the same **61/61 runs, 911 checks and 120 screenshots**.
+
+The final follow-up removed the **Today's goal / 今日目标** metric and the `dailyGoal` API field. QA assertions now expect Home = Explored/Learned/Accuracy and Quiz = Correct/Accuracy/Combo/Learned; the full suite was rerun against the final bundle `index-CpiTyd0c.css` / `index-qnhQMOrR.js`: **61/61 runs, 911/911 checks, 120 screenshots**, and `protected ket_words unchanged: OK`.

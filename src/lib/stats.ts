@@ -23,8 +23,6 @@ export interface AnswerSummary {
 }
 
 export interface OverviewStats extends CollectionStats, AnswerSummary {
-  todayAnswered: number;
-  dailyGoal: number;
   testsCompleted: number;
   activeMistakes: number;
 }
@@ -121,8 +119,6 @@ export function getOverview(entries: readonly Entry[], progress: ProgressState):
   return {
     ...collection,
     ...answers,
-    todayAnswered: progress.summary.today.answered,
-    dailyGoal: progress.summary.dailyGoal,
     testsCompleted: progress.summary.testsCompleted,
     activeMistakes: progress.summary.activeMistakes,
   };

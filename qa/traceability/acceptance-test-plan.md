@@ -25,9 +25,9 @@ back to this plan.
 - **Timing:** the correct-answer auto-advance design delay is 800 ms (measured ~0.85 s);
   the PASS band stays 0.4–2.5 s. Wrong answers never auto-advance (verified ≥ 2.5 s).
 - **Metric labels:** the mockup's "Mastered" slot is rendered as **Learned**; the quiz
-  metrics panel reads Correct, Accuracy, Combo, Today's goal, Learned. Home metrics:
-  Today's goal, Explored, Learned, Accuracy. Progress metrics: Explored, Accuracy,
-  Learned, Tests.
+  metrics panel reads Correct, Accuracy, Combo, Learned. Home metrics: Explored, Learned,
+  Accuracy. Progress metrics: Explored, Accuracy, Learned, Tests. There is no daily-goal
+  or today's-answered metric.
 - **Auto-play switch:** visible in the quiz toolbar for en-zh and mixed sessions; hidden
   for pure zh-en / spelling sessions. The per-user setting is also mirrored in the
   account menu (`input[type=checkbox]`, accessible name /Auto-play audio/i).
@@ -189,8 +189,8 @@ success `#34d399`, danger `#fb7185`; system UI sans + mono. Screenshots go to
   API or UI first).
 - Steps: 1. Open Home at 1440×960; screenshot; assert brand/top bar, hero h1 "Test your
   KET words.", word of the day (`.wotd-inline`, aria-label "Word of the day: …"), three
-  library cards (Unit Words, Topic Words, Roots & Affixes) and the four overview metrics
-  (Today's goal, Explored, Learned, Accuracy) matching `GET /api/progress`. 2. Repeat at
+  library cards (Unit Words, Topic Words, Roots & Affixes) and the three overview metrics
+  (Explored, Learned, Accuracy) matching `GET /api/progress`. 2. Repeat at
   390×844. 3. Browse: click the Unit Words card → library h1 + 30 `.group-card`s → click
   Unit 01 → group h1 + entry rows → back link returns to the library. 4. Check no
   horizontal overflow and no console errors.
@@ -207,7 +207,7 @@ success `#34d399`, danger `#fb7185`; system UI sans + mono. Screenshots go to
   1440×960 and 390×844. 4. Assert: quiz toolbar with scope label, mode label, audio play
   control, auto-play switch, Exit; question counter "Question 1 of 6"; prompt word;
   four answers; round progress bar; PREVIOUS/NEXT controls; metrics panel with Correct,
-  Accuracy, Combo, Today's goal, Learned (initial Correct 0, Combo x0). 5. Answer Q1
+  Accuracy, Combo, Learned (initial Correct 0, Combo x0). 5. Answer Q1
   correctly: "Correct!" + check icon + `.answer.is-correct` + the LEARNED badge
   (`.learned-badge` text "LEARNED"); feedback has role=status; no OK button.
 - Expected: matches `quiz.png` dark layout; auto-play switch visible in en-zh; metrics
@@ -1012,15 +1012,15 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
 - Type: UI. Priority: P0.
 - Steps: open Home at both viewports; read the full visible text and metric cards.
 - Expected: no day-streak metric ("streak", "连续", "天", fire icon count) anywhere on
-  Home; allowed remaining stats: daily goal / today's answered, mastered, etc.; Home
-  still shows the approved mockup content.
+  Home; Home shows only Explored, Learned, Accuracy (no daily-goal or today's-answered
+  metric) and the approved mockup content.
 - Evidence: screenshot + DOM text grep (`/streak|连续|练.*天/i` empty).
 
-### STREAK-02 — Progress has no day-streak; daily goal/today stays (R10)
+### STREAK-02 — Progress has no day-streak or daily-goal metric (R10)
 - Type: UI. Priority: P0.
 - Steps: open Progress at both viewports with data; inspect all sections.
-- Expected: no day-streak metric or "practice days"/calendar streak section; daily
-  goal / today's answered (soft stat) may appear; rest matches `progress.png`.
+- Expected: no day-streak metric or "practice days"/calendar streak section; no
+  daily-goal metric; rest matches `progress.png`.
 - Evidence: screenshot + DOM text grep.
 
 ### STREAK-03 — No day-streak in API responses or schema (R10, R2)
@@ -1031,10 +1031,10 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   `/day.?streak|streak.?days|practice.?days|daily.?streak/i` (helper
   `findDayStreakColumns` in `qa/lib/verify.mjs`). 3. Distinguish the allowed per-entry
   correct streak (`user_entry_progress.correct_streak` / progress `correctStreak`) from
-  any daily streak. 4. `summary` has `today` + `dailyGoal` and `dailyStats` only as soft
-  stats (no consecutive-day calculation).
-- Expected: no day-streak / practice-days field in any response or table (only the
-  per-entry `correct_streak`); `dailyGoal` / `today` allowed.
+  any daily streak. 4. `summary` has `today` and `dailyStats` as informational stats (no
+  consecutive-day calculation) and no `dailyGoal` key.
+- Expected: no day-streak / practice-days field or `dailyGoal` in any response or table
+  (only the per-entry `correct_streak`); `today` allowed.
 - Evidence: key inventory + schema column list.
 
 ### STREAK-04 — No daily-practice requirement or gating (R10)
@@ -1045,14 +1045,15 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   Home/Progress/quiz. 3. Start a test after a day with no practice (fresh user
   simulates this) — allowed.
 - Expected: tests can be started any time; no daily-practice requirement message or
-  gate; daily goal/today's answered purely informational.
+  gate; today's answered/correct totals remain informational in the API and no daily
+  goal exists.
 - Evidence: flows + screenshots + copy grep.
 
 ### STREAK-05 — Quiz metrics panel has no day-streak (R10, R1)
 - Type: UI. Priority: P1.
 - Steps: start a test; read the metrics panel.
-- Expected: panel metrics are Correct, Accuracy, Combo, Today's goal, Learned (the
-  mockup's "Mastered" slot) — no day-streak value; layout matches `quiz.png`.
+- Expected: panel metrics are Correct, Accuracy, Combo, Learned (the mockup's "Mastered"
+  slot) — no day-streak or daily-goal value; layout matches `quiz.png`.
 - Evidence: screenshot.
 
 ---
@@ -1096,8 +1097,8 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   - `entries` map keyed by entryId → `{entryId, status, learned, correctStreak, seen,
     correct, wrong, lastAnsweredAt}`;
   - `summary` → `{totalEntries, practised, learned, learning, new, totalAnswers,
-    correctAnswers, accuracy, dailyGoal, today:{date, answered, correct},
-    activeMistakes, testsCompleted}`;
+    correctAnswers, accuracy, today:{date, answered, correct}, activeMistakes,
+    testsCompleted}`;
   - `modeStats[bank][mode]` → `{correct, total}`;
   - `dailyStats` → `[{date, answered, correct}]`;
   - `sessions` list.
@@ -1246,8 +1247,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   (learned entry, active mistake, completed test).
 - Steps: 1. Home (EN default): topbar switch visible, EN pressed. 2. 中文 → live
   (no reload, hash `#/`), `html lang=zh-CN`, stored `zh`, switch group 语言; hero, lead,
-  每日一词, library-card chrome, metrics panel aria 进度概览 with 今日目标/已练习/已学会/
-  正确率, nav 首页/单元/话题/词根/错题/进度/开始测试, account trigger 账户菜单：<username>;
+  每日一词, library-card chrome, metrics panel aria 进度概览 with 已练习/已学会/正确率, nav 首页/单元/话题/词根/错题/进度/开始测试, account trigger 账户菜单：<username>;
   English system strings gone; word-of-the-day aria 每日一词：…; no overflow. API
   home and library-page titles/descriptions are localized Chinese UI copy (单元词汇/话题词汇/词根词缀 and their Chinese descriptions); group titles and vocabulary remain stored API content.
   3. Account menu: 默认测试模式 select with 英译中/中译英/拼写/混合挑战, 自动播放发音 and
@@ -1259,7 +1259,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   toolbar 测试控制栏 + 英译中 + switch 语言 + 退出, answers group 答案选项, nav group
   题目导航 with 上一题/下一题 (disabled at Q1/unanswered), auto-play checkbox aria
   自动播放单词发音 + label 自动朗读 + 背景音效 + 朗读 <term> audio button, metrics
-  答对/正确率/连击/今日目标/已学会 + 本轮进度; no overflow; English quiz copy gone.
+  答对/正确率/连击/已学会 + 本轮进度; no overflow; English quiz copy gone.
   Correct answer → 回答正确！, success icon, no 确定, auto-advances to 第 2 / 10 题.
   Wrong answer → 答错了。, 正确释义：<gloss>, error icon, 确定; no auto-advance after
   1.3 s; 确定 advances to 第 3 / 10 题. 7. Live EN on Q3 (no reload; counter

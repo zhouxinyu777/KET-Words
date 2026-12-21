@@ -432,7 +432,7 @@ function QuizRound({
   // Questions already displayed once (auto-play speaks once per new en-zh question).
   const spokenRef = useRef<Set<string>>(new Set());
 
-  // Today's goal and the all-library learned count shown in the round metrics.
+  // All-library learned count shown in the round metrics.
   const overview = useMemo(() => getOverview(store.allEntries, progress), [store, progress]);
 
   const question = questions[index];
@@ -1026,17 +1026,13 @@ function QuizRound({
             </div>
           </section>
 
-          <section className="metrics-panel" aria-label={m.quiz.roundStatsAria}>
+          <section className="metrics-panel metrics-panel--four" aria-label={m.quiz.roundStatsAria}>
             <Metric value={String(correctCount)} label={m.quiz.metricCorrect} />
             <Metric
               value={runningAccuracy === null ? '—' : `${runningAccuracy}%`}
               label={m.quiz.metricAccuracy}
             />
             <Metric value={`x${combo}`} label={m.quiz.metricCombo} />
-            <Metric
-              value={`${formatCount(overview.todayAnswered)}/${overview.dailyGoal}`}
-              label={m.quiz.metricTodayGoal}
-            />
             <Metric value={formatCount(overview.learnedCount)} label={m.quiz.metricLearned} />
           </section>
         </>

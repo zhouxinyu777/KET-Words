@@ -290,7 +290,6 @@ Requires auth. Returns only the caller's data.
     "totalAnswers": 22,
     "correctAnswers": 16,
     "accuracy": 73,
-    "dailyGoal": 10,
     "today": { "date": "2026-12-20", "answered": 22, "correct": 16 },
     "activeMistakes": 3,
     "testsCompleted": 0
@@ -309,7 +308,7 @@ Requires auth. Returns only the caller's data.
 - `summary.practised = learned + learning`; `new = totalEntries - practised`.
 - `accuracy` is a rounded integer percentage `0-100`, or `null` when no answers exist.
 - `totalAnswers`/`correctAnswers` are sums of per-entry `seen`/`correct`.
-- `today` uses the **UTC** date; `dailyGoal` is a constant 10 (soft stat only).
+- `today` uses the **UTC** date and carries today's `answered`/`correct` totals and the chart's end date. There is no daily-goal setting or `dailyGoal` field.
 - `activeMistakes` counts active mistakes; `testsCompleted` counts completed test sessions.
 - `modeStats` is zero-filled for every library (`units`, `topics`, `roots`) and practice mode (`en-zh`, `zh-en`, `spelling`).
 - `dailyStats` is ascending by date and includes only days with answers.

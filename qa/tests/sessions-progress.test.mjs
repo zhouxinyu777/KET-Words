@@ -497,10 +497,10 @@ test('[PROG-01] fresh user: zeroed summary, accuracy null, zero-filled modeStats
   const { client } = await registerUser('prog0');
   const progress = await getProgress(client);
   assert.deepEqual(progress.entries, {});
-  assert.deepEqual(sortedKeys(progress.summary), ['accuracy', 'activeMistakes', 'correctAnswers', 'dailyGoal', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'].sort());
+  assert.deepEqual(sortedKeys(progress.summary), ['accuracy', 'activeMistakes', 'correctAnswers', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'].sort());
   assert.deepEqual(progress.summary, {
     totalEntries: 2843, practised: 0, learned: 0, learning: 0, new: 2843, totalAnswers: 0, correctAnswers: 0, accuracy: null,
-    dailyGoal: 10, today: { date: utcDate(), answered: 0, correct: 0 }, activeMistakes: 0, testsCompleted: 0,
+    today: { date: utcDate(), answered: 0, correct: 0 }, activeMistakes: 0, testsCompleted: 0,
   });
   for (const bank of ['units', 'topics', 'roots']) {
     assert.deepEqual(sortedKeys(progress.modeStats[bank]), ['en-zh', 'spelling', 'zh-en'], `${bank} mode keys`);
@@ -562,7 +562,6 @@ test('[PROG-01] known history: entries, counts, accuracy, modeStats, dailyStats,
   assert.equal(s.totalAnswers, 7);
   assert.equal(s.correctAnswers, 4);
   assert.equal(s.accuracy, 57, 'round(4/7*100) = 57');
-  assert.equal(s.dailyGoal, 10);
   assert.equal(s.activeMistakes, 2);
   assert.equal(s.testsCompleted, 0);
   const today = utcDate();

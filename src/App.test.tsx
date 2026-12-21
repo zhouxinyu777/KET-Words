@@ -155,8 +155,7 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByText('30 units')).toBeInTheDocument();
     expect(screen.getByText('43 topics')).toBeInTheDocument();
     expect(screen.getByText('3 groups')).toBeInTheDocument();
-    expect(screen.getByText("Today's goal")).toBeInTheDocument();
-    expect(screen.getByText('0/10')).toBeInTheDocument();
+    expect(screen.queryByText(/today's goal|daily goal/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Account menu: alice' })).toBeInTheDocument();
     expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/mastered|mastery/i)).not.toBeInTheDocument();

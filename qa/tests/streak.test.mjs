@@ -70,10 +70,9 @@ test('[STREAK-03] no day-streak / practice-days fields in API responses or schem
   const me = responses.find((r) => r.label === 'me').body;
   assert.deepEqual(sortedKeys(me.user), ['autoPlayAudio', 'createdAt', 'defaultMode', 'email', 'id', 'username']);
   const progress = responses.find((r) => r.label === 'progress after complete').body;
-  assert.deepEqual(sortedKeys(progress.summary), ['accuracy', 'activeMistakes', 'correctAnswers', 'dailyGoal', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'].sort());
+  assert.deepEqual(sortedKeys(progress.summary), ['accuracy', 'activeMistakes', 'correctAnswers', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'].sort());
   assert.deepEqual(sortedKeys(progress.summary.today), ['answered', 'correct', 'date']);
   assert.deepEqual(sortedKeys(progress.entries[ENTRIES.abroad.id]), ['correct', 'correctStreak', 'entryId', 'lastAnsweredAt', 'learned', 'seen', 'status', 'wrong']);
-  assert.equal(progress.summary.dailyGoal, 10, 'daily goal remains a soft constant');
   assert.deepEqual(sortedKeys(progress.sessions[0]), ['completedAt', 'correct', 'entryIds', 'groupId', 'id', 'libraryId', 'mode', 'plannedCount', 'scopeId', 'scopeType', 'startedAt', 'status', 'total']);
   assert.ok(progress.entries[ENTRIES.abroad.id].correctStreak >= 1, 'per-entry correctStreak is the only streak');
   // dailyStats only holds per-day answer/correct counts.

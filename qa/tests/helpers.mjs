@@ -15,7 +15,7 @@ export const ANSWER_KEYS = ['correct', 'correctAnswer', 'entryId', 'mistakeActiv
 export const ANSWER_PROGRESS_KEYS = ['correct', 'correctStreak', 'entryId', 'lastAnsweredAt', 'learned', 'seen', 'status', 'wrong'];
 export const SESSION_KEYS = ['completedAt', 'correct', 'entryIds', 'groupId', 'id', 'libraryId', 'mode', 'plannedCount', 'scopeId', 'scopeType', 'startedAt', 'status', 'total'];
 export const PROGRESS_ENTRY_KEYS = ['correct', 'correctStreak', 'entryId', 'lastAnsweredAt', 'learned', 'seen', 'status', 'wrong'];
-export const SUMMARY_KEYS = ['accuracy', 'activeMistakes', 'correctAnswers', 'dailyGoal', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'];
+export const SUMMARY_KEYS = ['accuracy', 'activeMistakes', 'correctAnswers', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'];
 export const MISTAKE_KEYS = ['entry', 'entryId', 'firstMistakenAt', 'lastMistakenAt', 'mistakeCount', 'progress'];
 export const MISTAKE_PROGRESS_KEYS = ['correct', 'correctStreak', 'learned', 'seen', 'wrong'];
 

@@ -266,6 +266,10 @@ svg {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.metrics-panel--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .metric {
   min-width: 0;
   padding: 0 12px;
@@ -3375,6 +3379,10 @@ button:disabled {
 
   .metrics-panel--four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .metrics-panel--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .metric {

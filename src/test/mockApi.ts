@@ -361,7 +361,6 @@ export class MockApi {
         totalAnswers,
         correctAnswers,
         accuracy: totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : null,
-        dailyGoal: 10,
         today,
         activeMistakes: this.activeMistakeIds().length,
         testsCompleted: this.sessions.filter((session) => session.status === 'completed').length,

@@ -121,8 +121,7 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="metrics-panel metrics-panel--four" aria-label={m.home.metricsAria}>
-        <Metric value={`${overview.todayAnswered}/${overview.dailyGoal}`} label={m.home.todayGoal} />
+      <section className="metrics-panel metrics-panel--three" aria-label={m.home.metricsAria}>
         <Metric value={formatCount(overview.practised)} label={m.home.explored} />
         <Metric value={formatCount(overview.learnedCount)} label={m.home.learned} />
         <Metric

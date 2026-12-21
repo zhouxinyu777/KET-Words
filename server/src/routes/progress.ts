@@ -9,9 +9,6 @@ import type { SessionRow, SessionView } from '../sessions/view.ts';
 import { PRACTICE_MODES, isPracticeMode } from '../types.ts';
 import type { PracticeMode } from '../types.ts';
 
-/** Soft daily goal shown as a stat; it is not a requirement to practise. */
-export const DAILY_GOAL = 10;
-
 interface ProgressRow extends RowDataPacket {
   entry_id: string;
   learned: number | boolean;
@@ -199,7 +196,6 @@ export function createProgressRouter(pool: Pool, config: AppConfig): Router {
           totalAnswers,
           correctAnswers,
           accuracy: totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : null,
-          dailyGoal: DAILY_GOAL,
           today: todayStats,
           activeMistakes: Number(activeMistakeRows[0]?.n ?? 0),
           testsCompleted: Number(testsCompletedRows[0]?.n ?? 0),

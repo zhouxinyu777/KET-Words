@@ -435,13 +435,13 @@ export const cases = [
       );
       const homeMetrics = await metrics(page, '.metrics-panel[aria-label="进度概览"] .metric');
       t.check(
-        'Home (中文): metrics panel aria 进度概览 with labels 今日目标/已练习/已学会/正确率',
-        JSON.stringify(homeMetrics.pairs.map((p) => p.label)) === JSON.stringify(['今日目标', '已练习', '已学会', '正确率']),
+        'Home (中文): metrics panel aria 进度概览 with labels 已练习/已学会/正确率',
+        JSON.stringify(homeMetrics.pairs.map((p) => p.label)) === JSON.stringify(['已练习', '已学会', '正确率']),
         JSON.stringify(homeMetrics.pairs),
       );
       t.check(
-        'Home (中文): English system copy gone (Test your KET words / Today\'s goal / Explored / Start test)',
-        !/Test your KET words|Today's goal|Explored|Start test|Word of the day/.test(homeText),
+        'Home (中文): English system copy gone (Test your KET words / Explored / Start test / Word of the day)',
+        !/Test your KET words|Explored|Start test|Word of the day/.test(homeText),
         homeText.replace(/\s+/g, ' ').slice(0, 180),
       );
       const wotdAria = (await page.locator('.wotd-inline').getAttribute('aria-label')) || '';
@@ -572,8 +572,8 @@ export const cases = [
       );
       const quizMetricsZh = await metrics(page, '.metrics-panel[aria-label="本轮统计"] .metric');
       t.check(
-        'quiz (中文): metrics labels 答对/正确率/连击/今日目标/已学会; round progress 本轮进度',
-        JSON.stringify(quizMetricsZh.pairs.map((p) => p.label)) === JSON.stringify(['答对', '正确率', '连击', '今日目标', '已学会']) &&
+        'quiz (中文): metrics labels 答对/正确率/连击/已学会; round progress 本轮进度',
+        JSON.stringify(quizMetricsZh.pairs.map((p) => p.label)) === JSON.stringify(['答对', '正确率', '连击', '已学会']) &&
           ((await page.locator('.quiz-progress-label').innerText()) || '').replace(/\s+/g, ' ').includes('本轮进度'),
         JSON.stringify(quizMetricsZh.pairs),
       );
@@ -634,7 +634,7 @@ export const cases = [
         (await noReloadHeld(page)) && enQuiz.counter === 'Question 3 of 10' &&
           enQuiz.hint === 'Choose the correct Chinese meaning.' && enQuiz.toolbar === 'Test controls' &&
           enQuiz.prev === 1 && enQuiz.next === 1 &&
-          JSON.stringify(enQuiz.metrics) === JSON.stringify(['Correct', 'Accuracy', 'Combo', "Today's goal", 'Learned']),
+          JSON.stringify(enQuiz.metrics) === JSON.stringify(['Correct', 'Accuracy', 'Combo', 'Learned']),
         JSON.stringify(enQuiz),
       );
       await clickLang(page, '中文');

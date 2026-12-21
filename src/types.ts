@@ -96,7 +96,6 @@ export interface ProgressSummary {
   totalAnswers: number;
   correctAnswers: number;
   accuracy: number | null;
-  dailyGoal: number;
   today: {
     date: string;
     answered: number;

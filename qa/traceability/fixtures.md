@@ -201,7 +201,7 @@ entry_id; user_id, mode, correct, answered_at).
 
 There is deliberately **no day-streak / practice-days column** anywhere; the only
 streak is the per-entry `correct_streak` (surfaced as `correctStreak`). `user_daily_stats`
-/ `dailyStats` / `summary.today` / `summary.dailyGoal` are soft stats only.
+/ `dailyStats` / `summary.today` are informational stats only; there is no `dailyGoal` key.
 
 ## v4 UI fixtures (browser QA)
 
@@ -212,7 +212,7 @@ streak is the per-entry `correct_streak` (surfaced as `correctStreak`). `user_da
   `localStorage["ket-words:language"]` = `en` | `zh`; `document.documentElement.lang` is
   `en` or `zh-CN`; document titles are `<localized title> · KET Words`.
 - Chinese label fixtures used by UI-09/UI-10: 欢迎回来。/ 创建你的账户。 / 登录 / 创建账户 /
-  用户名或邮箱 / 密码 / 邮箱 / 用户名; 测试你的 KET 词汇。 / 今日目标 / 已练习 / 已学会 /
+  用户名或邮箱 / 密码 / 邮箱 / 用户名; 测试你的 KET 词汇。 / 已练习 / 已学会 /
   正确率 / 开始测试 / 退出登录; 默认测试模式 options 英译中 / 中译英 / 拼写 / 混合挑战;
   快速测试 / 题目数量 / 题目类型 / 题目顺序 / 全部 / 道题; quiz 第 1 / 10 题 /
   选择正确的中文释义。 / 上一题 / 下一题 / 回答正确！ / 答错了。 / 正确释义： /

@@ -57,7 +57,6 @@ function emptyProgress(overrides: Partial<ProgressState> = {}): ProgressState {
       totalAnswers: 0,
       correctAnswers: 0,
       accuracy: null,
-      dailyGoal: 10,
       today: { date: '2026-12-20', answered: 0, correct: 0 },
       activeMistakes: 0,
       testsCompleted: 0,
@@ -166,7 +165,6 @@ describe('overview, word of the day, and score helpers', () => {
       summary: {
         ...emptyProgress().summary,
         today: { date: '2026-12-20', answered: 7, correct: 5 },
-        dailyGoal: 10,
         testsCompleted: 4,
         activeMistakes: 2,
       },
@@ -182,8 +180,6 @@ describe('overview, word of the day, and score helpers', () => {
       totalAnswers: 3,
       correctAnswers: 2,
       accuracy: 67,
-      todayAnswered: 7,
-      dailyGoal: 10,
       testsCompleted: 4,
       activeMistakes: 2,
     });
