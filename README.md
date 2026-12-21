@@ -336,7 +336,7 @@ Status codes used: `400` (`VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_REQUEST`,
 
 ## Vocabulary data
 
-The raw word lists live in [`KetRawWords/`](KetRawWords) and are transcribed from _KET核心词图解+联想巧记速练_:
+The raw word lists live in [`KetRawWords/`](KetRawWords):
 
 | Source file | Library | Groups | Entries |
 |---|---|---:|---:|
@@ -358,7 +358,7 @@ The parser handles the real quirks in the lists:
 - Meanings shared by several entries form a group: synonyms are accepted as answers within the same library and never offered as wrong multiple-choice options.
 - Punctuation and case are normalised for spelling; hyphens count as spaces and apostrophes are optional.
 
-The book lists contain **no phonetics or example sentences**, so the app does not invent them. A spelling clue shows the Chinese meaning and a letter-shape hint instead, and pronunciation uses the browser's speech synthesis.
+The vocabulary lists contain **no phonetics or example sentences**, so the app does not invent them. A spelling clue shows the Chinese meaning and a letter-shape hint instead, and pronunciation uses the browser's speech synthesis.
 
 ## Screenshots
 
@@ -525,10 +525,6 @@ The QA suite found no unresolved backend or frontend defects in the final runs. 
 - **Content.** No phonetics or example sentences are invented; the supplied lists contain none. The dataset counts are pinned by the seed verification. Answers for en-zh compare glosses/clues and same-library synonym entries; a hand-typed alternative Chinese wording not present in the dataset is not accepted.
 - **DB default-mode nuance.** `users.default_mode` uses `utf8mb4_bin` with a case-sensitive `chk_users_default_mode` CHECK, so MySQL itself rejects wrong case, unknown modes and `NULL`. Because `utf8mb4_bin` is a PAD SPACE collation, a hand-written SQL statement can still store a trailing-space value such as `'zh-en '`; the API rejects surrounding whitespace and the client normalises any legacy/invalid value to `en-zh`, so no application path can store one.
 - **QA tooling on Windows.** `qa\qa.cmd` is a Windows batch launcher (the Node scripts themselves are portable when `node` is on PATH); the browser suite uses the system Chrome and `playwright-core`, not bundled browsers. QA screenshots/artifacts under `qa/artifacts/` are generated, and `.qa/` design previews are reference material only — neither is a runtime dependency.
-
-## Content note
-
-The source lists are transcribed from a published KET vocabulary book. Check that you have permission to redistribute them before keeping this repository public or publishing the built site. The interface, code, tests, and design in this repository were written for this project.
 
 ## Documentation
 
