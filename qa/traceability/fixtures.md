@@ -227,8 +227,9 @@ streak is the per-entry `correct_streak` (surfaced as `correctStreak`). `user_da
   `#/test/units/all/<mode>?count=10`; library launcher `#/test/units/all/<mode>?count=10`;
   group launcher `#/test/units/unit-01/<mode>?count=10|20|all`; Mistakes re-test
   `#/test/mistakes/all/<mode>`. The UI sends `PATCH /api/auth/settings` with only
-  `{defaultMode}` when the select changes. API library titles/descriptions are content
-  (not system copy) and remain as stored in both languages.
+  `{defaultMode}` when the select changes. Library titles/descriptions are localized UI copy
+  (translated through the `banks` dictionary in Chinese mode); group titles and
+  vocabulary remain stored API content.
 
 ## Reset procedure
 

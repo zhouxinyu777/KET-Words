@@ -1249,7 +1249,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   每日一词, library-card chrome, metrics panel aria 进度概览 with 今日目标/已练习/已学会/
   正确率, nav 首页/单元/话题/词根/错题/进度/开始测试, account trigger 账户菜单：<username>;
   English system strings gone; word-of-the-day aria 每日一词：…; no overflow. API
-  library titles/descriptions are content and remain as stored (recorded as info).
+  home and library-page titles/descriptions are localized Chinese UI copy (单元词汇/话题词汇/词根词缀 and their Chinese descriptions); group titles and vocabulary remain stored API content.
   3. Account menu: 默认测试模式 select with 英译中/中译英/拼写/混合挑战, 自动播放发音 and
   背景音效 switches, 退出登录. 4. Library page: launcher 快速测试/测试全部单元/整库提示,
   题目数量 group with 10/20 only, Chinese mode choices, selected 英译中, en-zh link.

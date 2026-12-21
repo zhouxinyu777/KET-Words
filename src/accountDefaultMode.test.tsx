@@ -380,7 +380,7 @@ describe('account default test mode', () => {
     const { mockApi, user } = setup('/units', {
       user: makeUser({ defaultMode: 'en-zh' }),
     });
-    await screen.findByRole('heading', { level: 1, name: 'Unit Words' });
+    await screen.findByRole('heading', { level: 1, name: '单元词汇' });
     await user.click(screen.getByRole('button', { name: '账户菜单：alice' }));
 
     const select = screen.getByLabelText('默认测试模式');

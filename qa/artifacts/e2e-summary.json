@@ -11,8 +11,8 @@
       "height": 844
     }
   },
-  "startedAt": "2026-12-21T06:56:19.369Z",
-  "finishedAt": "2026-12-21T07:00:44.498Z",
+  "startedAt": "2026-12-21T08:27:03.611Z",
+  "finishedAt": "2026-12-21T08:31:34.425Z",
   "filter": null,
   "protectedDatabaseUnchanged": true,
   "totals": {
@@ -143,8 +143,8 @@
         "qa/artifacts/screenshots/ui-01-home-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:19.589Z",
-      "durationMs": 1950
+      "startedAt": "2026-12-21T08:27:04.102Z",
+      "durationMs": 2092
     },
     {
       "id": "UI-01",
@@ -265,8 +265,8 @@
         "qa/artifacts/screenshots/ui-01-home-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:21.539Z",
-      "durationMs": 1729
+      "startedAt": "2026-12-21T08:27:06.201Z",
+      "durationMs": 1791
     },
     {
       "id": "UI-02",
@@ -375,8 +375,8 @@
         "qa/artifacts/screenshots/ui-02-group-unit-01-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:23.268Z",
-      "durationMs": 2236
+      "startedAt": "2026-12-21T08:27:07.992Z",
+      "durationMs": 2199
     },
     {
       "id": "UI-02",
@@ -407,12 +407,12 @@
         {
           "name": "Home metrics are Today's goal, Explored, Learned, Accuracy",
           "ok": true,
-          "detail": "[{\"label\":\"Today's goal\",\"value\":\"4/10\"},{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
+          "detail": "[{\"label\":\"Today's goal\",\"value\":\"4/10\"},{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
         },
         {
           "name": "Home metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+          "detail": "ui={\"Today's goal\":\"4/10\",\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Today's goal\":\"4/10\",\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
         },
         {
           "name": "Home has no day-streak / daily-practice wording",
@@ -485,8 +485,8 @@
         "qa/artifacts/screenshots/ui-02-group-unit-01-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:25.504Z",
-      "durationMs": 1930
+      "startedAt": "2026-12-21T08:27:10.192Z",
+      "durationMs": 2008
     },
     {
       "id": "UI-03",
@@ -512,7 +512,7 @@
         {
           "name": "prompt word is shown",
           "ok": true,
-          "detail": "say"
+          "detail": "spelling"
         },
         {
           "name": "four answer options are rendered",
@@ -614,8 +614,8 @@
         "qa/artifacts/screenshots/ui-03-learned-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:27.434Z",
-      "durationMs": 1598
+      "startedAt": "2026-12-21T08:27:12.200Z",
+      "durationMs": 1903
     },
     {
       "id": "UI-03",
@@ -641,7 +641,7 @@
         {
           "name": "prompt word is shown",
           "ok": true,
-          "detail": "say"
+          "detail": "spelling"
         },
         {
           "name": "four answer options are rendered",
@@ -743,8 +743,8 @@
         "qa/artifacts/screenshots/ui-03-learned-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:29.032Z",
-      "durationMs": 1394
+      "startedAt": "2026-12-21T08:27:14.103Z",
+      "durationMs": 1656
     },
     {
       "id": "UI-04",
@@ -755,17 +755,17 @@
         {
           "name": "Progress metrics are Explored, Accuracy, Learned, Tests",
           "ok": true,
-          "detail": "[{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
+          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
         },
         {
           "name": "Progress metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
+          "detail": "ui={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
         },
         {
           "name": "learning-progress legend is rendered",
           "ok": true,
-          "detail": "0% learned Learned 1 Learning 1 Not started 2841"
+          "detail": "0% learned Learned 1 Learning 2 Not started 2840"
         },
         {
           "name": "review list shows the active mistake (able)",
@@ -811,8 +811,8 @@
         "qa/artifacts/screenshots/ui-04-progress-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:30.426Z",
-      "durationMs": 1268
+      "startedAt": "2026-12-21T08:27:15.759Z",
+      "durationMs": 1372
     },
     {
       "id": "UI-04",
@@ -879,8 +879,8 @@
         "qa/artifacts/screenshots/ui-04-progress-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:31.694Z",
-      "durationMs": 1113
+      "startedAt": "2026-12-21T08:27:17.131Z",
+      "durationMs": 1152
     },
     {
       "id": "UI-05",
@@ -921,7 +921,7 @@
         {
           "name": "production JS/CSS assets were requested",
           "ok": true,
-          "detail": "index-DvUeigy1.js, index-B9ufJEcQ.css"
+          "detail": "index-KBZSR5KJ.js, index-B9ufJEcQ.css"
         },
         {
           "name": "no unexpected console/page errors",
@@ -940,8 +940,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:32.807Z",
-      "durationMs": 927
+      "startedAt": "2026-12-21T08:27:18.283Z",
+      "durationMs": 924
     },
     {
       "id": "UI-06",
@@ -1059,8 +1059,8 @@
         "qa/artifacts/screenshots/ui-06-login-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:33.734Z",
-      "durationMs": 8123
+      "startedAt": "2026-12-21T08:27:19.207Z",
+      "durationMs": 8236
     },
     {
       "id": "UI-06",
@@ -1178,8 +1178,8 @@
         "qa/artifacts/screenshots/ui-06-login-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:41.857Z",
-      "durationMs": 8010
+      "startedAt": "2026-12-21T08:27:27.443Z",
+      "durationMs": 8037
     },
     {
       "id": "AUTH-11",
@@ -1205,7 +1205,7 @@
         {
           "name": "signed-in username is shown in the topbar",
           "ok": true,
-          "detail": "qa_auth11_x9dtsc"
+          "detail": "qa_auth11_0i3osc"
         },
         {
           "name": "session cookie is HttpOnly (not readable from document.cookie)",
@@ -1220,7 +1220,7 @@
         {
           "name": "account panel shows username and email",
           "ok": true,
-          "detail": "qa_auth11_x9dtsc qa_auth11_x9dtsc@ketwords.test Default test mode Preselected in test launchers; you"
+          "detail": "qa_auth11_0i3osc qa_auth11_0i3osc@ketwords.test Default test mode Preselected in test launchers; you"
         },
         {
           "name": "account panel has the Auto-play audio and Background sound switches",
@@ -1280,8 +1280,8 @@
         "qa/artifacts/screenshots/auth-11-login-alert-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:49.867Z",
-      "durationMs": 3180
+      "startedAt": "2026-12-21T08:27:35.480Z",
+      "durationMs": 3245
     },
     {
       "id": "STREAK-01",
@@ -1323,8 +1323,8 @@
         "qa/artifacts/screenshots/streak-01-home-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:53.048Z",
-      "durationMs": 1099
+      "startedAt": "2026-12-21T08:27:38.725Z",
+      "durationMs": 1125
     },
     {
       "id": "STREAK-01",
@@ -1366,8 +1366,8 @@
         "qa/artifacts/screenshots/streak-01-home-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:54.147Z",
-      "durationMs": 1010
+      "startedAt": "2026-12-21T08:27:39.850Z",
+      "durationMs": 1052
     },
     {
       "id": "STREAK-02",
@@ -1414,8 +1414,8 @@
         "qa/artifacts/screenshots/streak-02-progress-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:55.157Z",
-      "durationMs": 1254
+      "startedAt": "2026-12-21T08:27:40.902Z",
+      "durationMs": 1251
     },
     {
       "id": "STREAK-02",
@@ -1462,8 +1462,8 @@
         "qa/artifacts/screenshots/streak-02-progress-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:56.411Z",
-      "durationMs": 1109
+      "startedAt": "2026-12-21T08:27:42.153Z",
+      "durationMs": 1097
     },
     {
       "id": "STREAK-04",
@@ -1525,8 +1525,8 @@
         "qa/artifacts/screenshots/streak-04-home-zero-today-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:57.520Z",
-      "durationMs": 1425
+      "startedAt": "2026-12-21T08:27:43.250Z",
+      "durationMs": 1319
     },
     {
       "id": "STREAK-05",
@@ -1568,8 +1568,8 @@
         "qa/artifacts/screenshots/streak-05-metrics-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:56:58.945Z",
-      "durationMs": 1094
+      "startedAt": "2026-12-21T08:27:44.569Z",
+      "durationMs": 1211
     },
     {
       "id": "UI-07",
@@ -1610,7 +1610,7 @@
         {
           "name": "wrong feedback shows the correct meaning text",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 词汇 OK"
+          "detail": "Not quite. Correct meaning: n. 拼写 OK"
         },
         {
           "name": "Enter on the focused OK button advances to the next question",
@@ -1721,8 +1721,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:00.039Z",
-      "durationMs": 4542
+      "startedAt": "2026-12-21T08:27:45.780Z",
+      "durationMs": 4751
     },
     {
       "id": "COUNT-01",
@@ -1841,8 +1841,8 @@
         "qa/artifacts/screenshots/count-01-launcher-units-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:04.581Z",
-      "durationMs": 5008
+      "startedAt": "2026-12-21T08:27:50.531Z",
+      "durationMs": 5192
     },
     {
       "id": "COUNT-01",
@@ -1961,8 +1961,8 @@
         "qa/artifacts/screenshots/count-01-launcher-units-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:09.589Z",
-      "durationMs": 4748
+      "startedAt": "2026-12-21T08:27:55.723Z",
+      "durationMs": 5082
     },
     {
       "id": "COUNT-02",
@@ -2020,8 +2020,8 @@
         "qa/artifacts/screenshots/count-02-topic14-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:14.337Z",
-      "durationMs": 4172
+      "startedAt": "2026-12-21T08:28:00.805Z",
+      "durationMs": 4304
     },
     {
       "id": "COUNT-03",
@@ -2099,8 +2099,8 @@
         "qa/artifacts/screenshots/count-03-prefixes-20-capped-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:18.509Z",
-      "durationMs": 3839
+      "startedAt": "2026-12-21T08:28:05.110Z",
+      "durationMs": 3976
     },
     {
       "id": "COUNT-04",
@@ -2155,8 +2155,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:22.348Z",
-      "durationMs": 1604
+      "startedAt": "2026-12-21T08:28:09.086Z",
+      "durationMs": 1654
     },
     {
       "id": "COUNT-04",
@@ -2211,8 +2211,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:23.952Z",
-      "durationMs": 1609
+      "startedAt": "2026-12-21T08:28:10.740Z",
+      "durationMs": 1625
     },
     {
       "id": "NAV-01",
@@ -2270,8 +2270,8 @@
         "qa/artifacts/screenshots/nav-01-q2-nav-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:25.561Z",
-      "durationMs": 3262
+      "startedAt": "2026-12-21T08:28:12.365Z",
+      "durationMs": 3291
     },
     {
       "id": "NAV-01",
@@ -2329,8 +2329,8 @@
         "qa/artifacts/screenshots/nav-01-q2-nav-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:28.823Z",
-      "durationMs": 3091
+      "startedAt": "2026-12-21T08:28:15.656Z",
+      "durationMs": 3133
     },
     {
       "id": "NAV-02",
@@ -2346,7 +2346,7 @@
         {
           "name": "PREVIOUS returns to Q1 prompt",
           "ok": true,
-          "detail": "writing"
+          "detail": "say"
         },
         {
           "name": "revisited Q1 shows its recorded Correct! feedback",
@@ -2412,8 +2412,8 @@
         "qa/artifacts/screenshots/nav-02-q1-revisited-readonly-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:31.914Z",
-      "durationMs": 3212
+      "startedAt": "2026-12-21T08:28:18.789Z",
+      "durationMs": 3488
     },
     {
       "id": "NAV-03",
@@ -2475,8 +2475,8 @@
         "qa/artifacts/screenshots/nav-03-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:35.126Z",
-      "durationMs": 4446
+      "startedAt": "2026-12-21T08:28:22.277Z",
+      "durationMs": 4418
     },
     {
       "id": "NAV-04",
@@ -2512,7 +2512,7 @@
         {
           "name": "Q2 revisit still shows the correct meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 拼写 OK"
+          "detail": "Not quite. Correct meaning: n. 说话；谈话 OK"
         },
         {
           "name": "no re-POST while revisiting Q2 (still 2 answers)",
@@ -2558,8 +2558,8 @@
         "qa/artifacts/screenshots/nav-04-q2-revisited-wrong-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:39.572Z",
-      "durationMs": 4103
+      "startedAt": "2026-12-21T08:28:26.695Z",
+      "durationMs": 4324
     },
     {
       "id": "NAV-05",
@@ -2585,7 +2585,7 @@
         {
           "name": "natural auto-advance fires once within the expected window (0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=865ms q=Question 5 of 6"
+          "detail": "elapsed=852ms q=Question 5 of 6"
         },
         {
           "name": "exactly 6 answers posted / recorded",
@@ -2606,7 +2606,7 @@
       "info": [
         {
           "label": "natural auto-advance ms",
-          "data": 865
+          "data": 852
         }
       ],
       "consoleErrors": [],
@@ -2614,8 +2614,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:43.676Z",
-      "durationMs": 7174
+      "startedAt": "2026-12-21T08:28:31.019Z",
+      "durationMs": 7278
     },
     {
       "id": "NAV-06",
@@ -2680,13 +2680,141 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:50.850Z",
-      "durationMs": 3408
+      "startedAt": "2026-12-21T08:28:38.297Z",
+      "durationMs": 3383
     },
     {
       "id": "ANS-01",
       "title": "correct answer: sign + bright Web Audio chime then auto-advance (en-zh, zh-en, spelling); timing measured",
       "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly (86ms)",
+          "ok": true,
+          "detail": "Correct! in 86ms"
+        },
+        {
+          "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "en-zh: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "en-zh: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "en-zh: auto-advances without input to the next question (883ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=883ms counter=Question 2 of 6"
+        },
+        {
+          "name": "zh-en: correct feedback \"Correct!\" appears quickly (80ms)",
+          "ok": true,
+          "detail": "Correct! in 80ms"
+        },
+        {
+          "name": "zh-en: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "zh-en: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "zh-en: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "zh-en: auto-advances without input to the next question (863ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=863ms counter=Question 2 of 6"
+        },
+        {
+          "name": "spelling: correct feedback \"Correct!\" appears quickly (85ms)",
+          "ok": true,
+          "detail": "Correct! in 85ms"
+        },
+        {
+          "name": "spelling: sign is visible (success icon + is-correct option / correct input)",
+          "ok": true,
+          "detail": "icon/mark"
+        },
+        {
+          "name": "spelling: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
+          "ok": true,
+          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
+        },
+        {
+          "name": "spelling: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
+          "ok": true,
+          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
+        },
+        {
+          "name": "spelling: auto-advances without input to the next question (869ms, band 0.4-2.5s)",
+          "ok": true,
+          "detail": "elapsed=869ms counter=Question 2 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "en-zh auto-advance ms",
+          "data": 883
+        },
+        {
+          "label": "en-zh feedback latency ms",
+          "data": 86
+        },
+        {
+          "label": "zh-en auto-advance ms",
+          "data": 863
+        },
+        {
+          "label": "zh-en feedback latency ms",
+          "data": 80
+        },
+        {
+          "label": "spelling auto-advance ms",
+          "data": 869
+        },
+        {
+          "label": "spelling feedback latency ms",
+          "data": 85
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ans-01-correct-feedback-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T08:28:41.680Z",
+      "durationMs": 4887
+    },
+    {
+      "id": "ANS-01",
+      "title": "correct answer: sign + bright Web Audio chime then auto-advance (en-zh, zh-en, spelling); timing measured",
+      "viewport": "mobile",
       "status": "PASS",
       "checks": [
         {
@@ -2710,59 +2838,9 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "en-zh: auto-advances without input to the next question (871ms, band 0.4-2.5s)",
+          "name": "en-zh: auto-advances without input to the next question (866ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=871ms counter=Question 2 of 6"
-        },
-        {
-          "name": "zh-en: correct feedback \"Correct!\" appears quickly (61ms)",
-          "ok": true,
-          "detail": "Correct! in 61ms"
-        },
-        {
-          "name": "zh-en: sign is visible (success icon + is-correct option / correct input)",
-          "ok": true,
-          "detail": "icon/mark"
-        },
-        {
-          "name": "zh-en: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
-          "ok": true,
-          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
-        },
-        {
-          "name": "zh-en: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
-          "ok": true,
-          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
-        },
-        {
-          "name": "zh-en: auto-advances without input to the next question (851ms, band 0.4-2.5s)",
-          "ok": true,
-          "detail": "elapsed=851ms counter=Question 2 of 6"
-        },
-        {
-          "name": "spelling: correct feedback \"Correct!\" appears quickly (92ms)",
-          "ok": true,
-          "detail": "Correct! in 92ms"
-        },
-        {
-          "name": "spelling: sign is visible (success icon + is-correct option / correct input)",
-          "ok": true,
-          "detail": "icon/mark"
-        },
-        {
-          "name": "spelling: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
-          "ok": true,
-          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
-        },
-        {
-          "name": "spelling: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
-          "ok": true,
-          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
-        },
-        {
-          "name": "spelling: auto-advances without input to the next question (883ms, band 0.4-2.5s)",
-          "ok": true,
-          "detail": "elapsed=883ms counter=Question 2 of 6"
+          "detail": "elapsed=866ms counter=Question 2 of 6"
         },
         {
           "name": "no unexpected console/page errors",
@@ -2778,89 +2856,11 @@
       "info": [
         {
           "label": "en-zh auto-advance ms",
-          "data": 871
+          "data": 866
         },
         {
           "label": "en-zh feedback latency ms",
           "data": 81
-        },
-        {
-          "label": "zh-en auto-advance ms",
-          "data": 851
-        },
-        {
-          "label": "zh-en feedback latency ms",
-          "data": 61
-        },
-        {
-          "label": "spelling auto-advance ms",
-          "data": 883
-        },
-        {
-          "label": "spelling feedback latency ms",
-          "data": 92
-        }
-      ],
-      "consoleErrors": [],
-      "networkErrors": [],
-      "filteredNoise": [],
-      "screenshots": [
-        "qa/artifacts/screenshots/ans-01-correct-feedback-desktop.png"
-      ],
-      "exception": null,
-      "startedAt": "2026-12-21T06:57:54.258Z",
-      "durationMs": 4882
-    },
-    {
-      "id": "ANS-01",
-      "title": "correct answer: sign + bright Web Audio chime then auto-advance (en-zh, zh-en, spelling); timing measured",
-      "viewport": "mobile",
-      "status": "PASS",
-      "checks": [
-        {
-          "name": "en-zh: correct feedback \"Correct!\" appears quickly (78ms)",
-          "ok": true,
-          "detail": "Correct! in 78ms"
-        },
-        {
-          "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
-          "ok": true,
-          "detail": "icon/mark"
-        },
-        {
-          "name": "en-zh: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)",
-          "ok": true,
-          "detail": "{\"dOsc\":3,\"dCtx\":1,\"dGain\":3}"
-        },
-        {
-          "name": "en-zh: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)",
-          "ok": true,
-          "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
-        },
-        {
-          "name": "en-zh: auto-advances without input to the next question (873ms, band 0.4-2.5s)",
-          "ok": true,
-          "detail": "elapsed=873ms counter=Question 2 of 6"
-        },
-        {
-          "name": "no unexpected console/page errors",
-          "ok": true,
-          "detail": "clean"
-        },
-        {
-          "name": "no unexpected failed API responses",
-          "ok": true,
-          "detail": "all API responses < 400 except allowed probes"
-        }
-      ],
-      "info": [
-        {
-          "label": "en-zh auto-advance ms",
-          "data": 873
-        },
-        {
-          "label": "en-zh feedback latency ms",
-          "data": 78
         }
       ],
       "consoleErrors": [],
@@ -2868,96 +2868,13 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:57:59.141Z",
-      "durationMs": 1829
+      "startedAt": "2026-12-21T08:28:46.567Z",
+      "durationMs": 1836
     },
     {
       "id": "ANS-02",
       "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
       "viewport": "desktop",
-      "status": "PASS",
-      "checks": [
-        {
-          "name": "wrong feedback title is \"Not quite.\"",
-          "ok": true,
-          "detail": "Not quite."
-        },
-        {
-          "name": "wrong feedback is an error state with a sign (feedback--incorrect + icon)",
-          "ok": true,
-          "detail": "icon + is-wrong"
-        },
-        {
-          "name": "wrong feedback shows the correct answer/meaning",
-          "ok": true,
-          "detail": "Not quite. Correct meaning: n. 词汇 OK"
-        },
-        {
-          "name": "wrong answer shows no LEARNED badge",
-          "ok": true,
-          "detail": ""
-        },
-        {
-          "name": "wrong answer offers OK and keeps NEXT enabled",
-          "ok": true,
-          "detail": "{\"ok\":true}"
-        },
-        {
-          "name": "wrong answer plays no success chime",
-          "ok": true,
-          "detail": "{\"before\":0,\"after\":0}"
-        },
-        {
-          "name": "wrong answer does not auto-advance after 2.5s+ (still Q1)",
-          "ok": true,
-          "detail": "Question 1 of 6"
-        },
-        {
-          "name": "only one answer POST so far",
-          "ok": true,
-          "detail": "1"
-        },
-        {
-          "name": "OK advances to Q2",
-          "ok": true,
-          "detail": "Question 2 of 6"
-        },
-        {
-          "name": "Q2 wrong stays put after 1.2s",
-          "ok": true,
-          "detail": "Question 2 of 6"
-        },
-        {
-          "name": "NEXT on a wrong answer advances to Q3",
-          "ok": true,
-          "detail": "Question 3 of 6"
-        },
-        {
-          "name": "no unexpected console/page errors",
-          "ok": true,
-          "detail": "clean"
-        },
-        {
-          "name": "no unexpected failed API responses",
-          "ok": true,
-          "detail": "all API responses < 400 except allowed probes"
-        }
-      ],
-      "info": [],
-      "consoleErrors": [],
-      "networkErrors": [],
-      "filteredNoise": [],
-      "screenshots": [
-        "qa/artifacts/screenshots/ans-02-wrong-feedback-desktop.png"
-      ],
-      "exception": null,
-      "startedAt": "2026-12-21T06:58:00.970Z",
-      "durationMs": 5379
-    },
-    {
-      "id": "ANS-02",
-      "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
-      "viewport": "mobile",
       "status": "PASS",
       "checks": [
         {
@@ -3031,11 +2948,94 @@
       "networkErrors": [],
       "filteredNoise": [],
       "screenshots": [
+        "qa/artifacts/screenshots/ans-02-wrong-feedback-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T08:28:48.403Z",
+      "durationMs": 5393
+    },
+    {
+      "id": "ANS-02",
+      "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "wrong feedback title is \"Not quite.\"",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "wrong feedback is an error state with a sign (feedback--incorrect + icon)",
+          "ok": true,
+          "detail": "icon + is-wrong"
+        },
+        {
+          "name": "wrong feedback shows the correct answer/meaning",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: v. 说 OK"
+        },
+        {
+          "name": "wrong answer shows no LEARNED badge",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wrong answer offers OK and keeps NEXT enabled",
+          "ok": true,
+          "detail": "{\"ok\":true}"
+        },
+        {
+          "name": "wrong answer plays no success chime",
+          "ok": true,
+          "detail": "{\"before\":0,\"after\":0}"
+        },
+        {
+          "name": "wrong answer does not auto-advance after 2.5s+ (still Q1)",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "only one answer POST so far",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "OK advances to Q2",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "Q2 wrong stays put after 1.2s",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "NEXT on a wrong answer advances to Q3",
+          "ok": true,
+          "detail": "Question 3 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
         "qa/artifacts/screenshots/ans-02-wrong-feedback-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:06.349Z",
-      "durationMs": 5320
+      "startedAt": "2026-12-21T08:28:53.796Z",
+      "durationMs": 5306
     },
     {
       "id": "ANS-06",
@@ -3100,8 +3100,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:11.669Z",
-      "durationMs": 5723
+      "startedAt": "2026-12-21T08:28:59.102Z",
+      "durationMs": 5788
     },
     {
       "id": "ANS-07",
@@ -3127,7 +3127,7 @@
         {
           "name": "live feedback text includes the correct meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 拼写 OK"
+          "detail": "Not quite. Correct meaning: n. 词汇 OK"
         },
         {
           "name": "keyboard Enter on OK advances to the next question",
@@ -3161,8 +3161,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:17.392Z",
-      "durationMs": 1111
+      "startedAt": "2026-12-21T08:29:04.890Z",
+      "durationMs": 1143
     },
     {
       "id": "COMBO-01",
@@ -3242,8 +3242,8 @@
         "qa/artifacts/screenshots/combo-01-combo-x3-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:18.503Z",
-      "durationMs": 3211
+      "startedAt": "2026-12-21T08:29:06.033Z",
+      "durationMs": 3257
     },
     {
       "id": "COUNT-07",
@@ -3279,7 +3279,7 @@
         {
           "name": "progress embeds the same completed session (4/6)",
           "ok": true,
-          "detail": "[{\"id\":\"82729823-4d62-4e3a-b234-15ef3ffa9fbd\",\"c\":4,\"t\":6}]"
+          "detail": "[{\"id\":\"49467f79-1ef1-444e-b72f-4da659623245\",\"c\":4,\"t\":6}]"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3298,7 +3298,7 @@
           "data": {
             "title": "Nice progress!",
             "ring": "67% 4 / 6",
-            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries writing n. 写作 Meaning speaking n. 说话；谈话 Meaning Review mistakes"
+            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries say v. 说 Meaning speaking n. 说话；谈话 Meaning Review mistakes"
           }
         }
       ],
@@ -3309,8 +3309,8 @@
         "qa/artifacts/screenshots/count-07-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:21.715Z",
-      "durationMs": 3186
+      "startedAt": "2026-12-21T08:29:09.290Z",
+      "durationMs": 3055
     },
     {
       "id": "MISTAKE-05",
@@ -3388,8 +3388,8 @@
         "qa/artifacts/screenshots/mistake-05-two-mistakes-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:24.902Z",
-      "durationMs": 1963
+      "startedAt": "2026-12-21T08:29:12.345Z",
+      "durationMs": 1908
     },
     {
       "id": "MISTAKE-04",
@@ -3455,12 +3455,12 @@
         {
           "name": "second re-test still runs both active mistakes (shuffled)",
           "ok": true,
-          "detail": "[\"topics:topic-14:reading\",\"topics:topic-14:say\"]"
+          "detail": "[\"topics:topic-14:say\",\"topics:topic-14:reading\"]"
         },
         {
           "name": "second consecutive correct in the re-test shows the LEARNED badge",
           "ok": true,
-          "detail": "{\"title\":\"Correct!\",\"learned\":true,\"entry\":\"reading\"}"
+          "detail": "{\"title\":\"Correct!\",\"learned\":true,\"entry\":\"say\"}"
         },
         {
           "name": "Q2 in re-test 2 is also a second consecutive correct -> LEARNED badge",
@@ -3537,8 +3537,8 @@
         "qa/artifacts/screenshots/mistake-04-empty-error-state-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:26.865Z",
-      "durationMs": 6481
+      "startedAt": "2026-12-21T08:29:14.253Z",
+      "durationMs": 6645
     },
     {
       "id": "AUDIO-01",
@@ -3600,8 +3600,8 @@
         "qa/artifacts/screenshots/audio-01-en-zh-toolbar-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:33.346Z",
-      "durationMs": 3074
+      "startedAt": "2026-12-21T08:29:20.898Z",
+      "durationMs": 3113
     },
     {
       "id": "AUDIO-01",
@@ -3663,8 +3663,8 @@
         "qa/artifacts/screenshots/audio-01-en-zh-toolbar-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:36.421Z",
-      "durationMs": 2952
+      "startedAt": "2026-12-21T08:29:24.011Z",
+      "durationMs": 3065
     },
     {
       "id": "AUDIO-02",
@@ -3750,8 +3750,8 @@
         "qa/artifacts/screenshots/audio-02-switch-failure-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:39.373Z",
-      "durationMs": 4048
+      "startedAt": "2026-12-21T08:29:27.076Z",
+      "durationMs": 4281
     },
     {
       "id": "AUDIO-03",
@@ -3762,7 +3762,7 @@
         {
           "name": "Q1 display auto-speaks the English word exactly once",
           "ok": true,
-          "detail": "[\"say\"]"
+          "detail": "[\"speaking\"]"
         },
         {
           "name": "auto speech uses en-GB at rate 0.85 and never speaks the Chinese clue",
@@ -3777,7 +3777,7 @@
         {
           "name": "Q2 display auto-speaks its headword once (2 events total)",
           "ok": true,
-          "detail": "[\"say\",\"spelling\"]"
+          "detail": "[\"speaking\",\"reading\"]"
         },
         {
           "name": "revisiting Q1 does not re-speak the word",
@@ -3807,12 +3807,12 @@
         {
           "name": "the next newly displayed question (Q4) is auto-spoken once",
           "ok": true,
-          "detail": "[\"say\",\"spelling\",\"speaking\"]"
+          "detail": "[\"speaking\",\"reading\",\"spelling\"]"
         },
         {
           "name": "root-group en-zh prompt auto-speaks its morpheme once (en-GB)",
           "ok": true,
-          "detail": "{\"got\":[\"kilo-\"],\"expected\":\"kilo-\"}"
+          "detail": "{\"got\":[\"un-\"],\"expected\":\"un-\"}"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3833,8 +3833,8 @@
         "qa/artifacts/screenshots/audio-03-q1-spoken-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:43.421Z",
-      "durationMs": 7753
+      "startedAt": "2026-12-21T08:29:31.357Z",
+      "durationMs": 7992
     },
     {
       "id": "AUDIO-04",
@@ -3850,7 +3850,7 @@
         {
           "name": "manual audio button speaks the current word (en-GB)",
           "ok": true,
-          "detail": "{\"text\":\"spelling\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797836332615}"
+          "detail": "{\"text\":\"spelling\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797841780817}"
         },
         {
           "name": "auto-play off: Q2 display does not auto-speak",
@@ -3865,7 +3865,7 @@
         {
           "name": "Q3 (first new question after enabling) is auto-spoken once",
           "ok": true,
-          "detail": "[\"spelling\",\"say\"]"
+          "detail": "[\"spelling\",\"speaking\"]"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3886,8 +3886,8 @@
         "qa/artifacts/screenshots/audio-04-manual-audio-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:51.174Z",
-      "durationMs": 4362
+      "startedAt": "2026-12-21T08:29:39.349Z",
+      "durationMs": 4389
     },
     {
       "id": "AUDIO-05",
@@ -3962,8 +3962,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:58:55.536Z",
-      "durationMs": 5436
+      "startedAt": "2026-12-21T08:29:43.739Z",
+      "durationMs": 5922
     },
     {
       "id": "AUDIO-06",
@@ -3994,7 +3994,7 @@
         {
           "name": "mixed: only en-zh prompts auto-speak (zh-en/spelling silent); all 6 questions observed",
           "ok": true,
-          "detail": "{\"seenModes\":[\"zh-en\",\"spelling\",\"en-zh\",\"spelling\",\"en-zh\",\"zh-en\"],\"observed\":[{\"i\":1,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":2,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":3,\"mode\":\"en-zh\",\"prompt\":\"spelling\",\"spoken\":[\"spelling\"]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"spelling\"]},{\"i\":5,\"mode\":\"en-zh\",\"prompt\":\"speaking\",\"spoken\":[\"spelling\",\"speaking\"]},{\"i\":6,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"spelling\",\"speaking\"]}]}"
+          "detail": "{\"seenModes\":[\"spelling\",\"zh-en\",\"en-zh\",\"spelling\",\"zh-en\",\"en-zh\"],\"observed\":[{\"i\":1,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":2,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":3,\"mode\":\"en-zh\",\"prompt\":\"say\",\"spoken\":[\"say\"]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"say\"]},{\"i\":5,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"say\"]},{\"i\":6,\"mode\":\"en-zh\",\"prompt\":\"writing\",\"spoken\":[\"say\",\"writing\"]}]}"
         },
         {
           "name": "SpeechSynthesis missing: no automatic speak attempt",
@@ -4043,22 +4043,22 @@
           "data": [
             {
               "i": 1,
-              "mode": "zh-en",
+              "mode": "spelling",
               "prompt": null,
               "spoken": []
             },
             {
               "i": 2,
-              "mode": "spelling",
+              "mode": "zh-en",
               "prompt": null,
               "spoken": []
             },
             {
               "i": 3,
               "mode": "en-zh",
-              "prompt": "spelling",
+              "prompt": "say",
               "spoken": [
-                "spelling"
+                "say"
               ]
             },
             {
@@ -4066,25 +4066,24 @@
               "mode": "spelling",
               "prompt": null,
               "spoken": [
-                "spelling"
+                "say"
               ]
             },
             {
               "i": 5,
-              "mode": "en-zh",
-              "prompt": "speaking",
+              "mode": "zh-en",
+              "prompt": null,
               "spoken": [
-                "spelling",
-                "speaking"
+                "say"
               ]
             },
             {
               "i": 6,
-              "mode": "zh-en",
-              "prompt": null,
+              "mode": "en-zh",
+              "prompt": "writing",
               "spoken": [
-                "spelling",
-                "speaking"
+                "say",
+                "writing"
               ]
             }
           ]
@@ -4095,8 +4094,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:00.972Z",
-      "durationMs": 13191
+      "startedAt": "2026-12-21T08:29:49.661Z",
+      "durationMs": 13279
     },
     {
       "id": "UI-08",
@@ -4303,8 +4302,8 @@
         "qa/artifacts/screenshots/ui-08-auth-register-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:14.163Z",
-      "durationMs": 13327
+      "startedAt": "2026-12-21T08:30:02.940Z",
+      "durationMs": 14152
     },
     {
       "id": "UI-08",
@@ -4496,8 +4495,8 @@
         "qa/artifacts/screenshots/ui-08-auth-register-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:27.490Z",
-      "durationMs": 12003
+      "startedAt": "2026-12-21T08:30:17.092Z",
+      "durationMs": 12478
     },
     {
       "id": "PROG-02",
@@ -4508,12 +4507,12 @@
         {
           "name": "initial UI matches API (metrics + review rows + session rows)",
           "ok": true,
-          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"f4ed14db-e9a6-4eb1-837c-788c0b117019\"]}}"
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"d11c93cb-ac70-4c1b-926b-116ef11c958a\"]}}"
         },
         {
           "name": "initial state has a learned entry, an active mistake and a completed test",
           "ok": true,
-          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"f4ed14db-e9a6-4eb1-837c-788c0b117019\"]}"
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"d11c93cb-ac70-4c1b-926b-116ef11c958a\"]}"
         },
         {
           "name": "review card lists the active mistake term",
@@ -4575,7 +4574,7 @@
                 "able"
               ],
               "sessions": [
-                "f4ed14db-e9a6-4eb1-837c-788c0b117019"
+                "d11c93cb-ac70-4c1b-926b-116ef11c958a"
               ]
             },
             "ui": {
@@ -4599,8 +4598,8 @@
         "qa/artifacts/screenshots/prog-02-fresh-context-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:39.493Z",
-      "durationMs": 4029
+      "startedAt": "2026-12-21T08:30:29.570Z",
+      "durationMs": 4160
     },
     {
       "id": "PROG-02",
@@ -4611,12 +4610,12 @@
         {
           "name": "initial UI matches API (metrics + review rows + session rows)",
           "ok": true,
-          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":2,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"032f0bd7-8bb5-48b1-9248-12fbe17b7a15\"]}}"
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"0f017bd5-0c32-43bb-9622-528a6a7b1dd9\"]}}"
         },
         {
           "name": "initial state has a learned entry, an active mistake and a completed test",
           "ok": true,
-          "detail": "{\"practised\":2,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"032f0bd7-8bb5-48b1-9248-12fbe17b7a15\"]}"
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"0f017bd5-0c32-43bb-9622-528a6a7b1dd9\"]}"
         },
         {
           "name": "review card lists the active mistake term",
@@ -4626,7 +4625,7 @@
         {
           "name": "after reload: metrics, review rows and session rows are identical",
           "ok": true,
-          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
         },
         {
           "name": "localStorage/sessionStorage are empty after clear",
@@ -4636,7 +4635,7 @@
         {
           "name": "after clearing storage + reload: progress identical (no browser-local progress)",
           "ok": true,
-          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
         },
         {
           "name": "Home still shows the signed-in username after storage clear",
@@ -4646,12 +4645,12 @@
         {
           "name": "Home metrics still reflect the server progress after storage clear",
           "ok": true,
-          "detail": "{\"Today's goal\":\"4/10\",\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+          "detail": "{\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
         },
         {
           "name": "fresh browser context sees the same progress (server-backed, survives new session)",
           "ok": true,
-          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"fresh\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"fresh\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
         },
         {
           "name": "no unexpected console/page errors",
@@ -4669,7 +4668,7 @@
           "label": "progress at load",
           "data": {
             "api": {
-              "practised": 2,
+              "practised": 3,
               "accuracy": 75,
               "learned": 1,
               "tests": 1,
@@ -4678,12 +4677,12 @@
                 "able"
               ],
               "sessions": [
-                "032f0bd7-8bb5-48b1-9248-12fbe17b7a15"
+                "0f017bd5-0c32-43bb-9622-528a6a7b1dd9"
               ]
             },
             "ui": {
               "metrics": {
-                "Explored": "2",
+                "Explored": "3",
                 "Accuracy": "75%",
                 "Learned": "1",
                 "Tests": "1"
@@ -4702,8 +4701,8 @@
         "qa/artifacts/screenshots/prog-02-fresh-context-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:43.522Z",
-      "durationMs": 3843
+      "startedAt": "2026-12-21T08:30:33.730Z",
+      "durationMs": 3834
     },
     {
       "id": "UI-09",
@@ -4884,8 +4883,8 @@
         "qa/artifacts/screenshots/ui-09-boot-error-zh-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:47.365Z",
-      "durationMs": 4333
+      "startedAt": "2026-12-21T08:30:37.564Z",
+      "durationMs": 4209
     },
     {
       "id": "UI-09",
@@ -5066,8 +5065,8 @@
         "qa/artifacts/screenshots/ui-09-boot-error-zh-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:51.698Z",
-      "durationMs": 4056
+      "startedAt": "2026-12-21T08:30:41.773Z",
+      "durationMs": 3598
     },
     {
       "id": "UI-10",
@@ -5086,9 +5085,9 @@
           "detail": "{\"hash\":\"#/\",\"info\":{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"首页 · KET Words\"}}"
         },
         {
-          "name": "Home (中文): hero, lead, word-of-the-day and library-card chrome are Chinese",
+          "name": "Home (中文): hero, lead, word-of-the-day and library cards (titles + descriptions) are Chinese",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core"
+          "detail": "30 个单元 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 0% 1,486 个词条 · 已学会 1 个 打开 43 个话题 话题词汇 日常词汇按 43 个实用话题分类，涵盖从食物到旅行。 0% 1,253 个词条 · 已学会 0 个 打开 3 个词素组 词根词缀 前缀、词根和后缀，帮助你认识陌生单词。 0% 104 个词条 · 已学会 0 个 打开"
         },
         {
           "name": "Home (中文): metrics panel aria 进度概览 with labels 今日目标/已练习/已学会/正确率",
@@ -5098,7 +5097,7 @@
         {
           "name": "Home (中文): English system copy gone (Test your KET words / Today's goal / Explored / Start test)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core KET word list, orga"
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_0m64b1l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 0% 1,486 "
         },
         {
           "name": "Home (中文): word-of-the-day aria-label is 每日一词：<term>",
@@ -5113,7 +5112,7 @@
         {
           "name": "Home (中文): account trigger aria-label is 账户菜单：<username>",
           "ok": true,
-          "detail": "账户菜单：qa_ui10_xdd631l"
+          "detail": "账户菜单：qa_ui10_0m64b1l"
         },
         {
           "name": "Home (中文): no horizontal overflow",
@@ -5123,12 +5122,12 @@
         {
           "name": "account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录",
           "ok": true,
-          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_xdd631l qa_ui10_xdd631l@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
+          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_0m64b1l qa_ui10_0m64b1l@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
         },
         {
-          "name": "library (中文 persists): launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
+          "name": "library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
           "ok": true,
-          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l 首页 词库 01 Unit Words The core KET word list, organised into 30 study units. 1,\"}"
+          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_0m64b1l 首页 词库 01 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 1,486 个词条 30 个单元 1 已学会 75% 正确率 0% 已学会 已学会 1 学习中 2 未开始 1483\"}"
         },
         {
           "name": "library (中文): no horizontal overflow",
@@ -5138,7 +5137,7 @@
         {
           "name": "group (中文): back link 全部单元, filter chips and launcher chrome are Chinese",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l 全部单元 词库 01 词库 01 · 单元词汇 01 Unit 01 本单元包含 58 个词条。可以单独测试，也可以在下方浏览完整列表。 2% 已学会 已学会 1 学习中 2 未开始 55 快速"
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_0m64b1l 全部单元 词库 01 词库 01 · 单元词汇 01 Unit 01 本单元包含 58 个词条。可以单独测试，也可以在下方浏览完整列表。 2% 已学会 已学会 1 学习中 2 未开始 55 快速"
         },
         {
           "name": "group (中文): count group aria-label 题目数量 exposes 10/20/全部 with 10 selected",
@@ -5158,7 +5157,7 @@
         {
           "name": "quiz (中文): counter 第 1 / 10 题, prompt hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar",
           "ok": true,
-          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 advertisement/ad n. 选择正确的中文释义。 A n. 广告 B n. 下午 C n. 年龄 D n. 机场 本轮进"
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 actress n. 选择正确的中文释义。 A adj. 活跃的；积极的 B adv. 总是；一直 C n. 公寓 D n. 女演员"
         },
         {
           "name": "quiz (中文): answers group 答案选项, Previous/Next are 上一题/下一题 in 题目导航 (disabled at Q1 / until answered)",
@@ -5168,7 +5167,7 @@
         {
           "name": "quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button",
           "ok": true,
-          "detail": "朗读 advertisement/ad"
+          "detail": "朗读 actress"
         },
         {
           "name": "quiz (中文): metrics labels 答对/正确率/连击/今日目标/已学会; round progress 本轮进度",
@@ -5178,7 +5177,7 @@
         {
           "name": "quiz (中文): English system copy gone (Question 1 of / Choose the correct / Auto-play / Round progress / Previous / Next)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 advertisement/ad n. 选择正确的中文释义。 A n. 广告 B n. 下午 C n. 年龄 D n. 机场 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击 4/10 今"
+          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 actress n. 选择正确的中文释义。 A adj. 活跃的；积极的 B adv. 总是；一直 C n. 公寓 D n. 女演员 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击 4/"
         },
         {
           "name": "quiz en-zh (中文): no horizontal overflow",
@@ -5198,7 +5197,7 @@
         {
           "name": "quiz (中文): wrong answer shows 答错了。, 正确释义：<gloss>, error icon and 确定",
           "ok": true,
-          "detail": "答错了。 正确释义： n. 非洲 确定"
+          "detail": "答错了。 正确释义： n. 下午 确定"
         },
         {
           "name": "quiz (中文): wrong answer waits (does not auto-advance after the 800ms delay)",
@@ -5243,12 +5242,12 @@
         {
           "name": "spelling quiz (中文): wrong spelling shows 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定",
           "ok": true,
-          "detail": "答错了。 正确答案： age n. 年龄 你的答案：zzzzqqq 确定"
+          "detail": "答错了。 正确答案： anyway adv. 不管怎样，无论如何 你的答案：zzzzqqq 确定"
         },
         {
           "name": "spelling quiz: live EN switch re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: / OK)",
           "ok": true,
-          "detail": "Not quite. Correct answer: age n. 年龄 You wrote: zzzzqqq OK"
+          "detail": "Not quite. Correct answer: anyway adv. 不管怎样，无论如何 You wrote: zzzzqqq OK"
         },
         {
           "name": "spelling quiz: live 中文 switch re-translates the feedback back and keeps the recorded wrong answer",
@@ -5268,7 +5267,7 @@
         {
           "name": "progress (中文): dashboard headings + chart legend/table copy are Chinese",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l 学习进度 每一次答题都会保存到你的账户。 全部词库 单元 话题 词根 6 已练习 57% 正确率 1 已学会 1 测试次数 每日进度 近 30 天 · 全部词库 答题数 答对数 近 30 天共 "
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_0m64b1l 学习进度 每一次答题都会保存到你的账户。 全部词库 单元 话题 词根 6 已练习 57% 正确率 1 已学会 1 测试次数 每日进度 近 30 天 · 全部词库 答题数 答对数 近 30 天共 "
         },
         {
           "name": "progress (中文): daily chart aria-label is localized (近 30 天每日进度：答题 N 道，答对 N 道。)",
@@ -5283,7 +5282,7 @@
         {
           "name": "progress (中文): review rows + session rows match the server data; review aria-labels are 复习 <term>：...",
           "ok": true,
-          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 age：n 年龄，位于 Unit 01\",\"复习 Africa：n 非洲，位于 Unit 01\"]}"
+          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 anyway：adv 不管怎样，无论如何，位于 Unit 01\",\"复习 afternoon：n 下午，位于 Unit 01\"]}"
         },
         {
           "name": "progress (中文): no day-streak wording (连续 N 天 / 打卡 / 每日练习 / streak)",
@@ -5346,18 +5345,7 @@
           "detail": "all API responses < 400 except allowed probes"
         }
       ],
-      "info": [
-        {
-          "label": "zh page API data (content, not system copy)",
-          "data": {
-            "libraryCardTitle": "Unit Words"
-          }
-        },
-        {
-          "label": "library page API data title (content)",
-          "data": "Unit Words"
-        }
-      ],
+      "info": [],
       "consoleErrors": [],
       "networkErrors": [],
       "filteredNoise": [
@@ -5378,8 +5366,8 @@
         "qa/artifacts/screenshots/ui-10-empty-retest-error-zh-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T06:59:55.755Z",
-      "durationMs": 13006
+      "startedAt": "2026-12-21T08:30:45.371Z",
+      "durationMs": 13244
     },
     {
       "id": "UI-10",
@@ -5398,9 +5386,9 @@
           "detail": "{\"hash\":\"#/\",\"info\":{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"首页 · KET Words\"}}"
         },
         {
-          "name": "Home (中文): hero, lead, word-of-the-day and library-card chrome are Chinese",
+          "name": "Home (中文): hero, lead, word-of-the-day and library cards (titles + descriptions) are Chinese",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words EN 中文 Q A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core KET word list, organised into 30 st"
+          "detail": "30 个单元 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 0% 1,486 个词条 · 已学会 1 个 打开 43 个话题 话题词汇 日常词汇按 43 个实用话题分类，涵盖从食物到旅行。 0% 1,253 个词条 · 已学会 0 个 打开 3 个词素组 词根词缀 前缀、词根和后缀，帮助你认识陌生单词。 0% 104 个词条 · 已学会 0 个 打开"
         },
         {
           "name": "Home (中文): metrics panel aria 进度概览 with labels 今日目标/已练习/已学会/正确率",
@@ -5410,7 +5398,7 @@
         {
           "name": "Home (中文): English system copy gone (Test your KET words / Today's goal / Explored / Start test)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words EN 中文 Q A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core KET word list, organised into 30 study units. 0% 1,486 "
+          "detail": "跳到主要内容 K KET Words EN 中文 Q A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 0% 1,486 个词条 · 已学会 1 个 打开 43 个话题 话题词汇 日常词汇按 4"
         },
         {
           "name": "Home (中文): word-of-the-day aria-label is 每日一词：<term>",
@@ -5425,7 +5413,7 @@
         {
           "name": "Home (中文): account trigger aria-label is 账户菜单：<username>",
           "ok": true,
-          "detail": "账户菜单：qa_ui10_xdn7d1n"
+          "detail": "账户菜单：qa_ui10_0mgc71n"
         },
         {
           "name": "Home (中文): no horizontal overflow",
@@ -5435,12 +5423,12 @@
         {
           "name": "account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录",
           "ok": true,
-          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_xdn7d1n qa_ui10_xdn7d1n@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
+          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_0mgc71n qa_ui10_0mgc71n@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
         },
         {
-          "name": "library (中文 persists): launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
+          "name": "library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
           "ok": true,
-          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words EN 中文 Q 首页 词库 01 Unit Words The core KET word list, organised into 30 study units. 1,486 个词条 30 个单元 1 已学会 75% 正确率 0% 已学会 \"}"
+          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words EN 中文 Q 首页 词库 01 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 1,486 个词条 30 个单元 1 已学会 75% 正确率 0% 已学会 已学会 1 学习中 2 未开始 1483 快速测试 测试全部单元 从本词库全部 1,486 个词条中快速抽题。 \"}"
         },
         {
           "name": "library (中文): no horizontal overflow",
@@ -5470,7 +5458,7 @@
         {
           "name": "quiz (中文): counter 第 1 / 10 题, prompt hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar",
           "ok": true,
-          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 alone adv. 选择正确的中文释义。 A n. 演员 B adj/pron. 一些，一点；无论哪个 C adv. 独自地; a"
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 apple n. 选择正确的中文释义。 A n. 回答；答案; v 回答 B n. 苹果 C prep. 和…比赛 D adj. 先"
         },
         {
           "name": "quiz (中文): answers group 答案选项, Previous/Next are 上一题/下一题 in 题目导航 (disabled at Q1 / until answered)",
@@ -5480,7 +5468,7 @@
         {
           "name": "quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button",
           "ok": true,
-          "detail": "朗读 alone"
+          "detail": "朗读 apple"
         },
         {
           "name": "quiz (中文): metrics labels 答对/正确率/连击/今日目标/已学会; round progress 本轮进度",
@@ -5490,7 +5478,7 @@
         {
           "name": "quiz (中文): English system copy gone (Question 1 of / Choose the correct / Auto-play / Round progress / Previous / Next)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 alone adv. 选择正确的中文释义。 A n. 演员 B adj/pron. 一些，一点；无论哪个 C adv. 独自地; adj 独自的 D adj. 全部的; n 全部 本轮进度 1 / 10 上一题 "
+          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 apple n. 选择正确的中文释义。 A n. 回答；答案; v 回答 B n. 苹果 C prep. 和…比赛 D adj. 先进的；高级的 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0"
         },
         {
           "name": "quiz en-zh (中文): no horizontal overflow",
@@ -5510,7 +5498,7 @@
         {
           "name": "quiz (中文): wrong answer shows 答错了。, 正确释义：<gloss>, error icon and 确定",
           "ok": true,
-          "detail": "答错了。 正确释义： adj. 害怕的 确定"
+          "detail": "答错了。 正确释义： adj/pron. 另一，又一 确定"
         },
         {
           "name": "quiz (中文): wrong answer waits (does not auto-advance after the 800ms delay)",
@@ -5555,12 +5543,12 @@
         {
           "name": "spelling quiz (中文): wrong spelling shows 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定",
           "ok": true,
-          "detail": "答错了。 正确答案： among prep. 在…中；…之一 你的答案：zzzzqqq 确定"
+          "detail": "答错了。 正确答案： actor n. 演员 你的答案：zzzzqqq 确定"
         },
         {
           "name": "spelling quiz: live EN switch re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: / OK)",
           "ok": true,
-          "detail": "Not quite. Correct answer: among prep. 在…中；…之一 You wrote: zzzzqqq OK"
+          "detail": "Not quite. Correct answer: actor n. 演员 You wrote: zzzzqqq OK"
         },
         {
           "name": "spelling quiz: live 中文 switch re-translates the feedback back and keeps the recorded wrong answer",
@@ -5595,7 +5583,7 @@
         {
           "name": "progress (中文): review rows + session rows match the server data; review aria-labels are 复习 <term>：...",
           "ok": true,
-          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 among：prep 在…中；…之一，位于 Unit 01\",\"复习 afraid：adj 害怕的，位于 Unit 01\"]}"
+          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 actor：n 演员，位于 Unit 01\",\"复习 another：adj/pron 另一，又一，位于 Unit 01\"]}"
         },
         {
           "name": "progress (中文): no day-streak wording (连续 N 天 / 打卡 / 每日练习 / streak)",
@@ -5658,18 +5646,7 @@
           "detail": "all API responses < 400 except allowed probes"
         }
       ],
-      "info": [
-        {
-          "label": "zh page API data (content, not system copy)",
-          "data": {
-            "libraryCardTitle": "Unit Words"
-          }
-        },
-        {
-          "label": "library page API data title (content)",
-          "data": "Unit Words"
-        }
-      ],
+      "info": [],
       "consoleErrors": [],
       "networkErrors": [],
       "filteredNoise": [
@@ -5690,8 +5667,8 @@
         "qa/artifacts/screenshots/ui-10-empty-retest-error-zh-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T07:00:08.761Z",
-      "durationMs": 12391
+      "startedAt": "2026-12-21T08:30:58.615Z",
+      "durationMs": 12445
     },
     {
       "id": "UI-11",
@@ -5702,7 +5679,7 @@
         {
           "name": "fresh account: GET /api/auth/me returns defaultMode \"en-zh\" in the 6-key User JSON",
           "ok": true,
-          "detail": "{\"id\":\"3033e01d-7fbf-4f7c-bf32-177a21ed3873\",\"username\":\"qa_ui11_xdwrk1p\",\"email\":\"qa_ui11_xdwrk1p@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T07:00:21.236Z\"}"
+          "detail": "{\"id\":\"7f59ac10-76ce-436a-a819-579f444457bf\",\"username\":\"qa_ui11_0mpxw1p\",\"email\":\"qa_ui11_0mpxw1p@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T08:31:11.143Z\"}"
         },
         {
           "name": "topbar Start test honors the account default: #/test/units/all/en-zh?count=10",
@@ -5795,8 +5772,8 @@
         "qa/artifacts/screenshots/ui-11-mistakes-default-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T07:00:21.152Z",
-      "durationMs": 5032
+      "startedAt": "2026-12-21T08:31:11.060Z",
+      "durationMs": 5073
     },
     {
       "id": "UI-11",
@@ -5807,7 +5784,7 @@
         {
           "name": "fresh account: GET /api/auth/me returns defaultMode \"en-zh\" in the 6-key User JSON",
           "ok": true,
-          "detail": "{\"id\":\"b7728cb2-4b9c-4248-9cd5-f1052e2d5991\",\"username\":\"qa_ui11_xe0nc1q\",\"email\":\"qa_ui11_xe0nc1q@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T07:00:26.267Z\"}"
+          "detail": "{\"id\":\"56e08518-d903-4d8d-b0b9-4a9b1256fcfb\",\"username\":\"qa_ui11_0mtuu1q\",\"email\":\"qa_ui11_0mtuu1q@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T08:31:16.222Z\"}"
         },
         {
           "name": "topbar Start test honors the account default: #/test/units/all/en-zh?count=10",
@@ -5900,8 +5877,8 @@
         "qa/artifacts/screenshots/ui-11-mistakes-default-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T07:00:26.184Z",
-      "durationMs": 4760
+      "startedAt": "2026-12-21T08:31:16.134Z",
+      "durationMs": 4746
     },
     {
       "id": "UI-12",
@@ -5972,7 +5949,7 @@
         {
           "name": "every default-mode PATCH sent only {defaultMode} (6 changes) and autoPlayAudio stayed false",
           "ok": true,
-          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"f842a5a3-b039-4a16-a455-3b36152d8518\",\"username\":\"qa_ui12_xe4bk1r\",\"email\":\"qa_ui12_xe4bk1r@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T07:00:31.028Z\"}}"
+          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"b9086b42-0829-4b24-a95c-8aa91b399c5d\",\"username\":\"qa_ui12_0mxio1r\",\"email\":\"qa_ui12_0mxio1r@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T08:31:20.962Z\"}}"
         },
         {
           "name": "after reload: account select shows persisted mixed and the launcher selects Mixed challenge",
@@ -6014,8 +5991,8 @@
         "qa/artifacts/screenshots/ui-12-account-menu-mixed-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T07:00:30.944Z",
-      "durationMs": 6148
+      "startedAt": "2026-12-21T08:31:20.880Z",
+      "durationMs": 6173
     },
     {
       "id": "UI-12",
@@ -6086,7 +6063,7 @@
         {
           "name": "every default-mode PATCH sent only {defaultMode} (6 changes) and autoPlayAudio stayed false",
           "ok": true,
-          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"a27f2e41-321d-4590-a1c8-4997e7e8d890\",\"username\":\"qa_ui12_xe92d1s\",\"email\":\"qa_ui12_xe92d1s@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T07:00:37.176Z\"}}"
+          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"2e39b9d5-0627-41c8-9fce-36faed4dc701\",\"username\":\"qa_ui12_0n2a51s\",\"email\":\"qa_ui12_0n2a51s@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T08:31:27.136Z\"}}"
         },
         {
           "name": "after reload: account select shows persisted mixed and the launcher selects Mixed challenge",
@@ -6128,8 +6105,8 @@
         "qa/artifacts/screenshots/ui-12-account-menu-mixed-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T07:00:37.093Z",
-      "durationMs": 6105
+      "startedAt": "2026-12-21T08:31:27.053Z",
+      "durationMs": 6041
     }
   ]
 }

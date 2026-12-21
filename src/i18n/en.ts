@@ -104,6 +104,7 @@ export const en = {
   banks: {
     units: {
       title: 'Unit Words',
+      description: 'The core KET word list, organised into 30 study units.',
       navLabel: 'Units',
       kicker: 'Library 01',
       groupNounSingular: 'unit',
@@ -135,6 +136,7 @@ export const en = {
     },
     topics: {
       title: 'Topic Words',
+      description: 'Everyday vocabulary grouped into 43 useful topics, from food to travel.',
       navLabel: 'Topics',
       kicker: 'Library 02',
       groupNounSingular: 'topic',
@@ -166,6 +168,7 @@ export const en = {
     },
     roots: {
       title: 'Roots & Affixes',
+      description: 'Prefixes, roots, and suffixes that help you unlock unfamiliar words.',
       navLabel: 'Roots',
       kicker: 'Library 03',
       groupNounSingular: 'morpheme group',

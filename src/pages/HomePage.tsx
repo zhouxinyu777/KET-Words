@@ -5,7 +5,6 @@ import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useI18n } from '../i18n/I18nContext';
 import { BANK_ORDER, bankPath } from '../lib/banks';
-import type { LibrarySummary } from '../lib/api';
 import { formatCount, getCollectionStats, getEntryOfTheDay, getOverview } from '../lib/stats';
 import type { VocabStore } from '../lib/vocab';
 import type { BankId } from '../types';
@@ -15,11 +14,9 @@ import { Metric } from '../components/Metric';
 
 function LibraryCard({
   bank,
-  library,
   store,
 }: {
   bank: BankId;
-  library: LibrarySummary;
   store: VocabStore;
 }) {
   const { progress } = useProgress();
@@ -34,7 +31,7 @@ function LibraryCard({
       className={`library-card library-card--${bank}`}
       to={bankPath(bank)}
       aria-label={m.home.openLibraryAria(
-        library.title,
+        bankMessages.title,
         formatCount(stats.totalEntries),
         formatCount(stats.learnedCount),
       )}
@@ -45,8 +42,8 @@ function LibraryCard({
         </span>
         <span className="library-count">{bankMessages.countGroups(groups.length)}</span>
       </div>
-      <h2>{library.title}</h2>
-      <p className="library-description">{library.description}</p>
+      <h2>{bankMessages.title}</h2>
+      <p className="library-description">{bankMessages.description}</p>
       <div className="library-progress-row">
         <div className="progress-track" aria-hidden="true">
           <span className="progress-fill" style={{ width: `${stats.learnedPercent}%` }} />
@@ -113,11 +110,9 @@ export function HomePage() {
       <section className="library-section" aria-label={m.home.librariesAria}>
         {visibleBanks.length > 0 ? (
           <div className="libraries">
-            {visibleBanks.map((bank) => {
-              const library = libraryByBank.get(bank);
-              if (!library) return null;
-              return <LibraryCard key={bank} bank={bank} library={library} store={store} />;
-            })}
+            {visibleBanks.map((bank) => (
+              <LibraryCard key={bank} bank={bank} store={store} />
+            ))}
           </div>
         ) : (
           <div className="empty-panel empty-panel--action">

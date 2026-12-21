@@ -423,11 +423,15 @@ export const cases = [
       );
       const homeText = await bodyText(page);
       const firstCard = await page.locator('.library-card').first().innerText();
+      const allCards = (await page.locator('.library-card').allInnerTexts()).join(' ');
       t.check(
-        'Home (中文): hero, lead, word-of-the-day and library-card chrome are Chinese',
+        'Home (中文): hero, lead, word-of-the-day and library cards (titles + descriptions) are Chinese',
         homeText.includes('测试你的 KET 词汇。') && homeText.includes('选择一个词库，做一次小测，看看哪些词已经记住。') &&
-          homeText.includes('每日一词') && firstCard.includes('个词条') && firstCard.includes('打开'),
-        homeText.replace(/\s+/g, ' ').slice(0, 160),
+          homeText.includes('每日一词') && firstCard.includes('个词条') && firstCard.includes('打开') &&
+          ['单元词汇', '话题词汇', '词根词缀'].every((title) => allCards.includes(title)) &&
+          ['核心 KET 词汇表，按 30 个学习单元编排。', '日常词汇按 43 个实用话题分类，涵盖从食物到旅行。', '前缀、词根和后缀，帮助你认识陌生单词。'].every((description) => allCards.includes(description)) &&
+          !/Unit Words|Topic Words|Roots & Affixes|The core KET word list|Everyday vocabulary grouped|Prefixes, roots, and suffixes/.test(allCards),
+        allCards.replace(/\s+/g, ' ').slice(0, 240),
       );
       const homeMetrics = await metrics(page, '.metrics-panel[aria-label="进度概览"] .metric');
       t.check(
@@ -452,10 +456,7 @@ export const cases = [
       );
       const triggerAria = (await page.locator('.account-trigger').getAttribute('aria-label')) || '';
       t.check('Home (中文): account trigger aria-label is 账户菜单：<username>', triggerAria === `账户菜单：${t.user.username}`, triggerAria);
-      // Observation: library/group titles and descriptions are API data (not system copy) and stay as stored.
-      t.info('zh page API data (content, not system copy)', {
-        libraryCardTitle: ((await page.locator('.library-card h2').first().innerText()) || '').trim(),
-      });
+      // Library titles/descriptions are localized UI copy; group titles and vocabulary remain API content.
       let ov = await noOverflow(page);
       t.check('Home (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
       await t.shot('home-zh', { fullPage: true });
@@ -483,15 +484,16 @@ export const cases = [
       const libText = await bodyText(page);
       let li = await launcherInfo(page);
       t.check(
-        'library (中文 persists): launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh',
-        libText.includes('快速测试') && libText.includes('测试全部单元') && libText.includes('整库测试仅提供 10 或 20 道题。') &&
+        'library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh',
+        libText.includes('单元词汇') && libText.includes('核心 KET 词汇表，按 30 个学习单元编排。') &&
+          !libText.includes('Unit Words') && !libText.includes('The core KET word list, organised into 30 study units.') &&
+          libText.includes('快速测试') && libText.includes('测试全部单元') && libText.includes('整库测试仅提供 10 或 20 道题。') &&
           JSON.stringify(li.countLabels) === JSON.stringify(['10', '20']) &&
           JSON.stringify(li.modeChoices.map((m) => m.name)) === JSON.stringify(['英译中', '中译英', '拼写', '混合挑战']) &&
           li.selectedMode.includes('英译中') && li.href.includes('/test/units/all/en-zh?count=10') &&
           ((await page.locator('.launcher .mode-choice.is-selected').getAttribute('aria-pressed')) === 'true'),
-        JSON.stringify({ launcher: li, text: libText.replace(/\s+/g, ' ').slice(0, 140) }),
+        JSON.stringify({ launcher: li, text: libText.replace(/\s+/g, ' ').slice(0, 160) }),
       );
-      t.info('library page API data title (content)', ((await page.locator('.library-header h1').innerText()) || '').trim());
       ov = await noOverflow(page);
       t.check('library (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
       await t.shot('library-zh', { fullPage: true });

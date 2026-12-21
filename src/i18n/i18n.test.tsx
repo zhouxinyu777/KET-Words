@@ -291,6 +291,19 @@ describe('global language switch', () => {
     expect(screen.getByText('30 个单元')).toBeInTheDocument();
     expect(screen.getByText('43 个话题')).toBeInTheDocument();
     expect(screen.getByText('3 个词素组')).toBeInTheDocument();
+    for (const title of ['单元词汇', '话题词汇', '词根词缀']) {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
+    for (const description of [
+      '核心 KET 词汇表，按 30 个学习单元编排。',
+      '日常词汇按 43 个实用话题分类，涵盖从食物到旅行。',
+      '前缀、词根和后缀，帮助你认识陌生单词。',
+    ]) {
+      expect(screen.getByText(description)).toBeInTheDocument();
+    }
+    expect(
+      screen.queryByText('The core KET word list, organised into 30 study units.'),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('每日一词')).toBeInTheDocument();
     const metrics = screen.getByRole('region', { name: '进度概览' });
     for (const label of ['今日目标', '已练习', '已学会', '正确率']) {
@@ -310,8 +323,31 @@ describe('global language switch', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
     expect(screen.getByText('30 units')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Unit Words' })).toBeInTheDocument();
+    expect(screen.getByText('The core KET word list, organised into 30 study units.')).toBeInTheDocument();
     expect(document.title).toBe('Home · KET Words');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
+  });
+
+  it('translates the library page title and description with the active language', async () => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'zh');
+    const { user } = renderApp('/units', { user: makeUser() });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '单元词汇' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('核心 KET 词汇表，按 30 个学习单元编排。')).toBeInTheDocument();
+    expect(
+      screen.queryByText('The core KET word list, organised into 30 study units.'),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole('group', { name: '语言' })).getByRole('button', { name: 'EN' }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Unit Words' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('The core KET word list, organised into 30 study units.')).toBeInTheDocument();
   });
 
   it('translates quiz prompts, feedback, navigation and metrics and switches inside the quiz toolbar', async () => {

@@ -147,9 +147,9 @@ export function BankPage({ bank }: { bank: BankId }) {
             <span className="library-header__icon" aria-hidden="true">
               <BankIcon bank={bank} size={22} />
             </span>
-            <h1>{library.title}</h1>
+            <h1>{meta.title}</h1>
           </div>
-          <p className="library-header__desc">{library.description}</p>
+          <p className="library-header__desc">{meta.description}</p>
 
           <ul className="library-header__facts" aria-label={m.bankPage.factsAria}>
             <li>

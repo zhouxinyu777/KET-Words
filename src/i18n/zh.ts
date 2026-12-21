@@ -117,6 +117,7 @@ export const zh: Messages = {
   banks: {
     units: {
       title: '单元词汇',
+      description: '核心 KET 词汇表，按 30 个学习单元编排。',
       navLabel: '单元',
       kicker: '词库 01',
       groupNounSingular: '单元',
@@ -145,6 +146,7 @@ export const zh: Messages = {
     },
     topics: {
       title: '话题词汇',
+      description: '日常词汇按 43 个实用话题分类，涵盖从食物到旅行。',
       navLabel: '话题',
       kicker: '词库 02',
       groupNounSingular: '话题',
@@ -173,6 +175,7 @@ export const zh: Messages = {
     },
     roots: {
       title: '词根词缀',
+      description: '前缀、词根和后缀，帮助你认识陌生单词。',
       navLabel: '词根',
       kicker: '词库 03',
       groupNounSingular: '词素组',
