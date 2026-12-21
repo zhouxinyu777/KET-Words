@@ -1,13 +1,9 @@
 import type { EntryStatus } from '../types';
-
-const STATUS_LABELS: Record<EntryStatus, string> = {
-  new: 'New',
-  learning: 'Learning',
-  learned: 'Learned',
-};
+import { useI18n } from '../i18n/I18nContext';
 
 export function StatusPill({ status }: { status: EntryStatus }) {
-  return <span className={`status-pill status-pill--${status}`}>{STATUS_LABELS[status]}</span>;
+  const { m } = useI18n();
+  return <span className={`status-pill status-pill--${status}`}>{m.learn.status[status]}</span>;
 }
 
 /**
@@ -15,12 +11,13 @@ export function StatusPill({ status }: { status: EntryStatus }) {
  * consecutive correct answers. A wrong answer resets the streak to zero.
  */
 export function StreakPips({ streak, label }: { streak: number; label?: string }) {
+  const { m } = useI18n();
   const filled = Math.max(0, Math.min(2, streak));
   return (
     <span
       className="pips"
       role="img"
-      aria-label={label ?? `Correct answers in a row: ${filled} of 2`}
+      aria-label={label ?? m.learn.streakAria(filled)}
     >
       {Array.from({ length: 2 }, (_, index) => (
         <span
@@ -47,6 +44,7 @@ export function SegmentedBar({
   learnedCount,
   className = '',
 }: SegmentedBarProps) {
+  const { m } = useI18n();
   const total = newCount + learningCount + learnedCount;
   const width = (count: number) => (total > 0 ? `${(count / total) * 100}%` : '0%');
 
@@ -54,7 +52,7 @@ export function SegmentedBar({
     <div
       className={`segmented-bar ${className}`.trim()}
       role="img"
-      aria-label={`${learnedCount} learned, ${learningCount} learning, ${newCount} not started`}
+      aria-label={m.learn.segmentAria(learnedCount, learningCount, newCount)}
     >
       <span className="seg-learned" style={{ width: width(learnedCount) }} />
       <span className="seg-learning" style={{ width: width(learningCount) }} />

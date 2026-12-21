@@ -3,24 +3,28 @@ import { Link } from 'react-router-dom';
 import { AuthShell } from '../components/AuthShell';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { getErrorMessage, isApiError } from '../lib/api';
+import { useI18n } from '../i18n/I18nContext';
+import { isApiError } from '../lib/api';
 import { fieldErrorsFromApi, validateLoginFields, type FieldErrors } from '../lib/authForm';
+
+type LoginFormError = { kind: 'invalidCredentials' } | { kind: 'api'; error: unknown };
 
 /** Sign-in screen. A successful login flips auth state; GuestRoute redirects to the target. */
 export function LoginPage() {
-  useDocumentTitle('Sign in');
+  const { m, formatError, formatFieldError } = useI18n();
+  useDocumentTitle(m.auth.signInTitle);
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState<LoginFormError | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
 
-    setFormError('');
+    setFormError(null);
     const nextErrors = validateLoginFields(identifier, password);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -34,23 +38,30 @@ export function LoginPage() {
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);
       } else if (isApiError(error) && error.code === 'INVALID_CREDENTIALS') {
-        setFormError('Incorrect username/email or password. Please try again.');
+        setFormError({ kind: 'invalidCredentials' });
       } else {
-        setFormError(getErrorMessage(error));
+        setFormError({ kind: 'api', error });
       }
       setSubmitting(false);
     }
   }
 
+  const formErrorMessage =
+    formError === null
+      ? ''
+      : formError.kind === 'invalidCredentials'
+        ? m.auth.invalidCredentials
+        : formatError(formError.error);
+
   return (
     <AuthShell
-      title="Welcome back."
-      lead="Sign in to keep your learned words, mistakes, and audio settings with your account."
+      title={m.auth.signInHeading}
+      lead={m.auth.signInLead}
       footer={
         <>
-          New to KET Words?{' '}
+          {m.auth.newHere}{' '}
           <Link className="text-link" to="/register">
-            Create an account
+            {m.auth.createAccountLink}
           </Link>
         </>
       }
@@ -58,7 +69,7 @@ export function LoginPage() {
       <form className="auth-form" onSubmit={handleSubmit} noValidate aria-busy={submitting || undefined}>
         <div className="field">
           <label className="field__label" htmlFor="login-identifier">
-            Username or email
+            {m.auth.identifierLabel}
           </label>
           <input
             id="login-identifier"
@@ -66,11 +77,11 @@ export function LoginPage() {
             type="text"
             name="identifier"
             autoComplete="username"
-            placeholder="username or you@example.com"
+            placeholder={m.auth.identifierPlaceholder}
             value={identifier}
             onChange={(event) => {
               setIdentifier(event.target.value);
-              if (errors.identifier) setErrors((current) => ({ ...current, identifier: '' }));
+              if (errors.identifier) setErrors((current) => ({ ...current, identifier: undefined }));
             }}
             aria-invalid={Boolean(errors.identifier) || undefined}
             aria-describedby={errors.identifier ? 'login-identifier-error' : undefined}
@@ -78,14 +89,14 @@ export function LoginPage() {
           />
           {errors.identifier && (
             <p className="field__error" id="login-identifier-error">
-              {errors.identifier}
+              {formatFieldError(errors.identifier)}
             </p>
           )}
         </div>
 
         <div className="field">
           <label className="field__label" htmlFor="login-password">
-            Password
+            {m.auth.loginPasswordLabel}
           </label>
           <input
             id="login-password"
@@ -93,11 +104,11 @@ export function LoginPage() {
             type="password"
             name="password"
             autoComplete="current-password"
-            placeholder="Your password"
+            placeholder={m.auth.loginPasswordPlaceholder}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
-              if (errors.password) setErrors((current) => ({ ...current, password: '' }));
+              if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
             }}
             aria-invalid={Boolean(errors.password) || undefined}
             aria-describedby={errors.password ? 'login-password-error' : undefined}
@@ -105,19 +116,19 @@ export function LoginPage() {
           />
           {errors.password && (
             <p className="field__error" id="login-password-error">
-              {errors.password}
+              {formatFieldError(errors.password)}
             </p>
           )}
         </div>
 
-        {formError && (
+        {formErrorMessage && (
           <p className="form-alert" role="alert">
-            {formError}
+            {formErrorMessage}
           </p>
         )}
 
         <button type="submit" className="btn-primary auth-submit" disabled={submitting}>
-          {submitting ? 'Signing in…' : 'Sign in'}
+          {submitting ? m.auth.signingIn : m.auth.signInButton}
         </button>
       </form>
     </AuthShell>

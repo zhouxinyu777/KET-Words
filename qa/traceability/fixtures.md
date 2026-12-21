@@ -9,7 +9,7 @@ versions live in `qa/lib/fixtures.mjs` (users, entries, groups, expected counts)
 
 | Item | Value | Notes |
 |---|---|---|
-| Test database | `ket_words_test` (override `QA_DB_NAME=ket_words_test_<suffix>`) | Only names matching `ket_words_test(_suffix)` are accepted. **`ket_words` is never touched.** |
+| Test database | `ket_words_test` (override `QA_DB_NAME=ket_words_test_<suffix>`) | Only names matching `ket_words_test(_suffix)` are accepted. **`ket_words` is never touched.** DATA-09 also uses the throwaway sibling `ket_words_test_upgrade002` for the 001→002 upgrade scenario and drops it in a `finally` block. |
 | MySQL server | `127.0.0.1:3306`, user `root` | Password comes from `QA_DB_PASSWORD` in untracked `qa/.env.test` (copy `.env.test.example`). |
 | QA API server | `http://127.0.0.1:3101` (`QA_API_PORT`, 3100–3199 only) | Started by the harness via the root `server` script (`node server/src/index.ts` on Node 26) with `NODE_ENV=test`, `HOST=127.0.0.1`, `PORT=3101`, `DB_NAME=ket_words_test`, `JWT_SECRET` (42-char test-only string), `COOKIE_SECURE=false`. |
 | Frontend QA port (t8) | `5174` or the QA backend serving `dist/` on `3101` | Never `5173` (user-owned Vite). |
@@ -55,9 +55,10 @@ For tests that must not collide with fixed fixtures or each other, use
 "qa.<prefix>.<token>@ketwords.test", password}`. Fixed fixtures assume a freshly reset
 DB (or run first); `makeUser` is safe on any DB state.
 
-Expected fresh-user state: `autoPlayAudio:false`; no progress rows; `GET /api/progress`
-→ empty entries, summary zeros/`accuracy:null`, `today.answered:0`,
-`testsCompleted:0`, `activeMistakes:0`; `GET /api/mistakes` → `{mistakes:[]}`.
+Expected fresh-user state: `autoPlayAudio:false`, `defaultMode:"en-zh"` (v4; migration
+002 default); no progress rows; `GET /api/progress` → empty entries, summary
+zeros/`accuracy:null`, `today.answered:0`, `testsCompleted:0`, `activeMistakes:0`;
+`GET /api/mistakes` → `{mistakes:[]}`.
 
 ## Entry fixtures (verified against `generated.ts`)
 
@@ -154,21 +155,38 @@ newest first.
 
 - `POST /api/auth/register` `{username, email, password}` → 201 `{user}` + `Set-Cookie:
   ket_session=…; HttpOnly; SameSite=Lax; Path=/; Max-Age=…`. `user` = `{id, username,
-  email, autoPlayAudio, createdAt}` only. Errors: 400 `VALIDATION_ERROR` (with
-  `error.details`), 409 `USERNAME_TAKEN` / `EMAIL_TAKEN`.
+  email, autoPlayAudio, defaultMode, createdAt}` only (exactly 6 keys; v4 added
+  `defaultMode`, always `"en-zh"` for a new account unless changed). Errors: 400
+  `VALIDATION_ERROR` (with `error.details`), 409 `USERNAME_TAKEN` / `EMAIL_TAKEN`.
 - `POST /api/auth/login` `{identifier, password}` → 200 `{user}` + cookie; 401
   `INVALID_CREDENTIALS` (same for unknown user/bad password).
 - `POST /api/auth/logout` → 200 `{ok:true}`, deletes `auth_sessions` row + clears cookie
   → replaying the old cookie gives 401 `UNAUTHENTICATED`.
 - `GET /api/auth/me` → `{user}` or 401 `UNAUTHENTICATED`.
-- `PATCH /api/auth/settings` `{autoPlayAudio: boolean}` only → 200 `{user}`; anything
-  else (unknown field, non-boolean, empty) → 400 `VALIDATION_ERROR`.
+- `PATCH /api/auth/settings` accepts `autoPlayAudio: boolean` and/or `defaultMode:
+  "en-zh" | "zh-en" | "spelling" | "mixed"` (v4; at least one field, unknown fields
+  rejected, both validated all-or-nothing, only supplied columns updated) → 200 `{user}`;
+  anything else → 400 `VALIDATION_ERROR` (an empty body names field `body`; a bad enum
+  names `defaultMode`). Persists to `users.auto_play_audio` / `users.default_mode`;
+  the other setting is preserved. Unauthenticated → 401 `UNAUTHENTICATED`.
+- Settings fixtures: `{defaultMode:"zh-en"}` → `defaultMode:"zh-en"`, `autoPlayAudio`
+  unchanged; `{autoPlayAudio:true, defaultMode:"mixed"}` → both applied. Rejected
+  defaultMode examples: `EN-ZH`, `Mixed`, ` zh-en`, `zh-en `, `zh_en`, `listening`, `''`,
+  `null`, `1`, `true`, `[]`, `{}`. Invalid requests never change either DB column.
 - `POST /api/auth/change-password` `{currentPassword, newPassword}` → 200 `{ok:true}`;
   keeps the current session, revokes the user's other sessions.
 - DB: `users.password_hash` bcrypt (`$2a$`/`$2b$`, 60 chars); `auth_sessions` rows
   (id, user_id, expires_at).
 
-## Database tables (from `server/migrations/001_initial_schema.sql`)
+## Database tables (from `server/migrations/001_initial_schema.sql` + `002_default_mode.sql`)
+
+Migration 002 (v4 default test mode) adds `users.default_mode VARCHAR(16) NOT NULL
+DEFAULT 'en-zh'` (utf8mb4 / utf8mb4_bin) plus the named CHECK
+`chk_users_default_mode` allowing only `en-zh`, `zh-en`, `spelling`, `mixed`. Existing
+rows backfill to `en-zh`; the file is self-idempotent, so executing it by hand after the
+runner is a no-op. DB nuance (documented in DATA-09): utf8mb4_bin is a PAD SPACE
+collation, so a direct-SQL trailing-space value compares equal inside the CHECK; the API
+rejects surrounding whitespace, so this is not reachable through the app.
 
 `schema_migrations`, `libraries`, `groups`, `entries`, `users`, `auth_sessions`,
 `user_entry_progress` (PK user_id+entry_id; `learned`, `correct_streak`, `seen_count`,
@@ -184,6 +202,33 @@ entry_id; user_id, mode, correct, answered_at).
 There is deliberately **no day-streak / practice-days column** anywhere; the only
 streak is the per-entry `correct_streak` (surfaced as `correctStreak`). `user_daily_stats`
 / `dailyStats` / `summary.today` / `summary.dailyGoal` are soft stats only.
+
+## v4 UI fixtures (browser QA)
+
+- Language toggle: `.language-switch` (`role=group`, aria-label `Language` / `语言`) with
+  buttons `EN` and `中文` (`aria-pressed`); present on auth screens (`.auth-topbar`),
+  loading/error screens (`.state-shell`), the signed-in topbar (`.topbar`), and the quiz
+  toolbar (`.quiz-toolbar`). The device preference is stored in
+  `localStorage["ket-words:language"]` = `en` | `zh`; `document.documentElement.lang` is
+  `en` or `zh-CN`; document titles are `<localized title> · KET Words`.
+- Chinese label fixtures used by UI-09/UI-10: 欢迎回来。/ 创建你的账户。 / 登录 / 创建账户 /
+  用户名或邮箱 / 密码 / 邮箱 / 用户名; 测试你的 KET 词汇。 / 今日目标 / 已练习 / 已学会 /
+  正确率 / 开始测试 / 退出登录; 默认测试模式 options 英译中 / 中译英 / 拼写 / 混合挑战;
+  快速测试 / 题目数量 / 题目类型 / 题目顺序 / 全部 / 道题; quiz 第 1 / 10 题 /
+  选择正确的中文释义。 / 上一题 / 下一题 / 回答正确！ / 答错了。 / 正确释义： /
+  正确答案： / 你的答案： / 确定 / 自动播放单词发音 / 自动朗读 / 测试控制栏 / 退出;
+  spelling 根据提示输入对应的英文单词。 / 字母提示 / 检查答案; progress 学习进度 /
+  每日进度 / 各题型正确率 / 最近测试 / 复习 …; mistakes 错题 / 重测全部错题 /
+  个待复习错题 / 答错 N 次; errors 无法连接 KET Words。/ 服务器出现问题，请重试。 /
+  无法开始本次测试。/ 目前没有待复习的错题。/ 数据库暂时无法连接，请稍后重试。/
+  用户名/邮箱或密码不正确，请重试。/ 该邮箱已被注册。
+- Default-mode fixtures: fresh account `defaultMode:"en-zh"`; account select
+  `#account-default-mode` (label `Default test mode` / `默认测试模式`); Start test href
+  `#/test/units/all/<mode>?count=10`; library launcher `#/test/units/all/<mode>?count=10`;
+  group launcher `#/test/units/unit-01/<mode>?count=10|20|all`; Mistakes re-test
+  `#/test/mistakes/all/<mode>`. The UI sends `PATCH /api/auth/settings` with only
+  `{defaultMode}` when the select changes. API library titles/descriptions are content
+  (not system copy) and remain as stored in both languages.
 
 ## Reset procedure
 

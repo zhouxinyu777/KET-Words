@@ -51,10 +51,20 @@ Every non-2xx API response has one envelope:
 ### User JSON
 
 ```json
-{ "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": true, "createdAt": "2026-12-20T14:00:00.000Z" }
+{ "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": true, "defaultMode": "en-zh", "createdAt": "2026-12-20T14:00:00.000Z" }
 ```
 
-`autoPlayAudio` is always a boolean. `password_hash` is never returned.
+- `autoPlayAudio` is always a boolean (default `false`).
+- `defaultMode` is always present: the account's default test mode, exactly one
+  of `"en-zh"`, `"zh-en"`, `"spelling"`, or `"mixed"`. New accounts and accounts
+  that existed before migration `002_default_mode` start with `"en-zh"`. The
+  client uses it to preselect the mode in the test launcher; `POST /api/sessions`
+  still takes an explicit `mode` for each test. A per-test mode override exists
+  only in the client's mounted launcher state: it is not sent to the settings
+  endpoint and never changes `defaultMode`.
+- The same User JSON (exactly these six keys) is returned by register, login,
+  `GET /api/auth/me`, and `PATCH /api/auth/settings`.
+- `password_hash` is never returned.
 
 ### POST `/api/auth/register`
 
@@ -63,7 +73,7 @@ Body: `{ "username": string, "email": string, "password": string }` (no other fi
 - `username`: trimmed, 3-32 chars, regex `^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$`; case is preserved, uniqueness is case-insensitive.
 - `email`: trimmed and lower-cased; valid `local@domain.tld`, max 254 chars, stored/returned lower-case.
 - `password`: 8-72 characters, at most 72 UTF-8 bytes (bcrypt limit), not all whitespace.
-- Success: `201 { "user": User }` and sets the session cookie (user is logged in).
+- Success: `201 { "user": User }` and sets the session cookie (user is logged in). New accounts start with `autoPlayAudio: false` and `defaultMode: "en-zh"`.
 - Conflicts: `409 USERNAME_TAKEN` or `409 EMAIL_TAKEN` (checked case-insensitively).
 
 ### POST `/api/auth/login`
@@ -87,11 +97,47 @@ Requires auth. Returns `200 { "user": User }`.
 
 ### PATCH `/api/auth/settings`
 
-Requires auth. Body: `{ "autoPlayAudio": boolean }` — exactly this field; any
-other field, a missing field, or a non-boolean (including `0`/`1`/`"true"`) is
-`400 VALIDATION_ERROR` with `field: "autoPlayAudio"` (or the unknown key).
-Returns `200 { "user": User }` with the persisted value. This is the per-user
-en-zh auto-play word audio switch.
+Requires auth. Updates the caller's account settings. The body is a JSON object
+with **at least one** of these two fields (both may be sent together):
+
+| Field | Type | Rules |
+|---|---|---|
+| `autoPlayAudio` | boolean | `true` or `false` only — `0`, `1`, `"true"`, `null`, arrays, and objects are rejected. Persists the per-user en-zh auto-play word audio switch. |
+| `defaultMode` | string | Exactly one of `"en-zh"`, `"zh-en"`, `"spelling"`, `"mixed"` — lower-case, no surrounding whitespace, no other value. Persists the account's default test mode. |
+
+- Any other key is rejected; unknown fields are never ignored.
+- Neither field (`{}`) -> `400 VALIDATION_ERROR` with
+  `details: [{ "field": "body", "message": "At least one of autoPlayAudio or defaultMode is required." }]`.
+- A wrong type or an invalid mode -> `400 VALIDATION_ERROR` naming that field:
+  `field: "autoPlayAudio"` ("autoPlayAudio must be a boolean when provided.") or
+  `field: "defaultMode"` ("defaultMode must be one of \"en-zh\", \"zh-en\", \"spelling\", or \"mixed\".").
+- Validation is all-or-nothing: if any field in the body is invalid (including an
+  unknown key or an identity field such as `userId`), **no** setting is changed.
+  Settings are always scoped to the authenticated account, so one user can never
+  change another user's settings.
+- Only the supplied settings are written: `{ "autoPlayAudio": true }` leaves
+  `defaultMode` untouched and `{ "defaultMode": "zh-en" }` leaves `autoPlayAudio`
+  untouched. Sending both updates both in one statement.
+- Success: `200 { "user": User }` with the persisted values re-read from the
+  database. The same values are returned by `GET /api/auth/me` and a fresh
+  login, and they survive logout and server restarts.
+- Unauthenticated -> `401 UNAUTHENTICATED`.
+
+Examples:
+
+```json
+PATCH /api/auth/settings
+{ "defaultMode": "mixed" }
+
+200 { "user": { "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": false, "defaultMode": "mixed", "createdAt": "2026-12-20T14:00:00.000Z" } }
+```
+
+```json
+PATCH /api/auth/settings
+{ "autoPlayAudio": true, "defaultMode": "zh-en" }
+
+200 { "user": { "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": true, "defaultMode": "zh-en", "createdAt": "2026-12-20T14:00:00.000Z" } }
+```
 
 ### POST `/api/auth/change-password`
 
@@ -369,7 +415,7 @@ Requires auth. No body required.
 ## Recommended frontend flow
 
 1. `POST /api/auth/register` or `/api/auth/login` (cookie stored by the browser; `credentials: 'same-origin'` or `'include'` for the Vite proxy origin).
-2. `GET /api/auth/me` to restore the user and `autoPlayAudio`; unauth -> show login/register.
+2. `GET /api/auth/me` to restore the user, `autoPlayAudio`, and `defaultMode`; unauth -> show login/register.
 3. `GET /api/libraries` and `GET /api/libraries/:id` to load vocabulary; `GET /api/progress` / `GET /api/mistakes` for state.
 4. Start a test with `POST /api/sessions` (optionally with `shuffle: true`); build questions for the returned `entryIds` in that order — the server has already applied the shuffle.
 5. For each answered question call `POST /api/answers` once with `{ entryId, mode, answer, sessionId }`; use the response (`correct`, `progress.learned`, `progress.correctStreak`, `mistakeActive`) for feedback.
@@ -382,4 +428,71 @@ Requires auth. No body required.
 - Sessions are revoked server-side on logout and on password change; expired `auth_sessions` rows are rejected by the lookup (`expires_at > now`).
 - There is no login rate limiter in this app; put a proxy/rate limit in front of a public deployment.
 - The vocabulary and health endpoints are public; every user-owned endpoint requires the session cookie.
-- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. No table or column stores a day streak.
+- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. No table or column stores a day streak.
+
+## Database migrations and runbook
+
+Migration files live in `server/migrations/` and are applied in numeric-prefix
+order by `pnpm db:migrate` (`node server/src/db/migrate.ts`). The target database
+comes from `.env` (`DB_NAME`) or from environment variables supplied when the
+command is run; the migrator creates the database when it is missing.
+
+| File | What it does |
+|---|---|
+| `001_initial_schema.sql` | Creates `libraries`, `groups`, `entries`, `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers`. |
+| `002_default_mode.sql` | Adds `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (utf8mb4 binary collation) plus the `chk_users_default_mode` CHECK constraint allowing only `en-zh`, `zh-en`, `spelling`, `mixed`. Adding the column with a default backfills every existing account to `en-zh`. |
+
+Idempotency and safety:
+
+- The runner records each applied file in `schema_migrations` with its SHA-256
+  checksum and skips files that are already recorded, so `pnpm db:migrate` can be
+  run repeatedly. Editing a migration after it was applied fails with a
+  checksum-mismatch error; add a new migration instead.
+- `002_default_mode.sql` is also self-idempotent: every change is guarded by an
+  `information_schema` check executed through prepared statements, so running
+  the file by hand a second time is a no-op and never duplicates the column or
+  the constraint. The CHECK is exact and case-sensitive (`'EN-ZH'` or `'Mixed'`
+  are rejected by MySQL itself), and `NULL` is rejected by `NOT NULL`. One
+  low-level nuance: `utf8mb4_bin` is a PAD SPACE collation, so a hand-written
+  SQL statement can store a trailing-space value such as `'zh-en '`; the API
+  rejects surrounding whitespace, so no application path can store it.
+- `pnpm db:seed` upserts vocabulary from `src/data/generated.ts` and verifies
+  3 libraries / 76 groups / 2,843 entries. It does not touch `users`, sessions,
+  progress, or settings, so re-running it is safe and preserves every account's
+  `default_mode` and `autoPlayAudio`. `pnpm db:setup` runs migrate then seed.
+
+Upgrade runbook (database already at `001_initial_schema` with existing accounts):
+
+1. Back up the database (for example `mysqldump ... ket_words > backup.sql`).
+2. Deploy the new server code together with
+   `server/migrations/002_default_mode.sql`.
+3. Run `pnpm db:migrate`. Expected output: `Applied migration 002_default_mode.sql`
+   and `1 migration(s) applied, 1 already applied`. `001_initial_schema` is
+   skipped (its checksum must be unchanged). No table is dropped, no row is
+   deleted, and no vocabulary reseed is required.
+4. Verify:
+   - `SHOW COLUMNS FROM users LIKE 'default_mode';` -> `varchar(16)`, not null,
+     default `en-zh`.
+   - `SELECT default_mode, COUNT(*) FROM users GROUP BY default_mode;` -> every
+     existing account is `en-zh` immediately after the upgrade.
+   - `SELECT version FROM schema_migrations ORDER BY version;` -> includes
+     `001_initial_schema` and `002_default_mode`.
+   - Re-running `pnpm db:migrate` reports `0 migration(s) applied, 2 already applied`.
+5. Start or reload the server. Existing users log in with the same credentials
+   and receive `"defaultMode": "en-zh"` in register/login/`me`/settings
+   responses. A user who changes the setting sees the new value after a reload,
+   a fresh login, and a server restart.
+6. New accounts created after the upgrade start with `en-zh` from the column
+   default; no extra action is needed.
+
+Fresh database: run `pnpm db:setup` (or `pnpm db:migrate` then `pnpm db:seed`).
+The migrator creates the database when it is missing and both steps are
+idempotent. For an isolated test database run the same commands with
+`DB_NAME=ket_words_test` (environment variables override `.env`); never point
+migrate/seed at production data for testing.
+
+Rollback (only if the release has to be reverted; back up first): deploy the
+previous server code, then run
+`ALTER TABLE users DROP CHECK chk_users_default_mode; ALTER TABLE users DROP COLUMN default_mode; DELETE FROM schema_migrations WHERE version = '002_default_mode';`
+Dropping the column discards every account's saved default mode. Never roll
+back by resetting the database.

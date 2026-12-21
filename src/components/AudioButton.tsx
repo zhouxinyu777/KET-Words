@@ -1,4 +1,5 @@
 import { Volume2 } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { canSpeak, speakWord } from '../lib/speech';
 
 interface AudioButtonProps {
@@ -10,6 +11,7 @@ interface AudioButtonProps {
 
 /** Speaker control that reads an English headword aloud via SpeechSynthesis. */
 export function AudioButton({ text, label, size = 18, className = '' }: AudioButtonProps) {
+  const { m } = useI18n();
   const supported = canSpeak();
   const spokenText = text.replace(/\s*\/\s*/g, ' or ');
 
@@ -17,8 +19,8 @@ export function AudioButton({ text, label, size = 18, className = '' }: AudioBut
     <button
       type="button"
       className={`icon-button audio-button ${className}`.trim()}
-      aria-label={label ?? `Listen to ${text}`}
-      title={supported ? 'Listen' : 'Pronunciation is not available in this browser'}
+      aria-label={label ?? m.common.listenTo(text)}
+      title={supported ? m.common.listen : m.common.pronunciationUnavailable}
       disabled={!supported}
       onClick={(event) => {
         event.preventDefault();

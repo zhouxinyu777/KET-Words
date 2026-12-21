@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DailyStat } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 import {
   buildDailySeries,
   buildSmoothPath,
@@ -32,6 +33,7 @@ function tickIndexes(days: number, width: number): number[] {
  * answered and correct counts as smooth curves, with a screen-reader table.
  */
 export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProgressChartProps) {
+  const { m, language } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(FALLBACK_WIDTH);
   const gradientId = `daily-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -89,23 +91,25 @@ export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProg
     (value, index, list) => list.indexOf(value) === index,
   );
   const xTicks = tickIndexes(series.length, width);
-  const label = `Daily progress for the last ${series.length} days: ${totalAnswered} ${
-    totalAnswered === 1 ? 'answer' : 'answers'
-  }, ${totalCorrect} correct.`;
+  const label = m.chart.ariaLabel(
+    series.length,
+    String(totalAnswered),
+    String(totalCorrect),
+  );
 
   return (
     <div className="daily-chart" ref={containerRef}>
       <div className="daily-chart__legend" aria-hidden="true">
         <span className="daily-chart__legend-item">
           <span className="daily-chart__swatch daily-chart__swatch--answered" />
-          Answered
+          {m.chart.answered}
         </span>
         <span className="daily-chart__legend-item">
           <span className="daily-chart__swatch daily-chart__swatch--correct" />
-          Correct
+          {m.chart.correct}
         </span>
         <span className="daily-chart__legend-total">
-          {totalAnswered} {totalAnswered === 1 ? 'answer' : 'answers'} in {series.length} days
+          {m.chart.totalAnswers(String(totalAnswered), series.length)}
         </span>
       </div>
 
@@ -156,7 +160,7 @@ export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProg
               y={CHART_HEIGHT - 8}
               textAnchor={index === 0 ? 'start' : index === series.length - 1 ? 'end' : 'middle'}
             >
-              {formatChartDate(point.date)}
+              {formatChartDate(point.date, language)}
             </text>
           );
         })}
@@ -179,27 +183,26 @@ export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProg
               tabIndex={-1}
             >
               <title>
-                {formatChartDate(point.date)}: {point.answered}{' '}
-                {point.answered === 1 ? 'answer' : 'answers'}, {point.correct} correct
+                {m.chart.pointTitle(
+                  formatChartDate(point.date, language),
+                  String(point.answered),
+                  String(point.correct),
+                )}
               </title>
             </circle>
           );
         })}
       </svg>
 
-      {totalAnswered === 0 && (
-        <p className="daily-chart__empty">
-          No answers in the last {series.length} days yet. Finish a test to start your curve.
-        </p>
-      )}
+      {totalAnswered === 0 && <p className="daily-chart__empty">{m.chart.empty(series.length)}</p>}
 
       <table className="sr-only">
-        <caption>Daily activity for the last {series.length} days</caption>
+        <caption>{m.chart.caption(series.length)}</caption>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Answered</th>
-            <th scope="col">Correct</th>
+            <th scope="col">{m.chart.date}</th>
+            <th scope="col">{m.chart.answeredColumn}</th>
+            <th scope="col">{m.chart.correctColumn}</th>
           </tr>
         </thead>
         <tbody>

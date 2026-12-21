@@ -1,9 +1,23 @@
-# qa/e2e — browser & visual acceptance suite (t8)
+# qa/e2e — browser & visual acceptance suite (t8; v4 additions in t14)
 
 Headless-Chrome end-to-end checks for the built KET Words app served by the QA backend
 on **127.0.0.1:3101** with the isolated `ket_words_test` database. Desktop viewport
 **1440×960**, mobile **390×844**; a 921/920 breakpoint spot check runs in UI-08.
 Never uses the user's Vite server on 5173, never touches `ket_words`.
+
+> **v4 addendum (2026-12-21, t14):** `specs/i18n-default-mode.mjs` adds **UI-09** (language
+> switch on login/register + loading/boot-error states, Chinese validation/API errors,
+> live EN↔中文, persistence), **UI-10** (signed-in Home/library/group/en-zh + spelling
+> quiz/progress/mistakes live translation, Chinese copy/aria/feedback, NO_MISTAKES + PATCH
+> error mapping), **UI-11** (fresh account default mode en-zh drives select/Start
+> test/launchers/Mistakes re-test; per-test override) and **UI-12** (account-menu default
+> change → `PATCH {defaultMode}` only, live updates for all four modes, override wins
+> until reload, persistence across reload/sign-out-in/fresh login). The suite is now
+> **42 cases → 61 runs** (4 new cases × 2 viewports). UI-05 now allows the device-level
+> language preference in `src/i18n/I18nContext.tsx` (`ket-words:language`) alongside the
+> `PreferencesContext` UI prefs; MISTAKE-04 reads each shuffled re-test session's own
+> entry order. Results are in `../reports/e2e.md` (v4 addendum) and
+> `../reports/v4-language-default-mode.md`.
 
 Results of the final t8 run: [`../reports/e2e.md`](../reports/e2e.md) ·
 machine-readable [`../artifacts/e2e-summary.json`](../artifacts/e2e-summary.json) ·
@@ -56,6 +70,7 @@ never kills unknown processes); it only stops the backend it started itself. A f
 | `specs/quiz.mjs` | COUNT-01…04, COUNT-07, NAV-01…06, ANS-01/02/06/07, COMBO-01 |
 | `specs/learned-mistakes-audio.mjs` | MISTAKE-04/05, AUDIO-01…06 |
 | `specs/sweep.mjs` | UI-08 route/console/overflow sweep, PROG-02 UI persistence |
+| `specs/i18n-default-mode.mjs` | UI-09, UI-10 (EN/中文 language switch), UI-11, UI-12 (account default test mode) |
 
 Each case runs in a **fresh browser context** (and, unless `auth: false`, with a fresh
 user registered through the real `POST /api/auth/register`; the session cookie is injected
@@ -114,11 +129,13 @@ within **2.5 s**; the suite then presses OK/NEXT.
 | Nav | `[role=group][aria-label="Question navigation"]` with buttons exactly `Previous` and `Next`; both visible on every question; PREVIOUS disabled on Q1; NEXT disabled until the current question is answered (t5 contract: no skipping); results only after all questions are answered |
 | Auto-play | `input[type=checkbox][aria-label="Auto-play word audio"]` in `nav.quiz-toolbar`, shown for en-zh/mixed, hidden for zh-en/spelling; server-backed (`/api/auth/me`, `PATCH /api/auth/settings {autoPlayAudio}`); failed PATCH → `.toolbar-alert[role=alert]` and switch stays at server value; manual `.prompt-row .audio-button` still works |
 | Results | `.results-card`, h1 `#results-title`, `.score-ring__inner` ("67% 4 / 6"), buttons `Try again`, link `Back to <scope>` (e.g. `Back to Mistakes`) |
-| Mistakes page | h1 "Mistakes"; `.mistakes-count` "N active mistake(s)"; `.mistake-row` ×N with `.mistake-row__count` ("Missed once" / "Missed N times") newest first; `.mistakes-modes .mode-choice`; link `Re-test all mistakes` → `#/test/mistakes/all/<mode>`; empty panels "No active mistakes…" and no re-test link; direct empty re-test → `.quiz-state[role=alert]` h1 "We couldn't start this test." + "There are no active mistakes to review." + `Try again` + `Back to Mistakes` |
+| Mistakes page | h1 "Mistakes"; `.mistakes-count` "N active mistake(s)"; `.mistake-row` ×N with `.mistake-row__count` ("Missed once" / "Missed N times") newest first; `.mistakes-modes .mode-choice`; link `Re-test all mistakes` → `#/test/mistakes/all/<mode>`; empty panels "No active mistakes…" and no re-test link; direct empty re-test → `.quiz-state[role=alert]` h1 "We couldn't start this test." + "There are no active mistakes to review." + `Try again` + `Back to Mistakes` (Chinese: 错题 / 重测全部错题 / 无法开始本次测试。/ 目前没有待复习的错题。/ 重试 / 返回错题) |
+| Language switch (v4) | `.language-switch` (`role=group`, aria-label `Language` / `语言`) with buttons `EN` / `中文` (`aria-pressed`); visible on `.auth-topbar`, `.state-shell`, `.topbar`, `.quiz-toolbar`; `localStorage["ket-words:language"]` = `en`/`zh`; `html lang` = `en`/`zh-CN`; titles `<localized> · KET Words`; switching is live (no reload); Chinese quiz: 第 N / M 题, 上一题/下一题, 测试控制栏, 自动播放单词发音, 自动朗读, 回答正确！/ 答错了。, 正确释义：/ 正确答案：/ 你的答案：/ 确定, 检查答案, 题库/进度/错题 Chinese headings |
+| Default test mode (v4) | Account panel `#account-default-mode` (label `Default test mode` / `默认测试模式`) options en-zh/zh-en/spelling/mixed → `PATCH /api/auth/settings {defaultMode}`; `.main-toolbar a.btn-primary` Start test → `#/test/units/all/<mode>?count=10`; launchers/Mistakes re-test follow `user.defaultMode` with an in-memory per-test override; after reload the account default wins again |
 | Progress page | h1 "Progress"; `.progress-main .metrics-panel .metric` = Explored, Accuracy, Learned, Tests; `.learned-summary .legend`; `.review-list .review-row` (active mistakes); `.session-row` with `.session-score` (completed tests) |
 | Navigation shells | `.main-toolbar` (desktop, ≥ 921 px, includes Mistakes + Start test); `.mobile-nav` with 6 `.mobile-nav__link` (≤ 920 px); `.account-name` in topbar |
 
-## Cases implemented (38 cases → 53 runs)
+## Cases implemented (42 cases → 61 runs; v4 adds UI-09…UI-12 at both viewports)
 
 HARNESS/t7 API+DB cases (`DATA-*`, `AUTH-01..10/12`, `ANS-03..05`, `LEARN-*`, `MISTAKE-01..03`,
 `AUDIO-02/05` API side, `COUNT-05/06`, `SESS-*`, `PROG-01`, `STREAK-03/04` API side, `API-01`)
@@ -145,6 +162,18 @@ are covered by `qa/tests/` (`qa/reports/api.md`); this suite covers the browser/
   `AUDIO-03` auto-speak exactness, `AUDIO-04` off/manual/next-question, `AUDIO-05` per-user
   isolation, `AUDIO-06` other modes + missing SpeechSynthesis
 - `PROG-02` (d,m) persistence after reload / storage clear / fresh context
+- `UI-09` (d,m) language switch on login/register + loading/boot-error states; Chinese
+  client validation + API errors (500 DATABASE_UNAVAILABLE, 401 INVALID_CREDENTIALS, 409
+  EMAIL_TAKEN, INTERNAL_ERROR); live no-reload switch; reload persistence
+- `UI-10` (d,m) signed-in Home/library/group/en-zh + spelling quiz/progress/mistakes in
+  Chinese; live EN↔中文 including recorded feedback + raw error alert; NO_MISTAKES and
+  failed PATCH settings mapped to Chinese; reload persistence; fresh-context device
+  default EN
+- `UI-11` (d,m) fresh account default en-zh: select, Start test, library/group launchers,
+  Mistakes re-test; per-test override does not change the account
+- `UI-12` (d,m) account-menu default change PATCHes only `{defaultMode}`; live updates
+  for all four modes; override wins until reload; persists across reload, UI sign-out/in
+  and a fresh API login + browser context
 
 ## Adding a case
 

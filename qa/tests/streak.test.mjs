@@ -68,7 +68,7 @@ test('[STREAK-03] no day-streak / practice-days fields in API responses or schem
   }
   // Key inventories are exact (no hidden extra keys that could carry a streak).
   const me = responses.find((r) => r.label === 'me').body;
-  assert.deepEqual(sortedKeys(me.user), ['autoPlayAudio', 'createdAt', 'email', 'id', 'username']);
+  assert.deepEqual(sortedKeys(me.user), ['autoPlayAudio', 'createdAt', 'defaultMode', 'email', 'id', 'username']);
   const progress = responses.find((r) => r.label === 'progress after complete').body;
   assert.deepEqual(sortedKeys(progress.summary), ['accuracy', 'activeMistakes', 'correctAnswers', 'dailyGoal', 'learned', 'learning', 'new', 'practised', 'testsCompleted', 'today', 'totalAnswers', 'totalEntries'].sort());
   assert.deepEqual(sortedKeys(progress.summary.today), ['answered', 'correct', 'date']);

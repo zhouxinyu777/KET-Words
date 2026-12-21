@@ -1,3 +1,6 @@
+import { en, type Language } from '../i18n/en';
+import { zh } from '../i18n/zh';
+
 /** Local calendar day as YYYY-MM-DD. */
 export function toDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -11,15 +14,23 @@ function addDays(date: Date, amount: number): Date {
 }
 
 /** "Today" / "Yesterday" / "20 Dec" relative to the viewer's local calendar. */
-export function formatSessionDate(iso: string, today: Date = new Date()): string {
+export function formatSessionDate(
+  iso: string,
+  today: Date = new Date(),
+  language: Language = 'en',
+): string {
+  const labels = language === 'zh' ? zh.dates : en.dates;
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Recently';
+  if (Number.isNaN(date.getTime())) return labels.recently;
   const dateKey = toDateKey(date);
   const todayKey = toDateKey(today);
   const yesterdayKey = toDateKey(addDays(today, -1));
-  if (dateKey === todayKey) return 'Today';
-  if (dateKey === yesterdayKey) return 'Yesterday';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (dateKey === todayKey) return labels.today;
+  if (dateKey === yesterdayKey) return labels.yesterday;
+  return date.toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+  });
 }
 
 export function daysSinceEpoch(date: Date = new Date()): number {

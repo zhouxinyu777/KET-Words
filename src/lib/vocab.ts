@@ -1,7 +1,7 @@
 import { BANK_IDS } from '../types';
 import type { BankId, Entry, SessionRecord, VocabData, VocabGroup } from '../types';
 import type { LibraryDetail, LibrarySummary } from './api';
-import { BANK_META } from './banks';
+import { en, type Messages } from '../i18n/en';
 
 export interface GroupInfo extends VocabGroup {
   entries: Entry[];
@@ -67,8 +67,8 @@ export class VocabStore {
     return this.getGroupInfo(bank, scopeId)?.entries ?? [];
   }
 
-  getScopeLabel(bank: BankId, scopeId: string): string {
-    if (scopeId === 'all') return BANK_META[bank].allScopeTitle;
+  getScopeLabel(bank: BankId, scopeId: string, messages: Messages = en): string {
+    if (scopeId === 'all') return messages.banks[bank].allScopeTitle;
     return this.getGroupInfo(bank, scopeId)?.title ?? scopeId;
   }
 
@@ -85,9 +85,13 @@ export class VocabStore {
   }
 
   /** Title shown for a completed test session (recent tests, results). */
-  getSessionScopeLabel(session: SessionRecord): string {
-    if (session.scopeType === 'mistakes' || session.libraryId === null) return 'Mistakes re-test';
-    if (session.scopeType === 'library') return BANK_META[session.libraryId].allScopeTitle;
+  getSessionScopeLabel(session: SessionRecord, messages: Messages = en): string {
+    if (session.scopeType === 'mistakes' || session.libraryId === null) {
+      return messages.mistakes.retestLabel;
+    }
+    if (session.scopeType === 'library') {
+      return messages.banks[session.libraryId].allScopeTitle;
+    }
     return this.getGroupInfo(session.libraryId, session.scopeId)?.title ?? session.scopeId;
   }
 }

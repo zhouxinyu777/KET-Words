@@ -3,7 +3,8 @@ import { ArrowRight } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { BANK_META, BANK_ORDER, bankPath } from '../lib/banks';
+import { useI18n } from '../i18n/I18nContext';
+import { BANK_ORDER, bankPath } from '../lib/banks';
 import type { LibrarySummary } from '../lib/api';
 import { formatCount, getCollectionStats, getEntryOfTheDay, getOverview } from '../lib/stats';
 import type { VocabStore } from '../lib/vocab';
@@ -22,25 +23,27 @@ function LibraryCard({
   store: VocabStore;
 }) {
   const { progress } = useProgress();
-  const meta = BANK_META[bank];
+  const { m } = useI18n();
+  const bankMessages = m.banks[bank];
   const entries = store.bankEntries[bank];
   const groups = store.bankGroups[bank];
   const stats = getCollectionStats(entries, progress);
-  const groupNoun = bank === 'roots' ? 'groups' : meta.groupNounPlural;
 
   return (
     <Link
       className={`library-card library-card--${bank}`}
       to={bankPath(bank)}
-      aria-label={`Open ${library.title}: ${formatCount(stats.totalEntries)} entries, ${formatCount(stats.learnedCount)} learned`}
+      aria-label={m.home.openLibraryAria(
+        library.title,
+        formatCount(stats.totalEntries),
+        formatCount(stats.learnedCount),
+      )}
     >
       <div className="library-card-top">
         <span className="library-icon" aria-hidden="true">
           <BankIcon bank={bank} size={21} />
         </span>
-        <span className="library-count">
-          {groups.length} {groupNoun}
-        </span>
+        <span className="library-count">{bankMessages.countGroups(groups.length)}</span>
       </div>
       <h2>{library.title}</h2>
       <p className="library-description">{library.description}</p>
@@ -52,10 +55,13 @@ function LibraryCard({
       </div>
       <div className="library-card-footer">
         <span>
-          {formatCount(stats.totalEntries)} entries · {formatCount(stats.learnedCount)} learned
+          {m.home.libraryFooter(
+            formatCount(stats.totalEntries),
+            formatCount(stats.learnedCount),
+          )}
         </span>
         <span className="library-open">
-          Open
+          {m.home.open}
           <ArrowRight size={13} aria-hidden="true" />
         </span>
       </div>
@@ -64,7 +70,8 @@ function LibraryCard({
 }
 
 export function HomePage() {
-  useDocumentTitle('Home');
+  const { m } = useI18n();
+  useDocumentTitle(m.nav.home);
   const { store, libraries } = useVocab();
   const { progress } = useProgress();
   const overview = getOverview(store.allEntries, progress);
@@ -77,14 +84,14 @@ export function HomePage() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-pill">
           <span className="hero-pill-dot" aria-hidden="true" />
-          A2 Key vocabulary
+          {m.home.heroPill}
         </div>
-        <h1 id="hero-title">Test your KET words.</h1>
-        <p className="hero-lead">Pick a library, sit a short test, and see what sticks.</p>
+        <h1 id="hero-title">{m.home.heroTitle}</h1>
+        <p className="hero-lead">{m.home.heroLead}</p>
 
         {wordOfDay && (
-          <div className="wotd-inline" aria-label={`Word of the day: ${wordOfDay.term}`}>
-            <span className="wotd-inline-label">Word of the day</span>
+          <div className="wotd-inline" aria-label={m.home.wordOfDayAria(wordOfDay.term)}>
+            <span className="wotd-inline-label">{m.home.wordOfDay}</span>
             <span className="wotd-inline-word">{wordOfDay.term}</span>
             {wordOfDay.pos.length > 0 && (
               <span className="wotd-inline-pos">{wordOfDay.pos.join('/')}.</span>
@@ -95,7 +102,7 @@ export function HomePage() {
             {wordOfDay.bank !== 'roots' && (
               <AudioButton
                 text={wordOfDay.term}
-                label={`Listen to ${wordOfDay.term}`}
+                label={m.common.listenTo(wordOfDay.term)}
                 size={19}
               />
             )}
@@ -103,7 +110,7 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="library-section" aria-label="Libraries">
+      <section className="library-section" aria-label={m.home.librariesAria}>
         {visibleBanks.length > 0 ? (
           <div className="libraries">
             {visibleBanks.map((bank) => {
@@ -114,18 +121,18 @@ export function HomePage() {
           </div>
         ) : (
           <div className="empty-panel empty-panel--action">
-            <p>No libraries are available yet. Please try again in a moment.</p>
+            <p>{m.home.emptyLibraries}</p>
           </div>
         )}
       </section>
 
-      <section className="metrics-panel metrics-panel--four" aria-label="Progress at a glance">
-        <Metric value={`${overview.todayAnswered}/${overview.dailyGoal}`} label="Today's goal" />
-        <Metric value={formatCount(overview.practised)} label="Explored" />
-        <Metric value={formatCount(overview.learnedCount)} label="Learned" />
+      <section className="metrics-panel metrics-panel--four" aria-label={m.home.metricsAria}>
+        <Metric value={`${overview.todayAnswered}/${overview.dailyGoal}`} label={m.home.todayGoal} />
+        <Metric value={formatCount(overview.practised)} label={m.home.explored} />
+        <Metric value={formatCount(overview.learnedCount)} label={m.home.learned} />
         <Metric
           value={overview.accuracy === null ? '—' : `${overview.accuracy}%`}
-          label="Accuracy"
+          label={m.home.accuracy}
         />
       </section>
     </div>

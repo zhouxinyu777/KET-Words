@@ -51,3 +51,14 @@ export function isPracticeMode(value: unknown): value is PracticeMode {
 export function isSessionMode(value: unknown): value is SessionMode {
   return typeof value === 'string' && (SESSION_MODES as readonly string[]).includes(value);
 }
+
+/**
+ * The account-level default test mode may be any session mode, including
+ * 'mixed'. Stored in `users.default_mode` and returned as `User.defaultMode`.
+ */
+export const DEFAULT_MODES = SESSION_MODES;
+export type DefaultMode = SessionMode;
+
+export function isDefaultMode(value: unknown): value is DefaultMode {
+  return isSessionMode(value);
+}

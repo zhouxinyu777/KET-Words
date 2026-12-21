@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { GENERATED_VOCAB } from '../data/generated';
 import { getGloss } from '../lib/gloss';
+import { DEFAULT_TEST_MODE } from '../lib/modes';
 import type { LibraryDetail, LibrarySummary, User } from '../lib/api';
 import { BANK_IDS, PRACTICE_MODES } from '../types';
 import type {
@@ -471,6 +472,7 @@ export class MockApi {
         username,
         email,
         autoPlayAudio: false,
+        defaultMode: DEFAULT_TEST_MODE,
         createdAt: new Date().toISOString(),
       };
       this.accounts.push({ username, email, password, user });
@@ -485,13 +487,45 @@ export class MockApi {
     if (!this.currentUser) return errorResponse(401, 'UNAUTHENTICATED', 'Authentication required.');
 
     if (path === '/api/auth/settings' && method === 'PATCH') {
-      const autoPlayAudio = body?.autoPlayAudio;
-      if (typeof autoPlayAudio !== 'boolean') {
+      // Mirrors server/API.md: at least one of autoPlayAudio/defaultMode, strict
+      // types, unknown keys rejected, all-or-nothing, only supplied fields written.
+      const keys = Object.keys(body ?? {});
+      const hasAudio = keys.includes('autoPlayAudio');
+      const hasMode = keys.includes('defaultMode');
+      const unknownKey = keys.find((key) => key !== 'autoPlayAudio' && key !== 'defaultMode');
+      if (unknownKey) {
         return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
-          { field: 'autoPlayAudio', message: 'autoPlayAudio is required and must be a boolean.' },
+          { field: unknownKey, message: 'Unknown field.' },
         ]);
       }
-      this.currentUser = { ...this.currentUser, autoPlayAudio };
+      if (!hasAudio && !hasMode) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          {
+            field: 'body',
+            message: 'At least one of autoPlayAudio or defaultMode is required.',
+          },
+        ]);
+      }
+      const issues: Array<{ field: string; message: string }> = [];
+      if (hasAudio && typeof body?.autoPlayAudio !== 'boolean') {
+        issues.push({
+          field: 'autoPlayAudio',
+          message: 'autoPlayAudio must be a boolean when provided.',
+        });
+      }
+      if (hasMode && !isSessionMode(body?.defaultMode)) {
+        issues.push({
+          field: 'defaultMode',
+          message: 'defaultMode must be one of "en-zh", "zh-en", "spelling", or "mixed".',
+        });
+      }
+      if (issues.length > 0) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', issues);
+      }
+      const nextUser: User = { ...this.currentUser };
+      if (hasAudio) nextUser.autoPlayAudio = body?.autoPlayAudio as boolean;
+      if (hasMode) nextUser.defaultMode = body?.defaultMode as SessionMode;
+      this.currentUser = nextUser;
       const account = this.accounts.find((item) => item.user.id === this.currentUser?.id);
       if (account) account.user = this.currentUser;
       return { status: 200, body: { user: this.currentUser } };
@@ -745,6 +779,7 @@ export function makeUser(overrides: Partial<User> = {}): User {
     username: 'alice',
     email: 'alice@example.com',
     autoPlayAudio: false,
+    defaultMode: DEFAULT_TEST_MODE,
     createdAt: '2026-12-20T10:00:00.000Z',
     ...overrides,
   };

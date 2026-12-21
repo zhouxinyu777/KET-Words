@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useI18n } from '../i18n/I18nContext';
 import { SESSION_MODES } from '../types';
 import type { SessionMode } from '../types';
 import { mistakesTestPath } from '../lib/banks';
-import { MODE_INFO } from '../lib/modes';
+import { normalizeDefaultMode } from '../lib/modes';
 import { AudioButton } from '../components/AudioButton';
 import { ModeIcon } from '../components/BankIcon';
 import { Gloss } from '../components/Gloss';
@@ -18,12 +20,19 @@ import { ToggleSwitch } from '../components/ToggleSwitch';
  * Review page for active mistakes (wrong-answered entries that are not yet
  * LEARNED). "Re-test all mistakes" starts a server session over every active
  * mistake; entries answered correctly twice in a row leave this list.
+ *
+ * The re-test mode starts from the account's default mode and follows it until
+ * the learner explicitly picks a different mode for this re-test.
  */
 export function MistakesPage() {
-  useDocumentTitle('Mistakes');
+  const { m } = useI18n();
+  useDocumentTitle(m.mistakes.heading);
+  const { user } = useAuth();
   const { store } = useVocab();
   const { mistakes } = useProgress();
-  const [mode, setMode] = useState<SessionMode>('mixed');
+  const accountDefaultMode = normalizeDefaultMode(user?.defaultMode);
+  const [modeOverride, setModeOverride] = useState<SessionMode | null>(null);
+  const mode = modeOverride ?? accountDefaultMode;
   // Every test shuffles by default; the switch is carried into the re-test URL.
   const [shuffle, setShuffle] = useState(true);
   const count = mistakes.length;
@@ -32,28 +41,27 @@ export function MistakesPage() {
     <div className="mistakes-main">
       <header className="progress-head">
         <div>
-          <h1>Mistakes</h1>
-          <p>Wrong answers stay here until you answer them correctly twice in a row.</p>
+          <h1>{m.mistakes.heading}</h1>
+          <p>{m.mistakes.lead}</p>
         </div>
         <span className="mistakes-count" role="status" aria-live="polite">
-          <strong>{count}</strong> active {count === 1 ? 'mistake' : 'mistakes'}
+          <strong>{count}</strong> {m.mistakes.activeCount(count)}
         </span>
       </header>
 
       <section className="dash-card mistakes-retest" aria-labelledby="retest-heading">
         <div className="dash-head">
-          <h2 id="retest-heading">Re-test all mistakes</h2>
-          <span className="dash-head-meta">{count > 0 ? `${count} to review` : 'All clear'}</span>
+          <h2 id="retest-heading">{m.mistakes.retestHeading}</h2>
+          <span className="dash-head-meta">
+            {count > 0 ? m.mistakes.toReview(count) : m.mistakes.allClear}
+          </span>
         </div>
 
         {count > 0 ? (
           <>
-            <p className="mistakes-lead">
-              A re-test runs every active mistake once. Answer an entry correctly twice in a
-              row to mark it LEARNED and clear it from this list.
-            </p>
-            <div className="choice-group" role="group" aria-label="Question style">
-              <p className="choice-group__label">Question style</p>
+            <p className="mistakes-lead">{m.mistakes.retestLead}</p>
+            <div className="choice-group" role="group" aria-label={m.launcher.questionStyleAria}>
+              <p className="choice-group__label">{m.launcher.questionStyleLabel}</p>
               <div className="mode-choice-grid mistakes-modes">
                 {SESSION_MODES.map((option) => (
                   <button
@@ -61,56 +69,51 @@ export function MistakesPage() {
                     type="button"
                     className={`mode-choice${mode === option ? ' is-selected' : ''}`}
                     aria-pressed={mode === option}
-                    onClick={() => setMode(option)}
+                    onClick={() => setModeOverride(option)}
                   >
                     <span className="mode-choice__icon" aria-hidden="true">
                       <ModeIcon mode={option} size={18} />
                     </span>
                     <span className="mode-choice__text">
-                      <strong>{MODE_INFO[option].name}</strong>
-                      <span>{MODE_INFO[option].description}</span>
+                      <strong>{m.modes[option].name}</strong>
+                      <span>{m.modes[option].description}</span>
                     </span>
                   </button>
                 ))}
               </div>
             </div>
-            <div className="choice-group mistakes-options" role="group" aria-label="Word order">
-              <p className="choice-group__label">Word order</p>
+            <div className="choice-group mistakes-options" role="group" aria-label={m.launcher.wordOrderAria}>
+              <p className="choice-group__label">{m.launcher.wordOrderLabel}</p>
               <ToggleSwitch
-                label="Shuffle words"
-                hint="Randomise the order of questions in this re-test"
+                label={m.launcher.shuffleLabel}
+                hint={m.mistakes.shuffleHint}
                 checked={shuffle}
                 onChange={setShuffle}
               />
             </div>
             <div className="mistakes-retest__footer">
               <p>
-                <strong>
-                  {count} {count === 1 ? 'question' : 'questions'}
-                </strong>
-                <span> · {MODE_INFO[mode].name} · re-tests all active mistakes</span>
+                <strong>{m.launcher.questionCount(count)}</strong>
+                <span>{m.mistakes.retestFooterMode(m.modes[mode].name)}</span>
               </p>
               <Link className="btn-primary" to={mistakesTestPath(mode, shuffle)}>
-                Re-test all mistakes <ArrowRight size={17} aria-hidden="true" />
+                {m.mistakes.retestHeading} <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
           </>
         ) : (
           <div className="empty-panel">
             <Sparkles size={20} aria-hidden="true" />
-            <p>
-              No active mistakes right now. Wrong answers stay here until you answer them
-              correctly twice in a row.
-            </p>
+            <p>{m.mistakes.retestEmpty}</p>
           </div>
         )}
       </section>
 
       <section className="dash-card" aria-labelledby="mistakes-list-heading">
         <div className="dash-head">
-          <h2 id="mistakes-list-heading">Active mistakes</h2>
+          <h2 id="mistakes-list-heading">{m.mistakes.listHeading}</h2>
           <span className="dash-head-meta">
-            {count > 0 ? `${count} ${count === 1 ? 'entry' : 'entries'}` : 'Nothing to review'}
+            {count > 0 ? m.mistakes.listEntries(count) : m.mistakes.nothingToReview}
           </span>
         </div>
 
@@ -130,7 +133,7 @@ export function MistakesPage() {
                       {entry.bank !== 'roots' && (
                         <AudioButton
                           text={entry.term}
-                          label={`Listen to ${entry.term}`}
+                          label={m.common.listenTo(entry.term)}
                           size={15}
                         />
                       )}
@@ -140,15 +143,18 @@ export function MistakesPage() {
                   <div className="mistake-row__meta">
                     <span className="mistake-row__count">
                       {mistake.mistakeCount === 1
-                        ? 'Missed once'
-                        : `Missed ${mistake.mistakeCount} times`}
+                        ? m.mistakes.missedOnce
+                        : m.mistakes.missedTimes(mistake.mistakeCount)}
                     </span>
                     <StreakPips
                       streak={mistake.progress.correctStreak}
-                      label={`${entry.term}: ${Math.min(mistake.progress.correctStreak, 2)} correct in a row; 2 marks it learned`}
+                      label={m.learn.streakEntryAria(
+                        entry.term,
+                        Math.min(mistake.progress.correctStreak, 2),
+                      )}
                     />
                     <Link className="text-link" to={groupPathTo}>
-                      {group?.title ?? 'Open group'}
+                      {group?.title ?? m.mistakes.openGroup}
                     </Link>
                   </div>
                 </li>
@@ -158,10 +164,7 @@ export function MistakesPage() {
         ) : (
           <div className="empty-panel">
             <Sparkles size={20} aria-hidden="true" />
-            <p>
-              No active mistakes. Wrong answers will appear here until you&rsquo;ve answered them
-              correctly twice in a row.
-            </p>
+            <p>{m.mistakes.emptyList}</p>
           </div>
         )}
       </section>

@@ -29,6 +29,7 @@ environment-notes.md
 
 # Editors and logs
 .idea/
+.obsidian/
 .vscode/*
 !.vscode/extensions.json
 *.log

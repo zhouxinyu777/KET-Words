@@ -1,4 +1,5 @@
 import type { DailyStat } from '../types';
+import type { Language } from '../i18n/en';
 
 export interface DailyChartPoint {
   date: string;
@@ -54,10 +55,11 @@ export function buildDailySeries(
   return series;
 }
 
-/** "21 Dec" for a YYYY-MM-DD date, without timezone drift. */
-export function formatChartDate(date: string): string {
+/** "21 Dec" (or "12月21日" in Chinese) for a YYYY-MM-DD date, without timezone drift. */
+export function formatChartDate(date: string, language: Language = 'en'): string {
   const [, month, day] = date.split('-').map(Number);
   if (!month || !day || month < 1 || month > 12) return date;
+  if (language === 'zh') return `${month}月${day}日`;
   return `${day} ${MONTHS[month - 1]}`;
 }
 

@@ -4,11 +4,12 @@ import { ArrowLeft, Search, X } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useI18n } from '../i18n/I18nContext';
 import type { BankId, Entry, EntryStatus } from '../types';
 import { getEntryStatus } from '../lib/progress';
 import { getCollectionStats, formatCount } from '../lib/stats';
 import { getGloss } from '../lib/gloss';
-import { BANK_META, bankPath } from '../lib/banks';
+import { bankPath } from '../lib/banks';
 import { AudioButton } from '../components/AudioButton';
 import { Gloss } from '../components/Gloss';
 import { StreakPips, StatusPill } from '../components/ProgressUi';
@@ -18,12 +19,6 @@ import { TestLauncher } from '../components/TestLauncher';
 type StatusFilter = 'all' | EntryStatus;
 
 const FILTER_ORDER: StatusFilter[] = ['all', 'new', 'learning', 'learned'];
-const FILTER_LABELS: Record<StatusFilter, string> = {
-  all: 'All',
-  new: 'New',
-  learning: 'Learning',
-  learned: 'Learned',
-};
 
 function EntryRow({
   entry,
@@ -34,12 +29,13 @@ function EntryRow({
   status: EntryStatus;
   streak: number;
 }) {
+  const { m } = useI18n();
   return (
     <li className="entry-row">
       <div className="entry-row__word">
         <span className="entry-row__term">{entry.term}</span>
         {entry.bank !== 'roots' && (
-          <AudioButton text={entry.term} label={`Listen to ${entry.term}`} size={15} />
+          <AudioButton text={entry.term} label={m.common.listenTo(entry.term)} size={15} />
         )}
       </div>
       <Gloss pos={entry.pos} clue={entry.clue} className="entry-row__gloss" />
@@ -47,7 +43,7 @@ function EntryRow({
         <StatusPill status={status} />
         <StreakPips
           streak={streak}
-          label={`${entry.term}: ${Math.min(streak, 2)} correct in a row; 2 marks it learned`}
+          label={m.learn.streakEntryAria(entry.term, Math.min(streak, 2))}
         />
       </div>
     </li>
@@ -55,7 +51,8 @@ function EntryRow({
 }
 
 export function GroupPage({ bank }: { bank: BankId }) {
-  const meta = BANK_META[bank];
+  const { m } = useI18n();
+  const meta = m.banks[bank];
   const { groupId = '' } = useParams();
   const { store } = useVocab();
   const { progress } = useProgress();
@@ -100,14 +97,14 @@ export function GroupPage({ bank }: { bank: BankId }) {
 
   const groupIntro =
     group.entries.length < 10
-      ? `This ${meta.groupNounSingular} has ${group.entries.length} entries, so a test uses all of them.`
-      : `A quick mix drawn from the ${group.entries.length} entries in this ${meta.groupNounSingular}.`;
+      ? meta.groupIntroSmall(group.entries.length)
+      : meta.groupIntroDefault(group.entries.length);
 
   return (
     <div className={`group-main bank-tone--${bank}`}>
       <div className="group-topline">
         <Link className="back-link" to={bankPath(bank)}>
-          <ArrowLeft size={15} aria-hidden="true" /> All {meta.groupNounPlural}
+          <ArrowLeft size={15} aria-hidden="true" /> {meta.backToAll}
         </Link>
         <span className="group-topline__kicker">{meta.kicker}</span>
       </div>
@@ -129,8 +126,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
             )}
           </div>
           <p className="group-header__desc">
-            {formatCount(group.entries.length)} entries in this {meta.groupNounSingular}. Test it on
-            its own, or browse the full list below.
+            {meta.groupHeaderDesc(formatCount(group.entries.length))}
           </p>
         </div>
 
@@ -141,14 +137,14 @@ export function GroupPage({ bank }: { bank: BankId }) {
         bank={bank}
         scopeId={group.id}
         scopeEntries={group.entries}
-        title={`Test ${group.title}`}
+        title={m.groupPage.testTitle(group.title)}
         intro={groupIntro}
       />
 
       <section className="section-block entries-section" aria-labelledby="entries-heading">
         <div className="section-heading section-heading--with-search">
           <div>
-            <p className="eyebrow">Full list</p>
+            <p className="eyebrow">{m.groupPage.fullList}</p>
             <h2 id="entries-heading">{meta.entriesHeading}</h2>
           </div>
 
@@ -169,7 +165,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
               <button
                 type="button"
                 className="search-field__clear"
-                aria-label="Clear search"
+                aria-label={m.common.clearSearch}
                 onClick={() => setQuery('')}
               >
                 <X size={15} aria-hidden="true" />
@@ -179,7 +175,7 @@ export function GroupPage({ bank }: { bank: BankId }) {
         </div>
 
         <div className="entries-toolbar">
-          <div className="filter-chips" role="group" aria-label="Filter by progress">
+          <div className="filter-chips" role="group" aria-label={m.groupPage.filterAria}>
             {FILTER_ORDER.map((filter) => (
               <button
                 key={filter}
@@ -188,15 +184,15 @@ export function GroupPage({ bank }: { bank: BankId }) {
                 aria-pressed={statusFilter === filter}
                 onClick={() => setStatusFilter(filter)}
               >
-                {FILTER_LABELS[filter]}
+                {filter === 'all' ? m.learn.all : m.learn.status[filter]}
                 <span className="filter-chip__count">{counts[filter]}</span>
               </button>
             ))}
           </div>
           <p className="result-count" role="status" aria-live="polite">
             {hasActiveFilter
-              ? `${filteredEntries.length} of ${group.entries.length} entries shown`
-              : `${group.entries.length} entries`}
+              ? m.groupPage.entriesShown(filteredEntries.length, group.entries.length)
+              : m.groupPage.entriesTotal(group.entries.length)}
           </p>
         </div>
 
@@ -217,9 +213,9 @@ export function GroupPage({ bank }: { bank: BankId }) {
         ) : (
           <div className="empty-panel empty-panel--action">
             <Search size={22} aria-hidden="true" />
-            <p>No entries match your current search and filter.</p>
+            <p>{m.groupPage.empty}</p>
             <button type="button" className="text-button" onClick={clearFilters}>
-              Clear filters
+              {m.groupPage.clearFilters}
             </button>
           </div>
         )}

@@ -25,18 +25,17 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useI18n } from '../i18n/I18nContext';
 import {
   api,
-  getErrorMessage,
   isApiError,
   type AnswerResult,
   type CreateSessionInput,
 } from '../lib/api';
 import { playSuccessChime } from '../lib/audio';
-import { BANK_META, bankPath, groupPath, isBankId } from '../lib/banks';
+import { bankPath, groupPath, isBankId } from '../lib/banks';
 import { buildQuizQuestions, letterShape, type QuizOption, type QuizQuestion } from '../lib/quiz';
 import {
-  MODE_INFO,
   getModeInstruction,
   isSessionMode,
   parseSessionCount,
@@ -48,6 +47,7 @@ import { resolveSessionEntries } from '../lib/vocab';
 import { AudioButton } from '../components/AudioButton';
 import { Brand } from '../components/Brand';
 import { Gloss } from '../components/Gloss';
+import { LanguageToggle } from '../components/LanguageToggle';
 import { Metric } from '../components/Metric';
 import { ProgressBar } from '../components/ProgressUi';
 import { SkipLink } from '../components/SkipLink';
@@ -66,7 +66,8 @@ interface AutoPlayControl {
   enabled: boolean;
   busy: boolean;
   onToggle: () => void;
-  error?: string;
+  /** Raw error; QuizFrame localizes it so it updates with the language switch. */
+  error?: unknown;
 }
 
 interface BackgroundSoundControl {
@@ -98,6 +99,8 @@ function QuizFrame({
   backgroundSound,
   children,
 }: QuizFrameProps) {
+  const { m, formatError } = useI18n();
+
   return (
     <div className={`app-shell bank-tone--${toneBank}`}>
       <SkipLink />
@@ -105,23 +108,24 @@ function QuizFrame({
       <header className="topbar">
         <Brand />
 
-        <nav className="toolbar quiz-toolbar" aria-label="Test controls">
+        <nav className="toolbar quiz-toolbar" aria-label={m.quiz.controlsAria}>
           <span className="toolbar-label">{scopeLabel}</span>
           <span className="toolbar-label">{toolbarLabel}</span>
           <span className="toolbar-divider" aria-hidden="true" />
           {audioEntry && (
-            <AudioButton text={audioEntry.term} label="Play pronunciation" size={19} />
+            <AudioButton
+              text={audioEntry.term}
+              label={m.quiz.playPronunciation}
+              size={19}
+            />
           )}
           {autoPlay && (
-            <label
-              className="quiz-autoplay"
-              title="Speak each English word automatically in meaning-match questions"
-            >
-              <span className="quiz-autoplay__label">Auto-play</span>
+            <label className="quiz-autoplay" title={m.quiz.autoPlayTitle}>
+              <span className="quiz-autoplay__label">{m.quiz.autoPlayLabel}</span>
               <input
                 type="checkbox"
                 className="switch-input"
-                aria-label="Auto-play word audio"
+                aria-label={m.quiz.autoPlayAria}
                 checked={autoPlay.enabled}
                 disabled={autoPlay.busy}
                 onChange={autoPlay.onToggle}
@@ -132,15 +136,12 @@ function QuizFrame({
             </label>
           )}
           {backgroundSound && (
-            <label
-              className="quiz-autoplay"
-              title="Mute background sounds (feedback chimes); word audio still plays"
-            >
-              <span className="quiz-autoplay__label">Background</span>
+            <label className="quiz-autoplay" title={m.quiz.backgroundTitle}>
+              <span className="quiz-autoplay__label">{m.quiz.backgroundLabel}</span>
               <input
                 type="checkbox"
                 className="switch-input"
-                aria-label="Background sounds"
+                aria-label={m.quiz.backgroundAria}
                 checked={backgroundSound.enabled}
                 onChange={backgroundSound.onToggle}
               />
@@ -150,16 +151,17 @@ function QuizFrame({
             </label>
           )}
           <ThemeToggle plain />
+          <LanguageToggle />
           <Link
             className="btn-muted"
             to={exitPath}
-            aria-label={`Exit test and return to ${exitLabel}`}
+            aria-label={m.quiz.exitAria(exitLabel)}
           >
-            Exit
+            {m.quiz.exit}
           </Link>
-          {autoPlay?.error && (
+          {autoPlay?.error !== undefined && (
             <span className="toolbar-alert" role="alert">
-              {autoPlay.error}
+              {formatError(autoPlay.error)}
             </span>
           )}
         </nav>
@@ -190,7 +192,8 @@ interface QuizStart {
 type StartState =
   | { status: 'loading' }
   | { status: 'ready'; start: QuizStart }
-  | { status: 'error'; message: string };
+  // `error: null` is the "no questions" case; any other value is localized by code.
+  | { status: 'error'; error: unknown | null };
 
 /**
  * Starts a server session (POST /api/sessions), then builds the round from the
@@ -198,20 +201,30 @@ type StartState =
  * mistakes re-tests always ask for every active mistake.
  */
 function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessionProps) {
+  const { m, formatError } = useI18n();
   const isMistakes = bank === null || scopeId === 'mistakes';
-  const meta = bank ? BANK_META[bank] : null;
   const { store } = useVocab();
   const { expireSession } = useAuth();
   const group = bank !== null && scopeId !== 'all' ? store.getGroupInfo(bank, scopeId) : undefined;
   const scopeEntries = bank ? store.getScopeEntries(bank, scopeId) : store.allEntries;
   const bankEntries = bank ? store.bankEntries[bank] : store.allEntries;
-  const scopeLabel = isMistakes ? 'Mistakes re-test' : bank ? store.getScopeLabel(bank, scopeId) : 'Mistakes re-test';
+  const scopeLabel = isMistakes
+    ? m.mistakes.retestLabel
+    : bank
+      ? store.getScopeLabel(bank, scopeId, m)
+      : m.mistakes.retestLabel;
   const toneBank: BankId = bank ?? 'units';
 
   let exitPath = '/';
   if (isMistakes) exitPath = '/mistakes';
   else if (bank) exitPath = group ? groupPath(bank, group.id) : bankPath(bank);
-  const exitLabel = isMistakes ? 'Mistakes' : group ? group.title : (meta?.title ?? 'Library');
+  const exitLabel = isMistakes
+    ? m.nav.mistakes
+    : group
+      ? group.title
+      : bank
+        ? m.banks[bank].title
+        : m.quiz.libraryFallback;
 
   const [state, setState] = useState<StartState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -262,10 +275,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
       .then((start) => {
         if (cancelled) return;
         if (start.questions.length === 0) {
-          setState({
-            status: 'error',
-            message: 'There are no questions for this round yet. Please try again.',
-          });
+          setState({ status: 'error', error: null });
           return;
         }
         setState({ status: 'ready', start });
@@ -277,7 +287,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
           expireSession();
           return;
         }
-        setState({ status: 'error', message: getErrorMessage(error) });
+        setState({ status: 'error', error });
       });
 
     return () => {
@@ -319,7 +329,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
     <QuizFrame
       toneBank={toneBank}
       scopeLabel={scopeLabel}
-      toolbarLabel={MODE_INFO[mode].name}
+      toolbarLabel={m.modes[mode].name}
       exitPath={exitPath}
       exitLabel={exitLabel}
     >
@@ -328,28 +338,28 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
           <span className="state-icon is-loading" aria-hidden="true">
             <LoaderCircle size={26} />
           </span>
-          <h1>Building your round…</h1>
-          <p className="auth-lead">
-            Choosing questions from {scopeLabel} and syncing your progress.
-          </p>
+          <h1>{m.quiz.loadingTitle}</h1>
+          <p className="auth-lead">{m.quiz.loadingMessage(scopeLabel)}</p>
         </section>
       ) : (
         <section className="quiz-state dash-card" role="alert">
           <span className="state-icon" aria-hidden="true">
             <CircleX size={26} />
           </span>
-          <h1>We couldn&rsquo;t start this test.</h1>
-          <p className="auth-lead">{state.message}</p>
+          <h1>{m.quiz.startErrorTitle}</h1>
+          <p className="auth-lead">
+            {state.error === null ? m.quiz.noQuestions : formatError(state.error)}
+          </p>
           <div className="quiz-state__actions">
             <button
               type="button"
               className="btn-primary"
               onClick={() => setAttempt((current) => current + 1)}
             >
-              Try again
+              {m.common.tryAgain}
             </button>
             <Link className="btn-ghost" to={exitPath}>
-              Back to {exitLabel}
+              {m.quiz.backTo(exitLabel)}
             </Link>
           </div>
         </section>
@@ -395,7 +405,7 @@ function QuizRound({
   questions,
   onRestart,
 }: QuizRoundProps) {
-  const meta = bank ? BANK_META[bank] : null;
+  const { m, formatError } = useI18n();
   const { store } = useVocab();
   const { progress, refreshProgress } = useProgress();
   const { user, updateAutoPlayAudio, expireSession } = useAuth();
@@ -407,8 +417,9 @@ function QuizRound({
   const [finished, setFinished] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [completing, setCompleting] = useState(false);
-  const [actionError, setActionError] = useState('');
-  const [audioError, setAudioError] = useState('');
+  // Raw errors, localized at render time so alerts follow a live language switch.
+  const [actionError, setActionError] = useState<unknown | null>(null);
+  const [audioError, setAudioError] = useState<unknown | null>(null);
   const [savingAudio, setSavingAudio] = useState(false);
   const [autoAdvanceIndex, setAutoAdvanceIndex] = useState<number | null>(null);
 
@@ -458,8 +469,10 @@ function QuizRound({
       })
     : [];
 
+  const scoreMessage = getScoreMessage(accuracy, m);
+
   useDocumentTitle(
-    finished ? 'Test results' : `${scopeLabel} · ${MODE_INFO[question.mode].name}`,
+    finished ? m.quiz.resultsTitle : `${scopeLabel} · ${m.modes[question.mode].name}`,
   );
 
   useEffect(() => {
@@ -528,7 +541,7 @@ function QuizRound({
 
     pendingRef.current = true;
     setSubmitting(true);
-    setActionError('');
+    setActionError(null);
     try {
       const result = await api.answer({
         entryId: entry.id,
@@ -560,7 +573,7 @@ function QuizRound({
         expireSession();
         return;
       }
-      setActionError(getErrorMessage(error));
+      setActionError(error);
     } finally {
       pendingRef.current = false;
       setSubmitting(false);
@@ -588,7 +601,7 @@ function QuizRound({
   function handlePrevious() {
     if (finished || busy || pendingRef.current || index === 0) return;
     setAutoAdvanceIndex(null);
-    setActionError('');
+    setActionError(null);
     setIndex(index - 1);
   }
 
@@ -597,7 +610,7 @@ function QuizRound({
     finishingRef.current = true;
     setAutoAdvanceIndex(null);
     setCompleting(true);
-    setActionError('');
+    setActionError(null);
     try {
       await api.completeSession(session.id);
     } catch (error) {
@@ -607,7 +620,7 @@ function QuizRound({
         expireSession();
         return;
       }
-      setActionError(getErrorMessage(error));
+      setActionError(error);
       return;
     }
 
@@ -626,7 +639,7 @@ function QuizRound({
     // NEXT only advances once the current question has been answered.
     if (!answers[index]) return;
     setAutoAdvanceIndex(null);
-    setActionError('');
+    setActionError(null);
     if (index >= questions.length - 1) {
       void finishRound();
       return;
@@ -637,7 +650,7 @@ function QuizRound({
   async function handleAutoPlayToggle() {
     if (!user || savingAudio) return;
     setSavingAudio(true);
-    setAudioError('');
+    setAudioError(null);
     try {
       await updateAutoPlayAudio(!user.autoPlayAudio);
     } catch (error) {
@@ -645,7 +658,7 @@ function QuizRound({
         expireSession();
         return;
       }
-      setAudioError(getErrorMessage(error));
+      setAudioError(error);
     } finally {
       setSavingAudio(false);
     }
@@ -657,7 +670,7 @@ function QuizRound({
           enabled: autoPlayEnabled,
           busy: savingAudio,
           onToggle: () => void handleAutoPlayToggle(),
-          error: audioError || undefined,
+          error: audioError ?? undefined,
         }
       : null;
 
@@ -665,7 +678,7 @@ function QuizRound({
     <QuizFrame
       toneBank={toneBank}
       scopeLabel={scopeLabel}
-      toolbarLabel={finished ? 'Results' : MODE_INFO[mode].name}
+      toolbarLabel={finished ? m.quiz.resultsToolbar : m.modes[mode].name}
       exitPath={exitPath}
       exitLabel={exitLabel}
       audioEntry={
@@ -681,7 +694,7 @@ function QuizRound({
               className="score-ring"
               style={{ '--score-angle': `${accuracy * 3.6}deg` } as CSSProperties}
               role="img"
-              aria-label={`Score: ${accuracy} percent`}
+              aria-label={m.quiz.scoreRingAria(accuracy)}
             >
               <div className="score-ring__inner">
                 <strong>{accuracy}%</strong>
@@ -692,30 +705,30 @@ function QuizRound({
             </div>
 
             <div className="results-hero__copy">
-              <p className="eyebrow">Test complete · {scopeLabel}</p>
+              <p className="eyebrow">{m.quiz.resultsCompleteEyebrow(scopeLabel)}</p>
               <h1 id="results-title" ref={resultsHeadingRef} tabIndex={-1}>
-                {getScoreMessage(accuracy).title}
+                {scoreMessage.title}
               </h1>
-              <p className="results-hero__lead">{getScoreMessage(accuracy).body}</p>
+              <p className="results-hero__lead">{scoreMessage.body}</p>
               <p className="results-hero__meta">
-                You answered{' '}
+                {m.quiz.resultsAnswered.before(m.modes[mode].name)}
                 <strong>
-                  {correctCount} of {questions.length}
-                </strong>{' '}
-                correctly in {MODE_INFO[mode].name}.
+                  {m.quiz.resultsAnswered.strong(correctCount, questions.length)}
+                </strong>
+                {m.quiz.resultsAnswered.after(m.modes[mode].name)}
               </p>
 
               <div className="results-actions">
                 <button type="button" className="btn-primary" onClick={onRestart}>
-                  <RotateCcw size={16} aria-hidden="true" /> Try again
+                  <RotateCcw size={16} aria-hidden="true" /> {m.quiz.tryAgain}
                 </button>
                 <Link className="btn-ghost" to={exitPath}>
-                  Back to {exitLabel}
+                  {m.quiz.backTo(exitLabel)}
                 </Link>
               </div>
-              {hasGroupScope && meta && (
-                <Link className="text-link results-change" to={bankPath(bank as BankId)}>
-                  Choose another {meta.groupNounSingular}{' '}
+              {hasGroupScope && bank && (
+                <Link className="text-link results-change" to={bankPath(bank)}>
+                  {m.banks[bank].chooseAnother}{' '}
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               )}
@@ -726,10 +739,8 @@ function QuizRound({
             {missedQuestions.length > 0 ? (
               <>
                 <div className="results-review__head">
-                  <h2>Worth another look</h2>
-                  <span className="badge">
-                    {missedQuestions.length} {missedQuestions.length === 1 ? 'entry' : 'entries'}
-                  </span>
+                  <h2>{m.quiz.worthAnotherLook}</h2>
+                  <span className="badge">{m.common.entryCount(missedQuestions.length)}</span>
                 </div>
                 <ul className="missed-list">
                   {missedQuestions.map((missed) => (
@@ -738,13 +749,13 @@ function QuizRound({
                         <span className="missed-row__term">{missed.entry.term}</span>
                         <Gloss pos={missed.entry.pos} clue={missed.entry.clue} />
                       </div>
-                      <span className="missed-row__mode">{MODE_INFO[missed.mode].shortName}</span>
+                      <span className="missed-row__mode">{m.modes[missed.mode].shortName}</span>
                     </li>
                   ))}
                 </ul>
                 <div className="results-review__actions">
                   <Link className="btn-ghost" to="/mistakes">
-                    Review mistakes
+                    {m.quiz.reviewMistakes}
                   </Link>
                 </div>
               </>
@@ -752,11 +763,8 @@ function QuizRound({
               <div className="results-clean">
                 <CircleCheck size={24} aria-hidden="true" />
                 <div>
-                  <h2>Clean sweep</h2>
-                  <p>
-                    Every entry in this round was answered correctly. Come back later to keep them
-                    fresh.
-                  </p>
+                  <h2>{m.quiz.cleanSweepTitle}</h2>
+                  <p>{m.quiz.cleanSweepBody}</p>
                 </div>
               </div>
             )}
@@ -765,12 +773,15 @@ function QuizRound({
       ) : (
         <>
           <h1 className="sr-only">
-            {meta?.title ?? 'Mistakes re-test'} · {MODE_INFO[question.mode].name} test
+            {m.quiz.srTestHeading(
+              bank ? m.banks[bank].title : m.mistakes.retestLabel,
+              m.modes[question.mode].name,
+            )}
           </h1>
 
           <section className="quiz-stage" aria-busy={submitting || undefined}>
             <div className="question-mark">
-              Question {index + 1} of {questions.length}
+              {m.quiz.questionCounter(index + 1, questions.length)}
             </div>
 
             {isMeaningPrompt ? (
@@ -778,14 +789,20 @@ function QuizRound({
                 <div className="prompt-row">
                   <p className="prompt-word">{entry.term}</p>
                   {entry.bank !== 'roots' && (
-                    <AudioButton text={entry.term} label={`Listen to ${entry.term}`} size={22} />
+                    <AudioButton
+                      text={entry.term}
+                      label={m.common.listenTo(entry.term)}
+                      size={22}
+                    />
                   )}
                 </div>
                 <div className="prompt-meta">
                   {entry.pos.length > 0 && (
                     <span className="pos-tag">{entry.pos.join('/')}.</span>
                   )}
-                  <span className="prompt-hint">{getModeInstruction(question.mode, entry.bank)}</span>
+                  <span className="prompt-hint">
+                    {getModeInstruction(question.mode, entry.bank, m)}
+                  </span>
                 </div>
               </>
             ) : (
@@ -794,7 +811,9 @@ function QuizRound({
                   <Gloss pos={entry.pos} clue={entry.clue} className="prompt-gloss" />
                 </div>
                 <div className="prompt-meta">
-                  <span className="prompt-hint">{getModeInstruction(question.mode, entry.bank)}</span>
+                  <span className="prompt-hint">
+                    {getModeInstruction(question.mode, entry.bank, m)}
+                  </span>
                 </div>
               </>
             )}
@@ -818,21 +837,23 @@ function QuizRound({
                     <div className="feedback__text">
                       <div className="feedback__headline">
                         <p className="feedback__title">
-                          {current.correct ? 'Correct!' : 'Not quite.'}
+                          {current.correct ? m.quiz.correct : m.quiz.incorrect}
                         </p>
                         {current.progress.learned && (
                           <span
                             className="learned-badge"
-                            title="Two correct answers in a row — marked as learned"
+                            title={m.learn.learnedBadgeTitle}
                           >
-                            LEARNED
+                            {m.learn.learnedBadge}
                           </span>
                         )}
                       </div>
                       <p className="feedback__answer">
                         {!current.correct && (
                           <span>
-                            {question.mode === 'en-zh' ? 'Correct meaning: ' : 'Correct answer: '}
+                            {question.mode === 'en-zh'
+                              ? m.quiz.correctMeaning
+                              : m.quiz.correctAnswer}
                           </span>
                         )}
                         {question.mode === 'en-zh' ? (
@@ -848,7 +869,8 @@ function QuizRound({
                       )}
                       {!current.correct && question.mode === 'spelling' && current.selected && (
                         <p className="feedback__yours">
-                          You wrote: <span>{current.selected}</span>
+                          {m.quiz.youWrote}
+                          <span>{current.selected}</span>
                         </p>
                       )}
                     </div>
@@ -862,7 +884,7 @@ function QuizRound({
                       onClick={() => void handleNext()}
                       disabled={completing}
                     >
-                      OK
+                      {m.quiz.ok}
                     </button>
                   )}
                 </div>
@@ -872,18 +894,18 @@ function QuizRound({
             {isSpelling ? (
               <>
                 <p className="spelling-hint" id="spelling-hint">
-                  <span className="spelling-hint__label">Letter hint</span>
+                  <span className="spelling-hint__label">{m.quiz.letterHint}</span>
                   <span className="spelling-hint__shape" aria-hidden="true">
                     {letterShape(entry.term)}
                   </span>
                   <span className="sr-only">
-                    The answer has {entry.term.replace(/\s/g, '').length} letters.
+                    {m.quiz.letterCountSr(entry.term.replace(/\s/g, '').length)}
                   </span>
                 </p>
 
                 <form className="spelling-form" onSubmit={handleSpellingSubmit} noValidate>
                   <label className="sr-only" htmlFor="spelling-answer">
-                    Your spelling answer
+                    {m.quiz.spellingLabel}
                   </label>
                   <input
                     ref={inputRef}
@@ -894,7 +916,7 @@ function QuizRound({
                     type="text"
                     value={current ? current.selected : (drafts[index] ?? '')}
                     onChange={(event) => handleDraftChange(event.target.value)}
-                    placeholder="Type the English word or morpheme..."
+                    placeholder={m.quiz.spellingPlaceholder}
                     autoComplete="off"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -910,12 +932,16 @@ function QuizRound({
                       Boolean(current) || submitting || (drafts[index] ?? '').trim().length === 0
                     }
                   >
-                    {current ? 'Checked' : submitting ? 'Checking…' : 'Check answer'}
+                    {current
+                      ? m.quiz.checked
+                      : submitting
+                        ? m.quiz.checking
+                        : m.quiz.checkAnswer}
                   </button>
                 </form>
               </>
             ) : (
-              <div className="answers" role="group" aria-label="Answer choices">
+              <div className="answers" role="group" aria-label={m.quiz.answerChoicesAria}>
                 {question.options.map((option, optionIndex) => {
                   const isCorrectOption =
                     isAnswered &&
@@ -956,31 +982,35 @@ function QuizRound({
               </div>
             )}
 
-            {actionError && (
+            {actionError !== null && (
               <p className="inline-alert" role="alert">
-                {actionError}
+                {formatError(actionError)}
               </p>
             )}
 
             <div className="quiz-progress-wrap">
               <div className="quiz-progress-label">
-                <span>Round progress</span>
+                <span>{m.quiz.roundProgress}</span>
                 <span>
                   {roundProgress} / {questions.length}
                 </span>
               </div>
-              <ProgressBar value={roundProgress} max={questions.length} label="Round progress" />
+              <ProgressBar
+                value={roundProgress}
+                max={questions.length}
+                label={m.quiz.roundProgress}
+              />
             </div>
 
-            <div className="quiz-nav" role="group" aria-label="Question navigation">
+            <div className="quiz-nav" role="group" aria-label={m.quiz.questionNavAria}>
               <button
                 type="button"
                 className="btn-ghost quiz-nav__button"
                 onClick={handlePrevious}
                 disabled={index === 0 || busy}
-                title="Previous question"
+                title={m.quiz.previousTitle}
               >
-                <ChevronLeft size={17} aria-hidden="true" /> Previous
+                <ChevronLeft size={17} aria-hidden="true" /> {m.quiz.previous}
               </button>
               <button
                 ref={nextRef}
@@ -988,26 +1018,26 @@ function QuizRound({
                 className="btn-primary quiz-nav__button"
                 onClick={() => void handleNext()}
                 disabled={!isAnswered || busy}
-                title={isLast ? 'Finish and see results' : 'Next question'}
+                title={m.quiz.nextTitle(isLast)}
               >
-                {completing ? 'Finishing…' : 'Next'}
+                {completing ? m.quiz.finishing : m.quiz.next}
                 <ChevronRight size={17} aria-hidden="true" />
               </button>
             </div>
           </section>
 
-          <section className="metrics-panel" aria-label="Round statistics">
-            <Metric value={String(correctCount)} label="Correct" />
+          <section className="metrics-panel" aria-label={m.quiz.roundStatsAria}>
+            <Metric value={String(correctCount)} label={m.quiz.metricCorrect} />
             <Metric
               value={runningAccuracy === null ? '—' : `${runningAccuracy}%`}
-              label="Accuracy"
+              label={m.quiz.metricAccuracy}
             />
-            <Metric value={`x${combo}`} label="Combo" />
+            <Metric value={`x${combo}`} label={m.quiz.metricCombo} />
             <Metric
               value={`${formatCount(overview.todayAnswered)}/${overview.dailyGoal}`}
-              label="Today's goal"
+              label={m.quiz.metricTodayGoal}
             />
-            <Metric value={formatCount(overview.learnedCount)} label="Learned" />
+            <Metric value={formatCount(overview.learnedCount)} label={m.quiz.metricLearned} />
           </section>
         </>
       )}

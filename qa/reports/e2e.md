@@ -203,3 +203,86 @@ Highlights: `ui-01-login-{desktop,mobile}.png`, `ui-01-home-*.png`, `ui-02-home-
 - The browser suite was rerun after the v3 feature work; all **53/53 runs, 673/673 checks** pass again (86 screenshots, `ket_words` unchanged, 5173 untouched). The current `qa/artifacts/e2e-summary.json`, `e2e-final.log`, and `screenshots/` are from this run against the built bundle with the theme toggle, background-sound switch, Shuffle controls, upper feedback slot and daily curve.
 - QA spec adjustments for v3: session POST bodies include `shuffle: true` (the UI default); Mistakes re-test entry-order checks are set-based because Shuffle is on; the account-panel check now expects two switches (Auto-play audio + Background sound); UI-05 allows the scoped `PreferencesContext.tsx` localStorage usage for theme/background-sound UI preferences while still asserting no stored progress/auth and no other runtime localStorage calls.
 - The five v3 features also have dedicated coverage in frontend Vitest (69 tests) and the QA API suite (`SHUFFLE-01`), plus integration browser checks (34/34) for feedback-slot geometry, Shuffle, light palette/persistence, the daily curve and the background-sound toggle; see the root README verification table. The updated build was `index-Dkt3YlAJ.js` + `index-C6E1d6bg.css`.
+
+## v4 addendum (2026-12-21, t14) — language switch + account default test mode
+
+Task t14 [qa-v4] independently verified phase-v4 requirements 6 (global EN/中文 language
+switch) and 7 (account default test mode, default `en-zh`) in the browser.
+
+### Final full run
+
+```
+$ .\qa\qa.cmd e2e        (built dist index-B9ufJEcQ.css / index-DvUeigy1.js, QA backend 127.0.0.1:3101, DB ket_words_test)
+[e2e] 61/61 runs passed · 911 checks (0 failed) · 120 screenshots
+[e2e] stopped the QA backend started by this run
+[e2e] protected ket_words unchanged: OK
+```
+
+- Logs/artifacts: `qa/artifacts/logs/e2e-t14-final.log`,
+  `qa/artifacts/e2e-summary.json` (final) and `qa/artifacts/e2e-summary-t14-final.json`
+  (archived copy), 120 PNGs under `qa/artifacts/screenshots/` (34 from the new cases).
+  Zero unexpected console errors / page errors / failed API responses across the run;
+  `ket_words` unchanged; port 5173 untouched; the runner stopped the QA backend it
+  started on 3101.
+- Suite size: 42 cases → 61 runs (the four new cases run at desktop 1440×960 and mobile
+  390×844). Existing 53 runs were re-run unchanged except the two QA-side adjustments
+  below; all pass.
+
+### New case results (all PASS)
+
+| Case | Runs | Checks | Screenshots | Coverage summary |
+|---|---|---|---|---|
+| UI-09 | desktop + mobile | 29 + 29 | 6 | EN/中文 switch on login/register; live translation with no reload (window marker survives); `html lang`, stored `ket-words:language`, localized titles; Chinese labels/buttons/placeholders/lead/pill; Chinese client validation (empty + invalid register); 500 `DATABASE_UNAVAILABLE`, 401 `INVALID_CREDENTIALS`, 409 `EMAIL_TAKEN` mapped to Chinese; reload persistence; loading state (`Checking your session…` → `正在检查登录状态…` live, then Chinese login); boot-error state (500 `INTERNAL_ERROR` localized, live 中文 switch, `重试` recovers to Chinese login); no horizontal overflow at 390/desktop. |
+| UI-10 | desktop + mobile | 54 + 54 | 18 | Signed-in switch on Home (topbar), account menu, library, group, en-zh quiz, spelling quiz, progress and mistakes. Live EN↔中文 at the same quiz question and on recorded spelling feedback; raw auto-play PATCH error alert re-translates live; `NO_MISTAKES` empty re-test error in Chinese. Chinese coverage: nav, hero, metrics, launcher counts/All hint/footer, quiz instructions/答案选项/题目导航/上一题/下一题/测试控制栏/自动播放单词发音/自动朗读/背景音效/朗读 `<term>`/metrics/feedback/LEARNED equivalents/确定, spelling hint/字母提示/检查答案/输入你的拼写答案/正确答案/你的答案, progress h1/metrics/headings/chart legend+aria+sr table, mistakes count/rows/re-test/mode, NO_MISTAKES error screen. Reload persistence; fresh context starts EN (device preference); 390/desktop no overflow. |
+| UI-11 | desktop + mobile | 17 + 17 | 6 | Fresh account `/api/auth/me` = 6-key User JSON with `defaultMode:"en-zh"`; account-menu select (4 options, en-zh selected, label/hint); topbar Start test → `#/test/units/all/en-zh?count=10`; library launcher (10/20 only) and group launcher (10/20/All, All → `?count=all` + hint, 20 → `?count=20`) link/select en-zh; per-test override (Spelling, Word recall) changes only that launcher and never the account select/API; reload resets override to en-zh; Mistakes re-test link `#/test/mistakes/all/en-zh`, override `zh-en`, reload back to en-zh; no overflow. |
+| UI-12 | desktop + mobile | 19 + 19 | 4 | Changing `#account-default-mode` sends exactly 6 PATCHes, each body only `{defaultMode: …}`; `/api/auth/me` matches after each; launcher + topbar Start test update live for zh-en → spelling → mixed → en-zh; after choosing spelling, reloads of `/units` and `/mistakes` show Spelling selected and `#/test/units/all/spelling?count=10` / `#/test/mistakes/all/spelling`; per-test override Word recall survives an account change to mixed (topbar + select + `/me` go mixed, launcher stays Word recall/zh-en) until reload, then launcher follows mixed; `autoPlayAudio` stayed false; reload keeps select mixed + launcher Mixed challenge; UI sign-out/sign-in and a fresh-context new login restore select mixed and Start test `#/test/units/all/mixed?count=10`; no overflow. |
+
+### Product defect found and fixed during t14
+
+1. **Topbar horizontal overflow at 921–1159px after adding the language switch** (Home;
+   medium, layout regression). Found by the existing UI-08 breakpoint spot check in the
+   first full v4 run (`breakpoint: 921px shows desktop toolbar, no overflow` failed) and
+   measured by probe `qa/artifacts/tmp/probe-921.mjs` / `qa/artifacts/logs/probe-921-t14.log`:
+   at 921×900, `document.documentElement.scrollWidth` was **962** vs viewport 921;
+   `.topbar-actions` spanned to right=962 (toolbar 230–649, theme 657–691, language switch
+   699–763, account menu 771–962), cutting off the account trigger/name. 900/920 (mobile
+   nav), 1440 and 390 were fine; the new switch pushed the 921 band over. Reported to
+   frontend-v4 with the measured boxes. **Fix (frontend-owned `src/styles.css`, t13
+   follow-up):** `.topbar-actions .account-name { display: none }` for
+   921–1159px (avatar + chevron keep the account-menu button, full name stays in the open
+   panel, name returns at ≥1160px) so a max-length (32-char) username fits. **Re-verified
+   after rebuild (index-B9ufJEcQ.css / index-DvUeigy1.js):** probe at 390 and
+   900/920/921/940/960/980/1000/1024/1080/1100/1160/1200/1280/1440 with a 32-char
+   username → `scrollWidth == innerWidth`, 0 overflow offenders; UI-08 passes desktop 35
+   + mobile 32 checks; final full run 61/61.
+
+### QA-side test adjustments (not product defects)
+
+- **UI-05** static storage scan now allows `src/i18n/I18nContext.tsx` for the
+  device-level language preference (`ket-words:language`), alongside
+  `src/context/PreferencesContext.tsx` theme/background preferences. Still asserts no
+  `.qa` references and no other `localStorage`/`sessionStorage` usage in runtime
+  sources; progress/auth remain server-backed.
+- **MISTAKE-04** was order-flaky under the default Shuffle: re-test 2 reused the first
+  re-test's `entryQ1/entryQ2` although each re-test session gets its own shuffled
+  order (run at 14:03 failed with `No correct option for topics:topic-14:reading`).
+  The case now reads `s2.entryIds[0/1]` for the second re-test (both entries are active
+  and must be answered correctly once in that session). Passes (22 checks).
+- **Timing note:** one UI-08 run hit 404 asset errors because a frontend `pnpm build`
+  replaced `dist/assets` while the runner had already loaded the previous
+  `dist/index.html`. Not a product defect; the final full run was made against a stable
+  build (frontend confirmed no rebuilds during it).
+
+### Non-blocking observation (API/DB, documented in `v4-language-default-mode.md`)
+
+`utf8mb4_bin` is a PAD SPACE collation, so a trailing-space value such as `'zh-en '`
+passes the DB CHECK if written by direct SQL; the API rejects surrounding whitespace
+(AUTH-14), so it is not reachable through the app. No fix required for the product path.
+
+Unresolved product defects at the end of t14: **0**. Fresh API test counts for v4:
+see `qa/reports/api.md` v4 addendum (51/51 tests). Consolidated report:
+[`v4-language-default-mode.md`](./v4-language-default-mode.md).
+
+## Final integration rerun (post-review copy fix)
+
+The reviewer's only visible-copy advisory (duplicated `中` in the Chinese results sentence) was fixed in `src/i18n/zh.ts` with a pinning assertion in `src/i18n/i18n.test.tsx`. After `pnpm typecheck`, `pnpm test` (10 files, 97 tests) and `pnpm build`, the full `.\qa\qa.cmd e2e` was rerun against the final bundle `index-B9ufJEcQ.css` / `index-DvUeigy1.js`: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`. The tracked `qa/artifacts/e2e-summary.json`, logs and screenshots reflect this final run; `e2e-summary-t14-final.json` remains the archived t14 snapshot.

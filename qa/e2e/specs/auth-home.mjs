@@ -307,12 +307,14 @@ export const cases = [
         // Strip comments before checking for browser-storage usage (comments may mention it).
         const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
         // v3: PreferencesContext stores device-level theme/background-sound UI
-        // preferences only; progress/auth remain server-backed.
-        const allowsUiPrefs = rel === 'src/context/PreferencesContext.tsx';
+        // preferences only; progress/auth remain server-backed. v4: I18nContext stores
+        // the device-level language preference (`ket-words:language`) in the same way;
+        // vocabulary, progress, mistakes, sessions and auth remain server-backed.
+        const allowsUiPrefs = rel === 'src/context/PreferencesContext.tsx' || rel === 'src/i18n/I18nContext.tsx';
         if (rel.startsWith('src/') && !/\.test\.(ts|tsx)$/.test(rel) && !allowsUiPrefs && /\b(localStorage|sessionStorage)\b/.test(code)) localStoreRefs.push(rel);
       }
       t.check('no .qa references in src/, public/, index.html or dist/ bundle', qaRefs.length === 0, qaRefs.join(', '));
-      t.check('no localStorage/sessionStorage calls in runtime frontend sources (except PreferencesContext UI prefs)', localStoreRefs.length === 0, localStoreRefs.join(', '));
+      t.check('no localStorage/sessionStorage calls in runtime frontend sources (except PreferencesContext UI prefs and I18nContext language preference)', localStoreRefs.length === 0, localStoreRefs.join(', '));
       t.check('dist/index.html and a built JS bundle exist', fs.existsSync(path.join(ROOT_DIR, 'dist', 'index.html')) && fs.readdirSync(path.join(ROOT_DIR, 'dist', 'assets')).some((n) => n.endsWith('.js')));
 
       // Runtime: served by the QA backend (same origin), all assets from the app origin.

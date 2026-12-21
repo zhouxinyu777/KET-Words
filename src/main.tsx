@@ -5,6 +5,7 @@ import './styles.css';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { PreferencesProvider } from './context/PreferencesContext';
+import { I18nProvider } from './i18n/I18nContext';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root was not found');
@@ -12,11 +13,13 @@ if (!rootElement) throw new Error('Root element #root was not found');
 createRoot(rootElement).render(
   <StrictMode>
     <HashRouter>
-      <PreferencesProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </PreferencesProvider>
+      <I18nProvider>
+        <PreferencesProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </PreferencesProvider>
+      </I18nProvider>
     </HashRouter>
   </StrictMode>,
 );

@@ -8,12 +8,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { SessionMode } from '../types';
 import {
   api,
-  getErrorMessage,
   isApiError,
   type LoginInput,
   type RegisterInput,
+  type SettingsUpdate,
   type User,
 } from '../lib/api';
 
@@ -22,13 +23,18 @@ export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'erro
 interface AuthContextValue {
   status: AuthStatus;
   user: User | null;
-  /** Set when the initial `/api/auth/me` check fails for a non-401 reason (e.g. network/server down). */
-  bootError: string | null;
+  /**
+   * The raw error when the initial `/api/auth/me` check fails for a non-401
+   * reason (e.g. network/server down); guards localize it at render time.
+   */
+  bootError: unknown | null;
   login: (input: LoginInput) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
   /** Persists the per-user en-zh auto-play audio switch via PATCH /api/auth/settings. */
   updateAutoPlayAudio: (enabled: boolean) => Promise<User>;
+  /** Persists the account-wide default test mode via PATCH /api/auth/settings. */
+  updateDefaultMode: (mode: SessionMode) => Promise<User>;
   /** Retries the initial session check after a boot error. */
   retry: () => Promise<void>;
   /** Drops local auth state after any user-owned endpoint answers 401. */
@@ -49,7 +55,7 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<User | null>(null);
-  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootError, setBootError] = useState<unknown | null>(null);
   const requestRef = useRef(0);
   // Deduplicates the boot-time /api/auth/me check across React StrictMode's
   // double effect in development (one session probe per page load).
@@ -74,7 +80,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setStatus('unauthenticated');
           return;
         }
-        setBootError(getErrorMessage(error));
+        setBootError(error);
         setStatus('error');
       }
     })();
@@ -125,10 +131,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     expireSession();
   }, [expireSession]);
 
-  const updateAutoPlayAudio = useCallback(
-    async (enabled: boolean): Promise<User> => {
+  /** Sends only the changed setting; 401 expires the session, other errors rethrow. */
+  const updateSettings = useCallback(
+    async (patch: SettingsUpdate): Promise<User> => {
       try {
-        const nextUser = await api.updateSettings(enabled);
+        const nextUser = await api.updateSettings(patch);
         setUser(nextUser);
         return nextUser;
       } catch (error) {
@@ -137,6 +144,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     },
     [expireSession],
+  );
+
+  const updateAutoPlayAudio = useCallback(
+    (enabled: boolean): Promise<User> => updateSettings({ autoPlayAudio: enabled }),
+    [updateSettings],
+  );
+
+  const updateDefaultMode = useCallback(
+    (mode: SessionMode): Promise<User> => updateSettings({ defaultMode: mode }),
+    [updateSettings],
   );
 
   const value = useMemo<AuthContextValue>(
@@ -148,10 +165,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
       register,
       logout,
       updateAutoPlayAudio,
+      updateDefaultMode,
       retry: bootstrap,
       expireSession,
     }),
-    [status, user, bootError, login, register, logout, updateAutoPlayAudio, bootstrap, expireSession],
+    [
+      status,
+      user,
+      bootError,
+      login,
+      register,
+      logout,
+      updateAutoPlayAudio,
+      updateDefaultMode,
+      bootstrap,
+      expireSession,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

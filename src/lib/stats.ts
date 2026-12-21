@@ -1,5 +1,6 @@
 import { PRACTICE_MODES } from '../types';
 import type { BankId, Entry, EntryProgress, PracticeMode, ProgressState } from '../types';
+import { en, type Messages } from '../i18n/en';
 import { MODE_INFO } from './modes';
 import { daysSinceEpoch } from './date';
 import { getEntryStatus } from './progress';
@@ -144,20 +145,16 @@ export function getSessionAccuracy(correct: number, total: number): number {
   return total > 0 ? percentage(correct, total) : 0;
 }
 
-export function getScoreMessage(accuracy: number): { title: string; body: string } {
-  if (accuracy === 100) {
-    return { title: 'Perfect round!', body: 'Every single answer was spot on.' };
-  }
-  if (accuracy >= 80) {
-    return { title: 'Outstanding work!', body: 'Your word bank is looking stronger.' };
-  }
-  if (accuracy >= 60) {
-    return { title: 'Nice progress!', body: 'A little review will lock those entries in.' };
-  }
-  if (accuracy >= 40) {
-    return { title: 'Good effort!', body: 'Mistakes are where the learning happens.' };
-  }
-  return { title: 'Keep going!', body: 'Try the round again and watch them stick.' };
+export function getScoreMessage(
+  accuracy: number,
+  messages: Messages = en,
+): { title: string; body: string } {
+  const score = messages.score;
+  if (accuracy === 100) return score.perfect;
+  if (accuracy >= 80) return score.great;
+  if (accuracy >= 60) return score.good;
+  if (accuracy >= 40) return score.fair;
+  return score.keepGoing;
 }
 
 export function formatCount(value: number): string {

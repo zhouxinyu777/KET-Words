@@ -6,6 +6,7 @@ import { AppRoutes } from './App';
 import { AuthProvider } from './context/AuthContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { GENERATED_VOCAB } from './data/generated';
+import { I18nProvider } from './i18n/I18nContext';
 import { getGloss } from './lib/gloss';
 import type { BankModeStats, Entry, SessionRecord } from './types';
 
@@ -82,11 +83,13 @@ function renderApp(path: string) {
   const user = userEvent.setup();
   const result = render(
     <MemoryRouter initialEntries={[path]}>
-      <PreferencesProvider>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </PreferencesProvider>
+      <I18nProvider>
+        <PreferencesProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </PreferencesProvider>
+      </I18nProvider>
     </MemoryRouter>,
   );
   return { user, ...result };
@@ -681,7 +684,7 @@ describe('KET Words auth-first app', () => {
     expect(screen.getAllByText('Missed once')).toHaveLength(2);
     expect(screen.getByRole('link', { name: /Re-test all mistakes/ })).toHaveAttribute(
       'href',
-      '/test/mistakes/all/mixed',
+      '/test/mistakes/all/en-zh',
     );
 
     await user.click(screen.getByRole('button', { name: /^Spelling/ }));
@@ -772,7 +775,7 @@ describe('KET Words auth-first app', () => {
       screen
         .getAllByRole('link', { name: /Start test/ })
         .find((link) => link.getAttribute('href')?.startsWith('/test/topics/topic-14/')),
-    ).toHaveAttribute('href', '/test/topics/topic-14/mixed?count=all');
+    ).toHaveAttribute('href', '/test/topics/topic-14/en-zh?count=all');
     group.unmount();
 
     const library = renderApp('/units');
@@ -792,7 +795,7 @@ describe('KET Words auth-first app', () => {
         .getAllByRole('link', { name: /Start test/ })
         .filter((link) => link.getAttribute('href')?.startsWith('/test/units/all/'))
         .at(-1),
-    ).toHaveAttribute('href', '/test/units/all/mixed?count=20');
+    ).toHaveAttribute('href', '/test/units/all/en-zh?count=20');
     library.unmount();
 
     // A stray count=all on a whole-library URL falls back to 10 (never sent as "all").
@@ -955,13 +958,13 @@ describe('KET Words auth-first app', () => {
       screen
         .getAllByRole('link', { name: /Start test/ })
         .find((link) => link.getAttribute('href')?.startsWith('/test/topics/topic-14/'));
-    expect(startLink()).toHaveAttribute('href', '/test/topics/topic-14/mixed?count=10');
+    expect(startLink()).toHaveAttribute('href', '/test/topics/topic-14/en-zh?count=10');
 
     await launcher.user.click(shuffle);
     expect(shuffle).not.toBeChecked();
     expect(startLink()).toHaveAttribute(
       'href',
-      '/test/topics/topic-14/mixed?count=10&shuffle=0',
+      '/test/topics/topic-14/en-zh?count=10&shuffle=0',
     );
     launcher.unmount();
 
@@ -994,7 +997,7 @@ describe('KET Words auth-first app', () => {
     await user.click(shuffle);
     expect(screen.getByRole('link', { name: /Re-test all mistakes/ })).toHaveAttribute(
       'href',
-      '/test/mistakes/all/mixed?shuffle=0',
+      '/test/mistakes/all/en-zh?shuffle=0',
     );
   });
 

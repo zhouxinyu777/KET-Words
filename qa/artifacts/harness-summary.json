@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-20T15:38:29.156Z",
+  "startedAt": "2026-12-21T06:07:41.472Z",
   "database": "ket_words_test",
   "apiPort": 3101,
   "baseUrl": "http://127.0.0.1:3101",
@@ -17,8 +17,8 @@
         "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:migrate",
         "ok": true,
         "exitCode": 0,
-        "durationMs": 396,
-        "outputTail": "Applied migration 001_initial_schema.sql\nDatabase `ket_words_test` is ready: 1 migration(s) applied, 0 already applied.",
+        "durationMs": 784,
+        "outputTail": "Applied migration 001_initial_schema.sql\nApplied migration 002_default_mode.sql\nDatabase `ket_words_test` is ready: 2 migration(s) applied, 0 already applied.",
         "errorTail": "$ node server/src/db/migrate.ts"
       },
       {
@@ -26,7 +26,7 @@
         "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:seed",
         "ok": true,
         "exitCode": 0,
-        "durationMs": 352,
+        "durationMs": 558,
         "outputTail": "  units: 30 groups, 1486 entries\n  topics: 43 groups, 1253 entries\n  roots: 3 groups, 104 entries\nSeed complete for `ket_words_test`: 3 libraries, 76 groups, 2843 entries verified.",
         "errorTail": "$ node server/src/db/seed.ts"
       }
@@ -36,7 +36,7 @@
       "entries": 2843,
       "groups": 76,
       "libraries": 3,
-      "schema_migrations": 1,
+      "schema_migrations": 2,
       "test_session_answers": 0,
       "test_sessions": 0,
       "user_daily_stats": 0,
@@ -57,7 +57,7 @@
     },
     "missingTables": [],
     "errors": [],
-    "logFile": "C:\\DSHWorkspace\\Coding\\KET-Words\\qa\\artifacts\\logs\\harness-2026-12-20T15-38-30-051Z.log"
+    "logFile": "C:\\DSHWorkspace\\Coding\\KET-Words\\qa\\artifacts\\logs\\harness-2026-12-21T06-07-42-888Z.log"
   },
   "idempotency": {
     "ok": true,
@@ -67,8 +67,8 @@
         "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:migrate",
         "ok": true,
         "exitCode": 0,
-        "durationMs": 245,
-        "outputTail": "Database `ket_words_test` is ready: 0 migration(s) applied, 1 already applied.",
+        "durationMs": 390,
+        "outputTail": "Database `ket_words_test` is ready: 0 migration(s) applied, 2 already applied.",
         "errorTail": "$ node server/src/db/migrate.ts"
       },
       {
@@ -76,7 +76,7 @@
         "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run db:seed",
         "ok": true,
         "exitCode": 0,
-        "durationMs": 326,
+        "durationMs": 495,
         "outputTail": "  units: 30 groups, 1486 entries\n  topics: 43 groups, 1253 entries\n  roots: 3 groups, 104 entries\nSeed complete for `ket_words_test`: 3 libraries, 76 groups, 2843 entries verified.",
         "errorTail": "$ node server/src/db/seed.ts"
       }
@@ -86,7 +86,7 @@
   },
   "backend": {
     "started": true,
-    "pid": 16504,
+    "pid": 17276,
     "command": "\"C:\\Users\\zhouxinyu\\AppData\\Roaming\\npm\\pnpm.cmd\" run server",
     "port": 3101,
     "logFile": "C:\\DSHWorkspace\\Coding\\KET-Words\\qa\\artifacts\\logs\\backend-qa.log",
@@ -96,7 +96,7 @@
         "ok": true,
         "status": "ok",
         "database": "up",
-        "timestamp": "2026-12-20T15:38:37.116Z"
+        "timestamp": "2026-12-21T06:07:54.078Z"
       }
     },
     "stopped": true,
@@ -109,7 +109,7 @@
       {
         "name": "GET /api/health -> 200 ok, database up",
         "ok": true,
-        "detail": "status=200 body={\"ok\":true,\"status\":\"ok\",\"database\":\"up\",\"timestamp\":\"2026-12-20T15:38:37.138Z\"}"
+        "detail": "status=200 body={\"ok\":true,\"status\":\"ok\",\"database\":\"up\",\"timestamp\":\"2026-12-21T06:07:54.108Z\"}"
       },
       {
         "name": "GET /api/libraries -> 3 libraries (units, topics, roots) with expected counts",
@@ -160,14 +160,14 @@
     "listeningBefore": true,
     "listeningAfter": true,
     "pidsBefore": [
-      16740
+      9232
     ],
     "pidsAfter": [
-      16740
+      9232
     ],
     "untouched": true
   },
   "ok": true,
   "errors": [],
-  "finishedAt": "2026-12-20T15:38:39.930Z"
+  "finishedAt": "2026-12-21T06:07:58.361Z"
 }

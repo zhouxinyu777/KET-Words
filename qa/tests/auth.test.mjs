@@ -38,6 +38,7 @@ test('[AUTH-01] register: 201 {user}, safe user JSON, cookie flags, DB row with 
   assert.equal(user.username, fixture.username);
   assert.equal(user.email, fixture.email.toLowerCase());
   assert.equal(user.autoPlayAudio, false);
+  assert.equal(user.defaultMode, 'en-zh', 'new accounts start with the en-zh default test mode (migration 002 default)');
   assert.match(user.createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   assert.ok(!/password_hash|passwordHash/i.test(res.text), 'no hash in register response');
 
@@ -62,6 +63,7 @@ test('[AUTH-01] register: 201 {user}, safe user JSON, cookie flags, DB row with 
   assert.match(dbUser.password_hash, BCRYPT_RE, 'bcrypt hash ($2b$10$, 60 chars)');
   assert.notEqual(dbUser.password_hash, fixture.password);
   assert.equal(Number(dbUser.auto_play_audio), 0);
+  assert.equal(dbUser.default_mode, 'en-zh', 'users.default_mode holds the en-zh default');
   assert.equal(countRows('users', `WHERE email = ${lit(fixture.email)}`), 1);
   assert.equal(countRows('auth_sessions', `WHERE user_id = ${lit(user.id)}`), 1);
 });
@@ -234,6 +236,7 @@ test('[AUTH-06] protected endpoints: 401 UNAUTHENTICATED for missing/garbage/tam
   const endpoints = [
     { method: 'GET', path: '/api/auth/me' },
     { method: 'PATCH', path: '/api/auth/settings', body: { autoPlayAudio: true } },
+    { method: 'PATCH', path: '/api/auth/settings', body: { defaultMode: 'zh-en' } },
     { method: 'POST', path: '/api/auth/change-password', body: { currentPassword: 'Whatever123', newPassword: 'WhateverNew123' } },
     { method: 'POST', path: '/api/answers', body: { entryId: ENTRIES.abroad.id, mode: 'en-zh', answer: 'adv 在国外；到国外' } },
     { method: 'GET', path: '/api/progress' },
@@ -354,6 +357,7 @@ test('[AUTH-09] logout revokes the session server-side (old cookie replay -> 401
   for (const ep of [
     { method: 'GET', path: '/api/auth/me' },
     { method: 'PATCH', path: '/api/auth/settings', body: { autoPlayAudio: true } },
+    { method: 'PATCH', path: '/api/auth/settings', body: { defaultMode: 'spelling' } },
     { method: 'POST', path: '/api/answers', body: { entryId: ENTRIES.abroad.id, mode: 'en-zh', answer: 'adv 在国外；到国外' } },
     { method: 'GET', path: '/api/progress' },
   ]) {
@@ -441,6 +445,7 @@ test('[AUTH-12] settings: autoPlayAudio boolean validation + persistence; change
   const me0 = await A.get('/api/auth/me');
   assert.deepEqual(sortedKeys(me0.body.user), USER_KEYS);
   assert.equal(me0.body.user.autoPlayAudio, false);
+  assert.equal(me0.body.user.defaultMode, 'en-zh');
 
   // Persist true, then false.
   let res = await toggleSetting(A, true);
@@ -457,7 +462,7 @@ test('[AUTH-12] settings: autoPlayAudio boolean validation + persistence; change
   // Invalid bodies are rejected and leave the stored value unchanged.
   assert.equal((await toggleSetting(A, true)).status, 200);
   const invalid = [
-    [{}, 'autoPlayAudio'],
+    [{}, 'body'], // v4 settings contract: at least one of autoPlayAudio/defaultMode is required
     [{ autoPlayAudio: 'yes' }, 'autoPlayAudio'],
     [{ autoPlayAudio: 1 }, 'autoPlayAudio'],
     [{ autoPlayAudio: 0 }, 'autoPlayAudio'],

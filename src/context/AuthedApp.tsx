@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AppStateScreen } from '../components/AppStateScreen';
+import { useI18n } from '../i18n/I18nContext';
 import { useAuth } from './AuthContext';
 import { ProgressProvider } from './ProgressContext';
 import { VocabProvider } from './VocabContext';
-import { api, getErrorMessage, isApiError, type LibrarySummary } from '../lib/api';
+import { api, isApiError, type LibrarySummary } from '../lib/api';
 import { buildVocabStore, type VocabStore } from '../lib/vocab';
 import type { MistakeRecord, ProgressState } from '../types';
 
@@ -18,16 +19,18 @@ interface LoadedAppData {
 type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; data: LoadedAppData }
-  | { status: 'error'; message: string };
+  | { status: 'error'; error: unknown };
 
 /**
  * Loads everything an authenticated page needs from the API:
  * library catalogue + vocabulary, progress, and active mistakes. Renders the
  * Qwerty loading/error screens until all four requests succeed, then exposes
- * the data through VocabContext and ProgressContext.
+ * the data through VocabContext and ProgressContext. The raw error is kept so
+ * the message re-translates when the language switch changes.
  */
 export function AuthedApp() {
   const { expireSession } = useAuth();
+  const { m, formatError } = useI18n();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -56,7 +59,7 @@ export function AuthedApp() {
           expireSession();
           return;
         }
-        setState({ status: 'error', message: getErrorMessage(error) });
+        setState({ status: 'error', error });
       }
     }
 
@@ -70,8 +73,8 @@ export function AuthedApp() {
     return (
       <AppStateScreen
         variant="loading"
-        title="Loading your word bank…"
-        message="Fetching the libraries and your progress."
+        title={m.app.loadingTitle}
+        message={m.app.loadingMessage}
       />
     );
   }
@@ -80,8 +83,8 @@ export function AuthedApp() {
     return (
       <AppStateScreen
         variant="error"
-        title="We couldn't load your word bank."
-        message={state.message}
+        title={m.app.loadErrorTitle}
+        message={formatError(state.error)}
         onRetry={reload}
       />
     );

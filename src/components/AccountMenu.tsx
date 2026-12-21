@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut } from 'lucide-react';
+import { SESSION_MODES } from '../types';
+import type { SessionMode } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
-import { getErrorMessage } from '../lib/api';
+import { useI18n } from '../i18n/I18nContext';
+import { isSessionMode, normalizeDefaultMode } from '../lib/modes';
 
 /**
- * Top-bar account control: shows the signed-in username, the per-user
- * auto-play audio switch (PATCH /api/auth/settings), and Sign out.
+ * Top-bar account control: shows the signed-in username, the account's default
+ * test mode, the per-user auto-play audio switch, background sound, and Sign
+ * out. Settings persist through PATCH /api/auth/settings.
  */
 export function AccountMenu() {
-  const { user, logout, updateAutoPlayAudio } = useAuth();
+  const { user, logout, updateAutoPlayAudio, updateDefaultMode } = useAuth();
   const { backgroundSound, toggleBackgroundSound } = usePreferences();
+  const { m, formatError } = useI18n();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<'toggle' | 'logout' | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'toggle' | 'mode' | 'logout' | null>(null);
+  // Store the raw error so the alert re-translates if the language switches.
+  const [error, setError] = useState<unknown | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,6 +47,23 @@ export function AccountMenu() {
 
   if (!user) return null;
 
+  const defaultMode = normalizeDefaultMode(user.defaultMode);
+
+  async function handleDefaultModeChange(next: SessionMode) {
+    if (!user || busy !== null) return;
+    if (next === defaultMode) return;
+    setError(null);
+    setBusy('mode');
+    try {
+      await updateDefaultMode(next);
+    } catch (modeError) {
+      // The select stays controlled by the server-confirmed user state.
+      setError(modeError);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function handleToggleAutoPlay() {
     if (!user || busy !== null) return;
     setError(null);
@@ -48,7 +71,7 @@ export function AccountMenu() {
     try {
       await updateAutoPlayAudio(!user.autoPlayAudio);
     } catch (toggleError) {
-      setError(getErrorMessage(toggleError));
+      setError(toggleError);
     } finally {
       setBusy(null);
     }
@@ -61,7 +84,7 @@ export function AccountMenu() {
     try {
       await logout();
     } catch (logoutError) {
-      setError(getErrorMessage(logoutError));
+      setError(logoutError);
       setBusy(null);
     }
   }
@@ -73,7 +96,7 @@ export function AccountMenu() {
         className="account-trigger"
         aria-expanded={open}
         aria-controls="account-panel"
-        aria-label={`Account menu: ${user.username}`}
+        aria-label={m.account.menuAria(user.username)}
         onClick={() => setOpen((current) => !current)}
       >
         <span className="account-avatar" aria-hidden="true">
@@ -94,12 +117,36 @@ export function AccountMenu() {
             <span>{user.email}</span>
           </div>
 
+          <div className="account-setting">
+            <label className="account-setting__label" htmlFor="account-default-mode">
+              {m.account.defaultModeLabel}
+            </label>
+            <span className="account-setting__hint" id="account-default-mode-hint">
+              {m.account.defaultModeHint}
+            </span>
+            <select
+              id="account-default-mode"
+              className="account-select"
+              value={defaultMode}
+              disabled={busy !== null}
+              aria-describedby="account-default-mode-hint"
+              onChange={(event) => {
+                const next = event.target.value;
+                if (isSessionMode(next)) void handleDefaultModeChange(next);
+              }}
+            >
+              {SESSION_MODES.map((option) => (
+                <option key={option} value={option}>
+                  {m.modes[option].name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <label className="account-switch">
             <span className="account-switch__copy">
-              <span className="account-switch__label">Auto-play audio</span>
-              <span className="account-switch__hint">
-                Speak English words in meaning-match tests
-              </span>
+              <span className="account-switch__label">{m.account.autoPlayLabel}</span>
+              <span className="account-switch__hint">{m.account.autoPlayHint}</span>
             </span>
             <input
               type="checkbox"
@@ -115,10 +162,8 @@ export function AccountMenu() {
 
           <label className="account-switch">
             <span className="account-switch__copy">
-              <span className="account-switch__label">Background sound</span>
-              <span className="account-switch__hint">
-                Feedback chimes; word audio still plays
-              </span>
+              <span className="account-switch__label">{m.account.backgroundLabel}</span>
+              <span className="account-switch__hint">{m.account.backgroundHint}</span>
             </span>
             <input
               type="checkbox"
@@ -131,9 +176,9 @@ export function AccountMenu() {
             </span>
           </label>
 
-          {error && (
+          {error !== null && (
             <p className="account-error" role="alert">
-              {error}
+              {formatError(error)}
             </p>
           )}
 
@@ -144,7 +189,7 @@ export function AccountMenu() {
             disabled={busy !== null}
           >
             <LogOut size={15} aria-hidden="true" />
-            {busy === 'logout' ? 'Signing out…' : 'Sign out'}
+            {busy === 'logout' ? m.account.signingOut : m.account.signOut}
           </button>
         </div>
       )}

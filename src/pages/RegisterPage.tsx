@@ -3,29 +3,33 @@ import { Link } from 'react-router-dom';
 import { AuthShell } from '../components/AuthShell';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { getErrorMessage, isApiError } from '../lib/api';
+import { useI18n } from '../i18n/I18nContext';
+import { isApiError } from '../lib/api';
 import { fieldErrorsFromApi, validateRegisterFields, type FieldErrors } from '../lib/authForm';
+
+type RegisterFormError = { kind: 'api'; error: unknown };
 
 /** Registration screen. The new account is signed in immediately (guest route redirects). */
 export function RegisterPage() {
-  useDocumentTitle('Create account');
+  const { m, formatError, formatFieldError } = useI18n();
+  useDocumentTitle(m.auth.createTitle);
   const { register } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState<RegisterFormError | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   function clearFieldError(field: string) {
-    if (errors[field]) setErrors((current) => ({ ...current, [field]: '' }));
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
 
-    setFormError('');
+    setFormError(null);
     const nextErrors = validateRegisterFields(username, email, password);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -36,15 +40,15 @@ export function RegisterPage() {
       // Auth state is now authenticated; GuestRoute navigates to the saved target.
     } catch (error) {
       if (isApiError(error) && error.code === 'USERNAME_TAKEN') {
-        setErrors({ username: 'That username is already taken.' });
+        setErrors({ username: { type: 'validation', key: 'usernameTaken' } });
       } else if (isApiError(error) && error.code === 'EMAIL_TAKEN') {
-        setErrors({ email: 'That email is already registered.' });
+        setErrors({ email: { type: 'validation', key: 'emailTaken' } });
       } else {
         const fieldErrors = fieldErrorsFromApi(error);
         if (Object.keys(fieldErrors).length > 0) {
           setErrors(fieldErrors);
         } else {
-          setFormError(getErrorMessage(error));
+          setFormError({ kind: 'api', error });
         }
       }
       setSubmitting(false);
@@ -53,13 +57,13 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your account."
-      lead="Save your learned words, mistakes, and audio settings, and pick up where you left off."
+      title={m.auth.createHeading}
+      lead={m.auth.createLead}
       footer={
         <>
-          Already have an account?{' '}
+          {m.auth.haveAccount}{' '}
           <Link className="text-link" to="/login">
-            Sign in
+            {m.auth.signInLink}
           </Link>
         </>
       }
@@ -67,7 +71,7 @@ export function RegisterPage() {
       <form className="auth-form" onSubmit={handleSubmit} noValidate aria-busy={submitting || undefined}>
         <div className="field">
           <label className="field__label" htmlFor="register-username">
-            Username
+            {m.auth.usernameLabel}
           </label>
           <input
             id="register-username"
@@ -75,7 +79,7 @@ export function RegisterPage() {
             type="text"
             name="username"
             autoComplete="username"
-            placeholder="3–32 letters, numbers, . _ - (no spaces)"
+            placeholder={m.auth.usernamePlaceholder}
             value={username}
             onChange={(event) => {
               setUsername(event.target.value);
@@ -89,14 +93,14 @@ export function RegisterPage() {
           />
           {errors.username && (
             <p className="field__error" id="register-username-error">
-              {errors.username}
+              {formatFieldError(errors.username)}
             </p>
           )}
         </div>
 
         <div className="field">
           <label className="field__label" htmlFor="register-email">
-            Email
+            {m.auth.emailLabel}
           </label>
           <input
             id="register-email"
@@ -104,7 +108,7 @@ export function RegisterPage() {
             type="email"
             name="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={m.auth.emailPlaceholder}
             value={email}
             onChange={(event) => {
               setEmail(event.target.value);
@@ -116,14 +120,14 @@ export function RegisterPage() {
           />
           {errors.email && (
             <p className="field__error" id="register-email-error">
-              {errors.email}
+              {formatFieldError(errors.email)}
             </p>
           )}
         </div>
 
         <div className="field">
           <label className="field__label" htmlFor="register-password">
-            Password
+            {m.auth.registerPasswordLabel}
           </label>
           <input
             id="register-password"
@@ -131,7 +135,7 @@ export function RegisterPage() {
             type="password"
             name="password"
             autoComplete="new-password"
-            placeholder="8–72 characters"
+            placeholder={m.auth.registerPasswordPlaceholder}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
@@ -145,19 +149,19 @@ export function RegisterPage() {
           />
           {errors.password && (
             <p className="field__error" id="register-password-error">
-              {errors.password}
+              {formatFieldError(errors.password)}
             </p>
           )}
         </div>
 
         {formError && (
           <p className="form-alert" role="alert">
-            {formError}
+            {formatError(formError.error)}
           </p>
         )}
 
         <button type="submit" className="btn-primary auth-submit" disabled={submitting}>
-          {submitting ? 'Creating account…' : 'Create account'}
+          {submitting ? m.auth.creatingAccount : m.auth.createAccountButton}
         </button>
       </form>
     </AuthShell>

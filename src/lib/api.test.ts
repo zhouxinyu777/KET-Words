@@ -27,6 +27,7 @@ const user: User = {
   username: 'alice',
   email: 'alice@example.com',
   autoPlayAudio: false,
+  defaultMode: 'en-zh',
   createdAt: '2026-12-20T10:00:00.000Z',
 };
 
@@ -138,11 +139,24 @@ describe('typed API client', () => {
     expect(call.init.method).toBe('POST');
     expect(call.init.body).toBeUndefined();
 
-    await api.updateSettings(true);
+    await api.updateSettings({ autoPlayAudio: true });
     call = lastCall(fetchMock);
     expect(call.url).toBe('/api/auth/settings');
     expect(call.init.method).toBe('PATCH');
     expect(JSON.parse(String(call.init.body))).toEqual({ autoPlayAudio: true });
+
+    await api.updateSettings({ defaultMode: 'zh-en' });
+    call = lastCall(fetchMock);
+    expect(call.url).toBe('/api/auth/settings');
+    expect(call.init.method).toBe('PATCH');
+    expect(JSON.parse(String(call.init.body))).toEqual({ defaultMode: 'zh-en' });
+
+    await api.updateSettings({ autoPlayAudio: false, defaultMode: 'mixed' });
+    call = lastCall(fetchMock);
+    expect(JSON.parse(String(call.init.body))).toEqual({
+      autoPlayAudio: false,
+      defaultMode: 'mixed',
+    });
 
     await api.createSession({ scopeType: 'library', libraryId: 'units', mode: 'mixed', plannedCount: 10 });
     call = lastCall(fetchMock);
@@ -196,5 +210,32 @@ describe('typed API client', () => {
 
     await api.getMistakes();
     expect(lastCall(fetchMock).url).toBe('/api/mistakes');
+  });
+
+  it('normalizes account defaultMode from legacy or invalid server payloads', async () => {
+    const { defaultMode: _omitted, ...legacyUser } = user;
+    stubFetch({ status: 200, body: { user: legacyUser } });
+    await expect(api.getMe()).resolves.toMatchObject({ defaultMode: 'en-zh' });
+
+    stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'nonsense' } } });
+    await expect(api.getMe()).resolves.toMatchObject({ defaultMode: 'en-zh' });
+
+    stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'zh-en' } } });
+    await expect(api.getMe()).resolves.toMatchObject({ defaultMode: 'zh-en' });
+
+    stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'spelling' } } });
+    await expect(api.login({ identifier: 'alice', password: 'password123' })).resolves.toMatchObject({
+      defaultMode: 'spelling',
+    });
+
+    stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'mixed' } } });
+    await expect(
+      api.register({ username: 'alice', email: 'alice@example.com', password: 'password123' }),
+    ).resolves.toMatchObject({ defaultMode: 'mixed' });
+
+    stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'zh-en' } } });
+    await expect(api.updateSettings({ autoPlayAudio: true })).resolves.toMatchObject({
+      defaultMode: 'zh-en',
+    });
   });
 });

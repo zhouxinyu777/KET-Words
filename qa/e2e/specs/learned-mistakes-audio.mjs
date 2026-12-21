@@ -170,12 +170,16 @@ export const cases = [
       await waitQuestion(page, 1);
       const s2 = await latestActiveSession(page);
       t.check('second re-test still runs both active mistakes (shuffled)', s2?.plannedCount === 2 && JSON.stringify([...s2.entryIds].sort()) === JSON.stringify([...expectedOrder].sort()), JSON.stringify(s2?.entryIds));
-      const fb2 = await submitAnswer(page, entryQ1, true);
-      t.check('second consecutive correct in the re-test shows the LEARNED badge', fb2.feedback.title === 'Correct!' && fb2.feedback.learned && fb2.feedback.learnedText === 'LEARNED', JSON.stringify({ title: fb2.feedback.title, learned: fb2.feedback.learned }));
+      // Each re-test is shuffled independently: use the second session's own question order
+      // (both entries are active and each must be answered correctly once in this re-test).
+      const entry2Q1 = byId.get(s2.entryIds[0]);
+      const entry2Q2 = byId.get(s2.entryIds[1]);
+      const fb2 = await submitAnswer(page, entry2Q1, true);
+      t.check('second consecutive correct in the re-test shows the LEARNED badge', fb2.feedback.title === 'Correct!' && fb2.feedback.learned && fb2.feedback.learnedText === 'LEARNED', JSON.stringify({ title: fb2.feedback.title, learned: fb2.feedback.learned, entry: entry2Q1.term }));
       await t.shot('learned-badge');
       await page.getByRole('button', { name: 'Next', exact: true }).click();
       await waitQuestion(page, 2);
-      const fb3 = await submitAnswer(page, entryQ2, true);
+      const fb3 = await submitAnswer(page, entry2Q2, true);
       t.check('Q2 in re-test 2 is also a second consecutive correct -> LEARNED badge', fb3.feedback.title === 'Correct!' && fb3.feedback.learned && fb3.feedback.learnedText === 'LEARNED', JSON.stringify({ title: fb3.feedback.title, learned: fb3.feedback.learned }));
       const r2 = await waitResults(page);
       t.check('re-test 2 results: 2 / 2 correct', /2 \/ 2/.test(r2.ring), r2.ring);

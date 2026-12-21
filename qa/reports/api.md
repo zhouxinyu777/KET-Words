@@ -174,3 +174,55 @@ Defects: **none** in the backend. No unresolved defect; nothing retested after a
 - `server/src/routes/sessions.ts` now accepts an optional boolean `shuffle` (default false) on `POST /api/sessions`. When true the saved `entryIds` order is randomized; when false it stays deterministic (source order for library/group, newest-first for mistakes); the selected set is unchanged. `server/API.md` and `docs/API.md` document the field.
 - New test file `qa/tests/shuffle.test.mjs` (`SHUFFLE-01`) covers explicit false/omitted order, shuffled All ordering (same set), source order for a 20-entry library selection, mistakes re-test ordering, and strict boolean validation.
 - Final command `.\qa\qa.cmd api-tests` exit 0: **9 test files, tests 48 / pass 48 / fail 0**, backend stopped, `ket_words unchanged: OK`; updated log at `qa/artifacts/api-tests-final.log`. `ket_words_test` is left as the runner leaves it; reset with `.\qa\qa.cmd db-reset` before further QA.
+
+## v4 addendum (2026-12-21, t14) — language switch + account default test mode
+
+Task: t14 [qa-v4], independent verification of phase-v4 requirements 6 (global EN/中文
+language switch) and 7 (account default test mode, initial `en-zh`). Owner: qa-v4.
+Backend under test: `server/` at t11 (`002_default_mode.sql`, `defaultMode` in every
+User JSON, `PATCH /api/auth/settings {defaultMode}`), contract `server/API.md`.
+
+### Final command evidence
+
+```
+$ .\qa\qa.cmd api-tests
+[api-tests 06:11:03] preparing ket_words_test: drop/recreate + migrate + seed + counts
+[api-tests 06:11:05]   migrate: pnpm.cmd run db:migrate -> exit 0 (693ms) OK
+[api-tests 06:11:05]   seed: pnpm.cmd run db:seed -> exit 0 (557ms) OK
+[api-tests 06:11:07]   protected database ket_words unchanged: OK
+[api-tests 06:11:08]   counts: libraries=3, groups=76 ({"roots":3,"topics":43,"units":30}), entries=2843 ({"roots":104,"topics":1253,"units":1486})
+[api-tests 06:11:09] backend healthy at http://127.0.0.1:3101 (pid 15604), 10 test file(s)
+ℹ tests 51
+ℹ pass 51
+ℹ fail 0
+[api-tests 06:12:28] node --test exited with 0
+[api-tests 06:12:28] backend stopped (pid 15604)
+[api-tests 06:12:29] ket_words unchanged: OK
+```
+
+- Full log: `qa/artifacts/logs/api-tests-t14-final.log`. 10 test files
+  (`answers-learned`, `audio-settings`, `auth`, `data`, `default-mode`, `mistakes`,
+  `robustness`, `sessions-progress`, `shuffle`, `streak`), serial. `ket_words`
+  snapshot (existence + per-table counts) unchanged before/after; backend started and
+  stopped cleanly on 3101; user Vite on 5173 and ports 3001/3002 were never contacted.
+- New/updated tests: `qa/tests/default-mode.test.mjs` (DATA-09, AUTH-13, AUTH-14);
+  `qa/tests/helpers.mjs` `USER_KEYS` now the 6-key inventory incl. `defaultMode` and
+  `userRow`/`userRowByEmail` include `default_mode`; `auth.test.mjs` AUTH-01 asserts the
+  en-zh default in JSON + DB, AUTH-06/AUTH-09 protect `PATCH {defaultMode}`, AUTH-12
+  expects the v4 empty-body detail field `body` and `defaultMode: "en-zh"`;
+  `data.test.mjs` DATA-01 expects two migrations
+  (`001_initial_schema`, `002_default_mode`); `streak.test.mjs` STREAK-03 key inventory
+  includes `defaultMode`.
+
+### Case results (v4 API side)
+
+| Case | Verdict | Evidence (assertions exercised) |
+|---|---|---|
+| DATA-09 | PASS | `[DATA-09]` on ket_words_test: `users.default_mode` is `varchar(16) NOT NULL DEFAULT 'en-zh'`, utf8mb4/utf8mb4_bin; `chk_users_default_mode` CHECK exists naming all four modes; `schema_migrations` = `001_initial_schema`, `002_default_mode`. Raw insert without `default_mode` → `en-zh`; direct updates to `EN-ZH`, `Zh-En`, `SPELLING`, `Mixed`, `en_zh`, `zh_en`, `listening`, `''`, `' zh-en'`, `'mixed\t'`, `'mixed\n'` are rejected by the DB CHECK with no row change; valid `zh-en` accepted. User at `mixed`: hand-running `002_default_mode.sql` twice + `db:migrate` again → exit 0, row/settings/schema/migration rows unchanged, still one CHECK. Upgrade scenario on `ket_words_test_upgrade002` (dropped afterwards): apply 001, insert two pre-002 users (one `auto_play_audio=1`, explicit `created_at`), apply 002 → column/CHECK added, both rows backfilled `en-zh`, every other column incl. `updated_at` byte-identical; second 002 run no-op with one CHECK; existing `spelling` not reset; `EN-ZH` rejected; new row defaults `en-zh`. Observation: utf8mb4_bin is PAD SPACE, so `'zh-en '` (trailing space) passes the DB CHECK — direct SQL only; the API rejects surrounding whitespace (AUTH-14), so no app path can store it. |
+| AUTH-13 | PASS | `[AUTH-13]`: register 201 → 6-key User JSON `{autoPlayAudio, createdAt, defaultMode, email, id, username}` with `defaultMode:"en-zh"`, `autoPlayAudio:false`; DB `default_mode='en-zh'`; `/api/auth/me` equals register user; login by email and username return the same JSON; after a correct answer + session start/complete, `/me`, DB and fresh login still `en-zh`; raw DB insert without `default_mode` → `en-zh`. |
+| AUTH-14 | PASS | `[AUTH-14]`: each of `zh-en`, `spelling`, `mixed`, `en-zh` → 200 `{user}` (6 keys), `/me`, DB and fresh login agree, `autoPlayAudio` stays false; `{autoPlayAudio:true, defaultMode:"mixed"}` applies both; autoPlayAudio-only preserves defaultMode; defaultMode-only preserves autoPlayAudio (DB 1). 22 invalid bodies → 400 `VALIDATION_ERROR` with details naming `body`/`defaultMode`/`autoPlayAudio`/`role`/`userId`/`id` and no row change: `{}`, wrong case, surrounding whitespace, `zh_en`, unknown mode, `''`, `null`, number, boolean, array, object, unknown fields, wrong-typed autoPlayAudio alone and combined with valid/invalid defaultMode (all-or-nothing); 4 non-object JSON bodies → 400; missing/garbage cookies → 401 `UNAUTHENTICATED` with nothing written. Isolation: Alice `mixed` leaves Bob `en-zh`; Bob `spelling` leaves Alice `mixed`; Bob requests carrying Alice's `userId`/`id`/`username`/`email` rejected with both user snapshots unchanged. After answers + logout, fresh logins restore each user's persisted mode; DB rows match. |
+
+Defects from the API/DB side: **0 product defects** (the trailing-space DB nuance is a
+non-blocking observation, unreachable via the API). The database was reset by the runner
+at the start of this run and is left in that state; run `.\qa\qa.cmd db-reset` before
+further QA.

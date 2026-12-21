@@ -1,7 +1,9 @@
 # KET Words v2 — requirements traceability matrix
 
-Owner: qa-engineer (t6). Source of truth for *what must be proven*, mapping the ten
-requested changes and the agreed edge cases to concrete, executable test cases in
+Owner: qa-engineer (t6; v4 additions in t14). Source of truth for *what must be proven*,
+mapping the ten original requested changes (R1–R10), the two v4 additions — R11 (global
+English / Chinese language switch) and R12 (account default test mode) — and the agreed
+edge cases to concrete, executable test cases in
 [`acceptance-test-plan.md`](./acceptance-test-plan.md).
 
 Legend
@@ -36,7 +38,7 @@ Scope notes agreed by the team
 |---|---|---|---|---|---|
 | **R1** | Qwerty Learner-style UI per approved mockups | Dark theme matches the approved `.qa/preview` home/quiz/progress mockups (palette, typography, layout); works at 1440×960 and 390×844; no horizontal overflow; no console errors; production code never reads `.qa/`; approved metrics panels present (Correct, Accuracy, Combo, Today's goal, Learned) | UI-05 (static scan), UI-07 (a11y/DOM hooks) | UI-01, UI-02, UI-03, UI-04, UI-05, UI-07, UI-08 | t8 browser QA, screenshots under `qa/artifacts/screenshots/`, `qa/reports/e2e.md` |
 | **R2** | MySQL backend | Clean `ket_words_test` can be created from scratch and seeded with the backend's own migrate/seed commands; 3 libraries / 76 groups / 2,843 entries; API reads vocabulary from MySQL; data survives server restart; QA never touches `ket_words` | DATA-01, DATA-02, DATA-04, DATA-07, HARNESS-01, HARNESS-02 | UI-05 | `qa/tools/run-mysql-harness.mjs`, t7 DB/API suite, `qa/reports/api.md` |
-| **R3** | User management | Register / login / logout / me with validation, duplicate-email rejection, bcrypt hashing, HttpOnly cookie auth, uniform errors, protected APIs 401, account settings, strict per-user isolation; unauthenticated visitors see login/register; logout clears access | AUTH-01…AUTH-10, AUTH-12 | UI-06, AUTH-11, AUDIO-05 | t7 auth suite, t8 browser QA |
+| **R3** | User management | Register / login / logout / me with validation, duplicate-email rejection, bcrypt hashing, HttpOnly cookie auth, uniform errors, protected APIs 401, account settings, strict per-user isolation; unauthenticated visitors see login/register; logout clears access | AUTH-01…AUTH-10, AUTH-12…AUTH-14 | UI-06, AUTH-11, AUDIO-05 | t7 auth suite, t8 browser QA |
 | **R4** | DB stores libraries / groups / entries / user progress / user mistakes | Schema contains those tables (+ mode stats, daily stats, sessions) with FKs/keys; all 2,843 entries match `generated.ts`; answer writes update progress + mistakes rows; no orphan rows; seed preserves user data | DATA-01…DATA-08, LEARN-06, MISTAKE-01 | PROG-02 | t7 schema + DB assertions |
 | **R5** | PREVIOUS / NEXT on every quiz question | Both controls are rendered on every question in every mode and scope; PREVIOUS returns to the previous question showing its recorded feedback without re-scoring; NEXT goes forward / to results; edge questions disable rather than hide the control; works with auto-advance timer; skipped questions are not counted | — | NAV-01, NAV-02, NAV-03, NAV-04, NAV-05, NAV-06 | t8 browser QA |
 | **R6** | Test counts 10 / 20 / All for group scopes | Group launchers (unit, topic, root group) offer 10/20/All; All = every entry in the group (fixtures: 58, 87/61, 49/36/19); 10/20 capped at group size; whole-library stays 10/20 only; session API validates counts and stores them; no duplicate entries in a single-mode round; completion totals consistent | COUNT-05, COUNT-06, COUNT-07 | COUNT-01, COUNT-02, COUNT-03, COUNT-04 | t7 API suite, t8 browser QA |
@@ -44,6 +46,8 @@ Scope notes agreed by the team
 | **R8** | Mark LEARNED after answering the same entry correctly twice | First correct → streak 1, not learned. Second consecutive correct (same entry) → learned. Correct→wrong→correct → not learned. Wrong after learned → learned cleared, streak reset, entry returns to active mistakes. Learned state is per user + entry and persists across sessions; shown as LEARNED in UI | LEARN-01…LEARN-06, MISTAKE-02, MISTAKE-03 | UI-03 (LEARNED badge visible after two corrects), PROG-01 | t7 learned suite, t8 browser QA |
 | **R9** | en-zh auto-play word audio switch persisted per user | Switch is present in the en-zh quiz, initial value comes from the signed-in user's server settings; toggling persists immediately to MySQL; after reload and fresh login the same value is restored; other users are unaffected; when on, each en-zh question automatically speaks the English word via `speechSynthesis`; when off, no auto speech (manual play still works); graceful when speech is unavailable | AUTH-12, AUDIO-02, AUDIO-05 (API persistence) | AUDIO-01, AUDIO-03, AUDIO-04, AUDIO-05, AUDIO-06 | t7 settings suite, t8 browser QA |
 | **R10** | Remove day-streak from Home and Progress; no daily-practice requirement | No day-streak / streak-days metric or copy on Home, Progress or the quiz metrics panel; no day-streak fields in API responses or schema (no `practiceDays`, no `streak` days); no daily-practice gate — a test can be started any time even with zero answers today; daily goal / today's answered stays as a soft stat | STREAK-03, PROG-01, COUNT-05 (start with 0 today) | STREAK-01, STREAK-02, STREAK-04, STREAK-05 | t7 schema/API suite, t8 browser QA |
+| **R11** | Global English / Chinese language switch for all system copy (v4 requirement 6) | An EN / 中文 switch is visible and usable on login/register, loading and boot-error states, the signed-in app (topbar), the quiz toolbar and progress/mistakes; switching translates every consumer live without a page reload; the choice persists per browser across real reloads (`ket-words:language`, `html lang`, document title) and is device-level (not account data); Chinese covers system instructions, buttons, feedback, validation, server API error codes and aria-labels/titles/placeholders; vocabulary terms, clues and API data are untouched; no horizontal overflow at 1440×960 or 390×844 | — (browser-only; API copy is mapped by error code in the UI) | UI-09, UI-10 | t8/v4 browser QA (`qa/e2e/specs/i18n-default-mode.mjs`, screenshots, `qa/reports/e2e.md` v4 addendum) |
+| **R12** | Account default test mode setting: en-zh / zh-en / spelling / mixed, initial default en-zh (v4 requirement 7) | `users.default_mode` exists (VARCHAR(16) NOT NULL DEFAULT 'en-zh', exact CHECK on the four modes); migration 002 backfills existing accounts to en-zh without touching other columns and is idempotent (runner + hand re-run); every User JSON has exactly 6 keys incl. `defaultMode`; new accounts are en-zh; `PATCH /api/auth/settings` accepts `defaultMode` (and both fields), rejects unknown/invalid/case/whitespace/wrong-type values atomically, preserves the other setting, persists per user across logins, and is isolated/401-protected; account menu has a labelled 4-option select; default-mode changes PATCH only `{defaultMode}` and update the select, topbar Start test, library/group launchers and Mistakes re-test live; per-test override wins for that launcher until it unmounts; persists across reload, UI sign-out/in and a fresh browser login | DATA-09, AUTH-13, AUTH-14 | UI-11, UI-12 | t14 API suite + v4 browser QA (`qa/e2e/specs/i18n-default-mode.mjs`, `qa/reports/api.md` + `e2e.md` v4 addenda) |
 
 ## 2. Edge case → test coverage
 
@@ -68,6 +72,8 @@ Scope notes agreed by the team
 | **E17** | Progress persistence | Progress survives logout/login, reload and server restart; aggregates (per bank/mode accuracy, today's answered, tests completed) are correct; no cross-user leak; no streak fields | PROG-01, PROG-02, DATA-07 |
 | **E18** | Harness isolation & seed repeatability | `ket_words_test` recreated from scratch, migrate+seed repeatable, never touches `ket_words` or port 5173, refuses unsafe DB names/ports | HARNESS-01, HARNESS-02, DATA-02 |
 | **E19** | API robustness | Malformed JSON, wrong types, unknown routes/methods, duplicate keys, SQL-injection-shaped payloads, oversized strings → 4xx JSON errors (no 5xx), no stack traces/secrets, parameterized SQL | API-01 |
+| **E20** | Language switch & device persistence | EN/中文 switch present and usable on auth, loading, error, app, quiz, progress and mistakes; live switch without reload; persists across reload; device-level default EN in a fresh context; Chinese validation + API error code mapping + aria/system copy; no overflow at 390px/desktop | UI-09, UI-10 |
+| **E21** | Default test mode | Fresh + upgraded accounts default to en-zh; User JSON exact 6 keys; PATCH defaultMode (each mode/both/partial) validates strictly and persists per user; select + launchers + Mistakes re-test + Start test honor the default; per-test override wins until reload; account-menu change updates UI live and survives reload/re-login | DATA-09, AUTH-13, AUTH-14, UI-11, UI-12 |
 
 ## 3. Case index (must exist in the acceptance test plan)
 
@@ -77,9 +83,11 @@ this matrix and the plan agree (every requirement R1–R10 and case ID on both s
 | Area | Case IDs | Primary environment |
 |---|---|---|
 | Harness | HARNESS-01, HARNESS-02 | Node harness + MySQL CLI (`qa/tools/`) |
-| Visual / UI baseline | UI-01…UI-08 | Headless Chrome, 1440×960 + 390×844 |
-| Data & MySQL | DATA-01…DATA-08 | Backend migrate/seed + MySQL + API |
-| Auth & users | AUTH-01…AUTH-12 | API + browser |
+| Visual / UI baseline | UI-01…UI-12 | Headless Chrome, 1440×960 + 390×844 |
+| Data & MySQL | DATA-01…DATA-09 | Backend migrate/seed + MySQL + API |
+| Auth & users | AUTH-01…AUTH-14 | API + browser |
+| Language switch (R11) | UI-09, UI-10 | Browser (headless Chrome) |
+| Default test mode (R12) | DATA-09, AUTH-13, AUTH-14, UI-11, UI-12 | API + MySQL + browser |
 | Quiz navigation | NAV-01…NAV-06 | Browser |
 | Test counts | COUNT-01…COUNT-07 | Browser + session API |
 | Answer feedback | ANS-01…ANS-07, COMBO-01 | Browser + answer API |

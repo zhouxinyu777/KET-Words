@@ -10,6 +10,8 @@ import type {
   SessionRecord,
   SessionScopeType,
 } from '../types';
+import { en, type Language, type Messages } from '../i18n/en';
+import { normalizeDefaultMode } from './modes';
 
 /** Public user JSON returned by /api/auth/* (never includes credentials). */
 export interface User {
@@ -17,6 +19,8 @@ export interface User {
   username: string;
   email: string;
   autoPlayAudio: boolean;
+  /** Account-wide default test mode. Normalized to 'en-zh' if a legacy server omits it. */
+  defaultMode: SessionMode;
   createdAt: string;
 }
 
@@ -96,6 +100,25 @@ export interface LoginInput {
   password: string;
 }
 
+/**
+ * Partial account-settings update: at least one field. The API sends only the
+ * supplied fields, so changing the default mode leaves auto-play untouched.
+ */
+export type SettingsUpdate =
+  | { autoPlayAudio: boolean; defaultMode?: SessionMode }
+  | { defaultMode: SessionMode; autoPlayAudio?: boolean };
+
+/**
+ * Legacy servers predate `defaultMode`; normalize every user response so the
+ * rest of the app can rely on a valid mode (default en-zh).
+ */
+function normalizeUser(user: User): User {
+  return {
+    ...user,
+    defaultMode: normalizeDefaultMode((user as { defaultMode?: unknown }).defaultMode),
+  };
+}
+
 interface ErrorEnvelope {
   error?: {
     code?: unknown;
@@ -127,14 +150,35 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
-/** Human-readable message for any thrown value; API validation details win over generic text. */
-export function getErrorMessage(error: unknown): string {
+/**
+ * Human-readable message for any thrown value, localized through the message
+ * dictionary for the active language. API errors are mapped by machine code
+ * (`VALIDATION_ERROR`, `NO_MISTAKES`, `NETWORK_ERROR`, ...); validation
+ * details win when the server sent them (they are localized client-side via
+ * `auth.validation.serverMessage`). Unknown codes fall back to the server's
+ * own message in English and to the localized generic error in Chinese.
+ */
+export function getErrorMessage(
+  error: unknown,
+  messages: Messages = en,
+  language: Language = 'en',
+): string {
+  const errors = messages.errors;
   if (isApiError(error)) {
+    const mapped =
+      error.code === 'HTTP_ERROR'
+        ? errors.httpStatus(error.status)
+        : errors.byCode[error.code];
+    if (language === 'zh') {
+      return mapped ?? errors.fallback;
+    }
     if (error.details.length > 0) return error.details.map((issue) => issue.message).join(' ');
-    return error.message;
+    return mapped ?? error.message ?? errors.fallback;
   }
-  if (error instanceof Error && error.message) return error.message;
-  return 'Something went wrong. Please try again.';
+  if (error instanceof Error && error.message) {
+    return language === 'zh' ? errors.fallback : error.message;
+  }
+  return errors.fallback;
 }
 
 function readErrorEnvelope(payload: unknown): { code?: string; message?: string; details: FieldIssue[] } {
@@ -191,7 +235,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError(
       0,
       'NETWORK_ERROR',
-      'Could not reach the server. Check your connection and try again.',
+      en.errors.byCode.NETWORK_ERROR ?? en.errors.fallback,
     );
   }
 
@@ -210,7 +254,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError(
       response.status,
       envelope.code ?? 'HTTP_ERROR',
-      envelope.message ?? `Request failed (${response.status}).`,
+      envelope.message ?? en.errors.httpStatus(response.status),
       envelope.details,
     );
   }
@@ -237,7 +281,7 @@ export const api = {
       method: 'POST',
       body: { username: input.username, email: input.email, password: input.password },
     });
-    return data.user;
+    return normalizeUser(data.user);
   },
 
   async login(input: LoginInput): Promise<User> {
@@ -245,7 +289,7 @@ export const api = {
       method: 'POST',
       body: { identifier: input.identifier, password: input.password },
     });
-    return data.user;
+    return normalizeUser(data.user);
   },
 
   async logout(): Promise<void> {
@@ -254,15 +298,18 @@ export const api = {
 
   async getMe(signal?: AbortSignal): Promise<User> {
     const data = await request<{ user: User }>('/api/auth/me', { signal });
-    return data.user;
+    return normalizeUser(data.user);
   },
 
-  async updateSettings(autoPlayAudio: boolean): Promise<User> {
+  async updateSettings(input: SettingsUpdate): Promise<User> {
+    const body: Record<string, unknown> = {};
+    if (input.autoPlayAudio !== undefined) body.autoPlayAudio = input.autoPlayAudio;
+    if (input.defaultMode !== undefined) body.defaultMode = input.defaultMode;
     const data = await request<{ user: User }>('/api/auth/settings', {
       method: 'PATCH',
-      body: { autoPlayAudio },
+      body,
     });
-    return data.user;
+    return normalizeUser(data.user);
   },
 
   async getProgress(signal?: AbortSignal): Promise<ProgressState> {

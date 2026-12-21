@@ -4,8 +4,9 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useI18n } from '../i18n/I18nContext';
 import type { BankId } from '../types';
-import { BANK_META, BANK_ORDER } from '../lib/banks';
+import { BANK_ORDER } from '../lib/banks';
 import { getGloss } from '../lib/gloss';
 import {
   formatCount,
@@ -23,7 +24,8 @@ import { SessionList } from '../components/SessionList';
 type BankFilter = 'all' | BankId;
 
 export function ProgressPage() {
-  useDocumentTitle('Progress');
+  const { m } = useI18n();
+  useDocumentTitle(m.progress.heading);
   const { store } = useVocab();
   const { progress, mistakes } = useProgress();
   const [bankFilter, setBankFilter] = useState<BankFilter>('all');
@@ -44,17 +46,17 @@ export function ProgressPage() {
     <div className={`progress-main${activeBank ? ` bank-tone--${activeBank}` : ''}`}>
       <header className="progress-head">
         <div>
-          <h1>Progress</h1>
-          <p>Every answer is saved to your account.</p>
+          <h1>{m.progress.heading}</h1>
+          <p>{m.progress.lead}</p>
         </div>
-        <div className="segmented" role="group" aria-label="Library filter">
+        <div className="segmented" role="group" aria-label={m.progress.libraryFilterAria}>
           <button
             type="button"
             className={`segmented-button${bankFilter === 'all' ? ' is-active' : ''}`}
             aria-pressed={bankFilter === 'all'}
             onClick={() => setBankFilter('all')}
           >
-            All libraries
+            {m.progress.allLibraries}
           </button>
           {BANK_ORDER.map((bank) => (
             <button
@@ -67,26 +69,26 @@ export function ProgressPage() {
               onClick={() => setBankFilter(bank)}
             >
               <span className="segmented-dot" aria-hidden="true" />
-              {BANK_META[bank].navLabel}
+              {m.banks[bank].navLabel}
             </button>
           ))}
         </div>
       </header>
 
-      <section className="metrics-panel metrics-panel--four" aria-label="Progress at a glance">
-        <Metric value={formatCount(collection.practised)} label="Explored" />
+      <section className="metrics-panel metrics-panel--four" aria-label={m.progress.metricsAria}>
+        <Metric value={formatCount(collection.practised)} label={m.progress.explored} />
         <Metric
           value={answers.accuracy === null ? '—' : `${answers.accuracy}%`}
-          label="Accuracy"
+          label={m.progress.accuracy}
         />
-        <Metric value={formatCount(collection.learnedCount)} label="Learned" />
-        <Metric value={formatCount(progress.summary.testsCompleted)} label="Tests" />
+        <Metric value={formatCount(collection.learnedCount)} label={m.progress.learned} />
+        <Metric value={formatCount(progress.summary.testsCompleted)} label={m.progress.tests} />
       </section>
 
       <section className="dash-card daily-chart-card" aria-labelledby="daily-progress-heading">
         <div className="dash-head">
-          <h2 id="daily-progress-heading">Daily progress</h2>
-          <span className="dash-head-meta">Last 30 days · all libraries</span>
+          <h2 id="daily-progress-heading">{m.progress.dailyHeading}</h2>
+          <span className="dash-head-meta">{m.progress.dailyMeta}</span>
         </div>
         <DailyProgressChart
           dailyStats={progress.dailyStats}
@@ -97,43 +99,55 @@ export function ProgressPage() {
       <div className="progress-grid">
         <section className="dash-card" aria-labelledby="learned-heading">
           <div className="dash-head">
-            <h2 id="learned-heading">Learning progress</h2>
-            <span className="dash-head-meta">{formatCount(collection.totalEntries)} entries</span>
+            <h2 id="learned-heading">{m.progress.learningProgressHeading}</h2>
+            <span className="dash-head-meta">
+              {m.progress.entriesMeta(formatCount(collection.totalEntries))}
+            </span>
           </div>
           <LearnedSummary stats={collection} />
         </section>
 
         <section className="dash-card" aria-labelledby="accuracy-heading">
           <div className="dash-head">
-            <h2 id="accuracy-heading">Accuracy by mode</h2>
-            <span className="dash-head-meta">{formatCount(answers.totalAnswers)} answers</span>
+            <h2 id="accuracy-heading">{m.progress.accuracyByModeHeading}</h2>
+            <span className="dash-head-meta">
+              {m.progress.answersMeta(formatCount(answers.totalAnswers))}
+            </span>
           </div>
 
           <div className="mode-list">
-            {modeAccuracies.map((mode) => (
-              <div className="mode-row" key={mode.mode}>
-                <div className="mode-row-head">
-                  <span className="mode-row-name">{mode.name}</span>
-                  <span className="mode-row-pct">
-                    {mode.accuracy === null ? '—' : `${mode.accuracy}%`}
-                  </span>
+            {modeAccuracies.map((mode) => {
+              const modeName = m.modes[mode.mode].name;
+              return (
+                <div className="mode-row" key={mode.mode}>
+                  <div className="mode-row-head">
+                    <span className="mode-row-name">{modeName}</span>
+                    <span className="mode-row-pct">
+                      {mode.accuracy === null ? '—' : `${mode.accuracy}%`}
+                    </span>
+                  </div>
+                  <div
+                    className="progress-track"
+                    role="img"
+                    aria-label={
+                      mode.total > 0
+                        ? m.progress.modeAccuracyAria(
+                            modeName,
+                            mode.accuracy ?? 0,
+                            formatCount(mode.correct),
+                            formatCount(mode.total),
+                          )
+                        : m.progress.modeNotPractisedAria(modeName)
+                    }
+                  >
+                    <span
+                      className="progress-fill"
+                      style={{ width: `${mode.accuracy ?? 0}%` }}
+                    />
+                  </div>
                 </div>
-                <div
-                  className="progress-track"
-                  role="img"
-                  aria-label={
-                    mode.total > 0
-                      ? `${mode.name}: ${mode.accuracy}% accuracy, ${formatCount(mode.correct)} correct out of ${formatCount(mode.total)} ${mode.total === 1 ? 'answer' : 'answers'}`
-                      : `${mode.name}: not practised yet`
-                  }
-                >
-                  <span
-                    className="progress-fill"
-                    style={{ width: `${mode.accuracy ?? 0}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
@@ -141,9 +155,11 @@ export function ProgressPage() {
       <div className="progress-grid">
         <section className="dash-card" aria-labelledby="review-heading">
           <div className="dash-head">
-            <h2 id="review-heading">Worth another look</h2>
+            <h2 id="review-heading">{m.progress.worthAnotherLook}</h2>
             <span className="dash-head-meta">
-              {reviewMistakes.length > 0 ? `${reviewMistakes.length} to revisit` : 'All clear'}
+              {reviewMistakes.length > 0
+                ? m.progress.toRevisit(reviewMistakes.length)
+                : m.progress.allClear}
             </span>
           </div>
 
@@ -157,7 +173,11 @@ export function ProgressPage() {
                     <Link
                       className="review-row"
                       to={store.getGroupPathForEntry(entry)}
-                      aria-label={`Review ${entry.term}: ${getGloss(entry)} in ${group?.title ?? entry.groupId}`}
+                      aria-label={m.progress.reviewAria(
+                        entry.term,
+                        getGloss(entry),
+                        group?.title ?? entry.groupId,
+                      )}
                     >
                       <div className="review-row__main">
                         <span className="review-word">{entry.term}</span>
@@ -165,7 +185,10 @@ export function ProgressPage() {
                       </div>
                       <StreakPips
                         streak={mistake.progress.correctStreak}
-                        label={`${entry.term}: ${Math.min(mistake.progress.correctStreak, 2)} correct in a row; 2 marks it learned`}
+                        label={m.learn.streakEntryAria(
+                          entry.term,
+                          Math.min(mistake.progress.correctStreak, 2),
+                        )}
                       />
                     </Link>
                   </li>
@@ -177,26 +200,26 @@ export function ProgressPage() {
               <Sparkles size={20} aria-hidden="true" />
               <p>
                 {progress.summary.totalAnswers === 0
-                  ? 'Your review list will appear after your first test.'
-                  : 'No active mistakes right now. Wrong answers stay here until you answer them correctly twice in a row.'}
+                  ? m.progress.emptyFirstTest
+                  : m.progress.emptyNoMistakes}
               </p>
             </div>
           )}
 
           <div className="review-footer">
             <Link className="text-link" to="/mistakes">
-              Review all mistakes <ArrowRight size={14} aria-hidden="true" />
+              {m.progress.reviewAllMistakes} <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         </section>
 
         <section className="dash-card" aria-labelledby="recent-progress-heading">
           <div className="dash-head">
-            <h2 id="recent-progress-heading">Recent tests</h2>
+            <h2 id="recent-progress-heading">{m.progress.recentTests}</h2>
             <span className="dash-head-meta">
               {progress.summary.testsCompleted > 0
-                ? `${formatCount(progress.summary.testsCompleted)} total`
-                : 'No tests yet'}
+                ? m.progress.totalTests(formatCount(progress.summary.testsCompleted))
+                : m.progress.noTests}
             </span>
           </div>
 
@@ -205,7 +228,7 @@ export function ProgressPage() {
           ) : (
             <div className="empty-panel">
               <Sparkles size={20} aria-hidden="true" />
-              <p>Completed tests will show up here, including score, mode, and scope.</p>
+              <p>{m.progress.emptyTests}</p>
             </div>
           )}
         </section>

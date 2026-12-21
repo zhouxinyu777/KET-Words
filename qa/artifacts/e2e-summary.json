@@ -11,17 +11,17 @@
       "height": 844
     }
   },
-  "startedAt": "2026-12-21T04:41:35.641Z",
-  "finishedAt": "2026-12-21T04:44:58.333Z",
+  "startedAt": "2026-12-21T06:56:19.369Z",
+  "finishedAt": "2026-12-21T07:00:44.498Z",
   "filter": null,
   "protectedDatabaseUnchanged": true,
   "totals": {
-    "runs": 53,
-    "passed": 53,
+    "runs": 61,
+    "passed": 61,
     "failed": 0,
-    "checks": 673,
+    "checks": 911,
     "failedChecks": 0,
-    "screenshots": 86
+    "screenshots": 120
   },
   "results": [
     {
@@ -143,8 +143,8 @@
         "qa/artifacts/screenshots/ui-01-home-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:35.852Z",
-      "durationMs": 1778
+      "startedAt": "2026-12-21T06:56:19.589Z",
+      "durationMs": 1950
     },
     {
       "id": "UI-01",
@@ -265,8 +265,8 @@
         "qa/artifacts/screenshots/ui-01-home-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:37.630Z",
-      "durationMs": 1631
+      "startedAt": "2026-12-21T06:56:21.539Z",
+      "durationMs": 1729
     },
     {
       "id": "UI-02",
@@ -375,8 +375,8 @@
         "qa/artifacts/screenshots/ui-02-group-unit-01-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:39.261Z",
-      "durationMs": 2054
+      "startedAt": "2026-12-21T06:56:23.268Z",
+      "durationMs": 2236
     },
     {
       "id": "UI-02",
@@ -407,12 +407,12 @@
         {
           "name": "Home metrics are Today's goal, Explored, Learned, Accuracy",
           "ok": true,
-          "detail": "[{\"label\":\"Today's goal\",\"value\":\"4/10\"},{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
+          "detail": "[{\"label\":\"Today's goal\",\"value\":\"4/10\"},{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
         },
         {
           "name": "Home metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Today's goal\":\"4/10\",\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Today's goal\":\"4/10\",\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+          "detail": "ui={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
         },
         {
           "name": "Home has no day-streak / daily-practice wording",
@@ -485,8 +485,8 @@
         "qa/artifacts/screenshots/ui-02-group-unit-01-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:41.315Z",
-      "durationMs": 1803
+      "startedAt": "2026-12-21T06:56:25.504Z",
+      "durationMs": 1930
     },
     {
       "id": "UI-03",
@@ -507,12 +507,12 @@
         {
           "name": "topbar has the quiz toolbar with scope/mode labels",
           "ok": true,
-          "detail": "Learning a Language Meaning match Auto-play Background Exit"
+          "detail": "Learning a Language Meaning match Auto-play Background EN 中文 Exit"
         },
         {
           "name": "prompt word is shown",
           "ok": true,
-          "detail": "vocabulary"
+          "detail": "say"
         },
         {
           "name": "four answer options are rendered",
@@ -614,8 +614,8 @@
         "qa/artifacts/screenshots/ui-03-learned-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:43.118Z",
-      "durationMs": 1515
+      "startedAt": "2026-12-21T06:56:27.434Z",
+      "durationMs": 1598
     },
     {
       "id": "UI-03",
@@ -636,12 +636,12 @@
         {
           "name": "topbar has the quiz toolbar with scope/mode labels",
           "ok": true,
-          "detail": "Learning a Language Meaning match Auto-play Background Exit"
+          "detail": "Learning a Language Meaning match Auto-play Background EN 中文 Exit"
         },
         {
           "name": "prompt word is shown",
           "ok": true,
-          "detail": "speaking"
+          "detail": "say"
         },
         {
           "name": "four answer options are rendered",
@@ -743,8 +743,8 @@
         "qa/artifacts/screenshots/ui-03-learned-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:44.633Z",
-      "durationMs": 1307
+      "startedAt": "2026-12-21T06:56:29.032Z",
+      "durationMs": 1394
     },
     {
       "id": "UI-04",
@@ -755,17 +755,17 @@
         {
           "name": "Progress metrics are Explored, Accuracy, Learned, Tests",
           "ok": true,
-          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
+          "detail": "[{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
         },
         {
           "name": "Progress metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
+          "detail": "ui={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
         },
         {
           "name": "learning-progress legend is rendered",
           "ok": true,
-          "detail": "0% learned Learned 1 Learning 2 Not started 2840"
+          "detail": "0% learned Learned 1 Learning 1 Not started 2841"
         },
         {
           "name": "review list shows the active mistake (able)",
@@ -811,8 +811,8 @@
         "qa/artifacts/screenshots/ui-04-progress-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:45.940Z",
-      "durationMs": 1179
+      "startedAt": "2026-12-21T06:56:30.426Z",
+      "durationMs": 1268
     },
     {
       "id": "UI-04",
@@ -879,8 +879,8 @@
         "qa/artifacts/screenshots/ui-04-progress-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:47.119Z",
-      "durationMs": 1028
+      "startedAt": "2026-12-21T06:56:31.694Z",
+      "durationMs": 1113
     },
     {
       "id": "UI-05",
@@ -894,7 +894,7 @@
           "detail": ""
         },
         {
-          "name": "no localStorage/sessionStorage calls in runtime frontend sources (except PreferencesContext UI prefs)",
+          "name": "no localStorage/sessionStorage calls in runtime frontend sources (except PreferencesContext UI prefs and I18nContext language preference)",
           "ok": true,
           "detail": ""
         },
@@ -921,7 +921,7 @@
         {
           "name": "production JS/CSS assets were requested",
           "ok": true,
-          "detail": "index-Dkt3YlAJ.js, index-C6E1d6bg.css"
+          "detail": "index-DvUeigy1.js, index-B9ufJEcQ.css"
         },
         {
           "name": "no unexpected console/page errors",
@@ -940,8 +940,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:48.148Z",
-      "durationMs": 868
+      "startedAt": "2026-12-21T06:56:32.807Z",
+      "durationMs": 927
     },
     {
       "id": "UI-06",
@@ -1059,8 +1059,8 @@
         "qa/artifacts/screenshots/ui-06-login-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:49.016Z",
-      "durationMs": 7866
+      "startedAt": "2026-12-21T06:56:33.734Z",
+      "durationMs": 8123
     },
     {
       "id": "UI-06",
@@ -1178,8 +1178,8 @@
         "qa/artifacts/screenshots/ui-06-login-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:41:56.882Z",
-      "durationMs": 7735
+      "startedAt": "2026-12-21T06:56:41.857Z",
+      "durationMs": 8010
     },
     {
       "id": "AUTH-11",
@@ -1205,7 +1205,7 @@
         {
           "name": "signed-in username is shown in the topbar",
           "ok": true,
-          "detail": "qa_auth11_sg37ac"
+          "detail": "qa_auth11_x9dtsc"
         },
         {
           "name": "session cookie is HttpOnly (not readable from document.cookie)",
@@ -1220,7 +1220,7 @@
         {
           "name": "account panel shows username and email",
           "ok": true,
-          "detail": "qa_auth11_sg37ac qa_auth11_sg37ac@ketwords.test Auto-play audio Speak English words in meaning-match"
+          "detail": "qa_auth11_x9dtsc qa_auth11_x9dtsc@ketwords.test Default test mode Preselected in test launchers; you"
         },
         {
           "name": "account panel has the Auto-play audio and Background sound switches",
@@ -1280,8 +1280,8 @@
         "qa/artifacts/screenshots/auth-11-login-alert-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:04.617Z",
-      "durationMs": 3040
+      "startedAt": "2026-12-21T06:56:49.867Z",
+      "durationMs": 3180
     },
     {
       "id": "STREAK-01",
@@ -1323,8 +1323,8 @@
         "qa/artifacts/screenshots/streak-01-home-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:07.657Z",
-      "durationMs": 1053
+      "startedAt": "2026-12-21T06:56:53.048Z",
+      "durationMs": 1099
     },
     {
       "id": "STREAK-01",
@@ -1340,7 +1340,7 @@
         {
           "name": "visible Home text does not contain the word \"streak\" at all",
           "ok": true,
-          "detail": "Skip to content K KET Words Q A2 Key vo"
+          "detail": "Skip to content K KET Words EN 中文 Q A2 "
         },
         {
           "name": "Home metrics keep today's goal / explored / learned / accuracy, no streak",
@@ -1366,8 +1366,8 @@
         "qa/artifacts/screenshots/streak-01-home-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:08.710Z",
-      "durationMs": 949
+      "startedAt": "2026-12-21T06:56:54.147Z",
+      "durationMs": 1010
     },
     {
       "id": "STREAK-02",
@@ -1414,8 +1414,8 @@
         "qa/artifacts/screenshots/streak-02-progress-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:09.659Z",
-      "durationMs": 1174
+      "startedAt": "2026-12-21T06:56:55.157Z",
+      "durationMs": 1254
     },
     {
       "id": "STREAK-02",
@@ -1462,8 +1462,8 @@
         "qa/artifacts/screenshots/streak-02-progress-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:10.833Z",
-      "durationMs": 1031
+      "startedAt": "2026-12-21T06:56:56.411Z",
+      "durationMs": 1109
     },
     {
       "id": "STREAK-04",
@@ -1525,8 +1525,8 @@
         "qa/artifacts/screenshots/streak-04-home-zero-today-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:11.864Z",
-      "durationMs": 1276
+      "startedAt": "2026-12-21T06:56:57.520Z",
+      "durationMs": 1425
     },
     {
       "id": "STREAK-05",
@@ -1568,8 +1568,8 @@
         "qa/artifacts/screenshots/streak-05-metrics-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:13.140Z",
-      "durationMs": 1027
+      "startedAt": "2026-12-21T06:56:58.945Z",
+      "durationMs": 1094
     },
     {
       "id": "UI-07",
@@ -1610,7 +1610,7 @@
         {
           "name": "wrong feedback shows the correct meaning text",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 阅读；阅读材料 OK"
+          "detail": "Not quite. Correct meaning: n. 词汇 OK"
         },
         {
           "name": "Enter on the focused OK button advances to the next question",
@@ -1721,8 +1721,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:14.167Z",
-      "durationMs": 4307
+      "startedAt": "2026-12-21T06:57:00.039Z",
+      "durationMs": 4542
     },
     {
       "id": "COUNT-01",
@@ -1748,7 +1748,7 @@
         {
           "name": "unit-01: All start link carries count=all",
           "ok": true,
-          "detail": "#/test/units/unit-01/mixed?count=all"
+          "detail": "#/test/units/unit-01/en-zh?count=all"
         },
         {
           "name": "unit-01: page heading is Unit 01",
@@ -1773,7 +1773,7 @@
         {
           "name": "topic-14: All start link carries count=all",
           "ok": true,
-          "detail": "#/test/topics/topic-14/mixed?count=all"
+          "detail": "#/test/topics/topic-14/en-zh?count=all"
         },
         {
           "name": "topic-14: page heading is Learning a Language",
@@ -1798,7 +1798,7 @@
         {
           "name": "prefixes: All start link carries count=all",
           "ok": true,
-          "detail": "#/test/roots/prefixes/mixed?count=all"
+          "detail": "#/test/roots/prefixes/en-zh?count=all"
         },
         {
           "name": "prefixes: page heading is Prefixes",
@@ -1841,8 +1841,8 @@
         "qa/artifacts/screenshots/count-01-launcher-units-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:18.474Z",
-      "durationMs": 4761
+      "startedAt": "2026-12-21T06:57:04.581Z",
+      "durationMs": 5008
     },
     {
       "id": "COUNT-01",
@@ -1868,7 +1868,7 @@
         {
           "name": "unit-01: All start link carries count=all",
           "ok": true,
-          "detail": "#/test/units/unit-01/mixed?count=all"
+          "detail": "#/test/units/unit-01/en-zh?count=all"
         },
         {
           "name": "unit-01: page heading is Unit 01",
@@ -1893,7 +1893,7 @@
         {
           "name": "topic-14: All start link carries count=all",
           "ok": true,
-          "detail": "#/test/topics/topic-14/mixed?count=all"
+          "detail": "#/test/topics/topic-14/en-zh?count=all"
         },
         {
           "name": "topic-14: page heading is Learning a Language",
@@ -1918,7 +1918,7 @@
         {
           "name": "prefixes: All start link carries count=all",
           "ok": true,
-          "detail": "#/test/roots/prefixes/mixed?count=all"
+          "detail": "#/test/roots/prefixes/en-zh?count=all"
         },
         {
           "name": "prefixes: page heading is Prefixes",
@@ -1961,8 +1961,8 @@
         "qa/artifacts/screenshots/count-01-launcher-units-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:23.235Z",
-      "durationMs": 4619
+      "startedAt": "2026-12-21T06:57:09.589Z",
+      "durationMs": 4748
     },
     {
       "id": "COUNT-02",
@@ -2020,8 +2020,8 @@
         "qa/artifacts/screenshots/count-02-topic14-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:27.854Z",
-      "durationMs": 4103
+      "startedAt": "2026-12-21T06:57:14.337Z",
+      "durationMs": 4172
     },
     {
       "id": "COUNT-03",
@@ -2099,8 +2099,8 @@
         "qa/artifacts/screenshots/count-03-prefixes-20-capped-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:31.957Z",
-      "durationMs": 3768
+      "startedAt": "2026-12-21T06:57:18.509Z",
+      "durationMs": 3839
     },
     {
       "id": "COUNT-04",
@@ -2155,8 +2155,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:35.726Z",
-      "durationMs": 1563
+      "startedAt": "2026-12-21T06:57:22.348Z",
+      "durationMs": 1604
     },
     {
       "id": "COUNT-04",
@@ -2211,8 +2211,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:37.290Z",
-      "durationMs": 1583
+      "startedAt": "2026-12-21T06:57:23.952Z",
+      "durationMs": 1609
     },
     {
       "id": "NAV-01",
@@ -2270,8 +2270,8 @@
         "qa/artifacts/screenshots/nav-01-q2-nav-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:38.873Z",
-      "durationMs": 3125
+      "startedAt": "2026-12-21T06:57:25.561Z",
+      "durationMs": 3262
     },
     {
       "id": "NAV-01",
@@ -2329,8 +2329,8 @@
         "qa/artifacts/screenshots/nav-01-q2-nav-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:41.998Z",
-      "durationMs": 2950
+      "startedAt": "2026-12-21T06:57:28.823Z",
+      "durationMs": 3091
     },
     {
       "id": "NAV-02",
@@ -2346,7 +2346,7 @@
         {
           "name": "PREVIOUS returns to Q1 prompt",
           "ok": true,
-          "detail": "speaking"
+          "detail": "writing"
         },
         {
           "name": "revisited Q1 shows its recorded Correct! feedback",
@@ -2412,8 +2412,8 @@
         "qa/artifacts/screenshots/nav-02-q1-revisited-readonly-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:44.948Z",
-      "durationMs": 3099
+      "startedAt": "2026-12-21T06:57:31.914Z",
+      "durationMs": 3212
     },
     {
       "id": "NAV-03",
@@ -2475,8 +2475,8 @@
         "qa/artifacts/screenshots/nav-03-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:48.047Z",
-      "durationMs": 4307
+      "startedAt": "2026-12-21T06:57:35.126Z",
+      "durationMs": 4446
     },
     {
       "id": "NAV-04",
@@ -2512,7 +2512,7 @@
         {
           "name": "Q2 revisit still shows the correct meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 写作 OK"
+          "detail": "Not quite. Correct meaning: n. 拼写 OK"
         },
         {
           "name": "no re-POST while revisiting Q2 (still 2 answers)",
@@ -2558,8 +2558,8 @@
         "qa/artifacts/screenshots/nav-04-q2-revisited-wrong-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:52.354Z",
-      "durationMs": 3982
+      "startedAt": "2026-12-21T06:57:39.572Z",
+      "durationMs": 4103
     },
     {
       "id": "NAV-05",
@@ -2585,7 +2585,7 @@
         {
           "name": "natural auto-advance fires once within the expected window (0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=851ms q=Question 5 of 6"
+          "detail": "elapsed=865ms q=Question 5 of 6"
         },
         {
           "name": "exactly 6 answers posted / recorded",
@@ -2606,7 +2606,7 @@
       "info": [
         {
           "label": "natural auto-advance ms",
-          "data": 851
+          "data": 865
         }
       ],
       "consoleErrors": [],
@@ -2614,8 +2614,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:42:56.337Z",
-      "durationMs": 7079
+      "startedAt": "2026-12-21T06:57:43.676Z",
+      "durationMs": 7174
     },
     {
       "id": "NAV-06",
@@ -2680,8 +2680,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:03.417Z",
-      "durationMs": 3331
+      "startedAt": "2026-12-21T06:57:50.850Z",
+      "durationMs": 3408
     },
     {
       "id": "ANS-01",
@@ -2690,9 +2690,9 @@
       "status": "PASS",
       "checks": [
         {
-          "name": "en-zh: correct feedback \"Correct!\" appears quickly (67ms)",
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly (81ms)",
           "ok": true,
-          "detail": "Correct! in 67ms"
+          "detail": "Correct! in 81ms"
         },
         {
           "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
@@ -2710,14 +2710,14 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "en-zh: auto-advances without input to the next question (869ms, band 0.4-2.5s)",
+          "name": "en-zh: auto-advances without input to the next question (871ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=869ms counter=Question 2 of 6"
+          "detail": "elapsed=871ms counter=Question 2 of 6"
         },
         {
-          "name": "zh-en: correct feedback \"Correct!\" appears quickly (81ms)",
+          "name": "zh-en: correct feedback \"Correct!\" appears quickly (61ms)",
           "ok": true,
-          "detail": "Correct! in 81ms"
+          "detail": "Correct! in 61ms"
         },
         {
           "name": "zh-en: sign is visible (success icon + is-correct option / correct input)",
@@ -2735,14 +2735,14 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "zh-en: auto-advances without input to the next question (873ms, band 0.4-2.5s)",
+          "name": "zh-en: auto-advances without input to the next question (851ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=873ms counter=Question 2 of 6"
+          "detail": "elapsed=851ms counter=Question 2 of 6"
         },
         {
-          "name": "spelling: correct feedback \"Correct!\" appears quickly (80ms)",
+          "name": "spelling: correct feedback \"Correct!\" appears quickly (92ms)",
           "ok": true,
-          "detail": "Correct! in 80ms"
+          "detail": "Correct! in 92ms"
         },
         {
           "name": "spelling: sign is visible (success icon + is-correct option / correct input)",
@@ -2760,9 +2760,9 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "spelling: auto-advances without input to the next question (869ms, band 0.4-2.5s)",
+          "name": "spelling: auto-advances without input to the next question (883ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=869ms counter=Question 2 of 6"
+          "detail": "elapsed=883ms counter=Question 2 of 6"
         },
         {
           "name": "no unexpected console/page errors",
@@ -2778,27 +2778,27 @@
       "info": [
         {
           "label": "en-zh auto-advance ms",
-          "data": 869
+          "data": 871
         },
         {
           "label": "en-zh feedback latency ms",
-          "data": 67
-        },
-        {
-          "label": "zh-en auto-advance ms",
-          "data": 873
-        },
-        {
-          "label": "zh-en feedback latency ms",
           "data": 81
         },
         {
+          "label": "zh-en auto-advance ms",
+          "data": 851
+        },
+        {
+          "label": "zh-en feedback latency ms",
+          "data": 61
+        },
+        {
           "label": "spelling auto-advance ms",
-          "data": 869
+          "data": 883
         },
         {
           "label": "spelling feedback latency ms",
-          "data": 80
+          "data": 92
         }
       ],
       "consoleErrors": [],
@@ -2808,8 +2808,8 @@
         "qa/artifacts/screenshots/ans-01-correct-feedback-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:06.748Z",
-      "durationMs": 4791
+      "startedAt": "2026-12-21T06:57:54.258Z",
+      "durationMs": 4882
     },
     {
       "id": "ANS-01",
@@ -2818,9 +2818,9 @@
       "status": "PASS",
       "checks": [
         {
-          "name": "en-zh: correct feedback \"Correct!\" appears quickly (82ms)",
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly (78ms)",
           "ok": true,
-          "detail": "Correct! in 82ms"
+          "detail": "Correct! in 78ms"
         },
         {
           "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
@@ -2838,9 +2838,9 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "en-zh: auto-advances without input to the next question (882ms, band 0.4-2.5s)",
+          "name": "en-zh: auto-advances without input to the next question (873ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=882ms counter=Question 2 of 6"
+          "detail": "elapsed=873ms counter=Question 2 of 6"
         },
         {
           "name": "no unexpected console/page errors",
@@ -2856,11 +2856,11 @@
       "info": [
         {
           "label": "en-zh auto-advance ms",
-          "data": 882
+          "data": 873
         },
         {
           "label": "en-zh feedback latency ms",
-          "data": 82
+          "data": 78
         }
       ],
       "consoleErrors": [],
@@ -2868,13 +2868,96 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:11.539Z",
-      "durationMs": 1782
+      "startedAt": "2026-12-21T06:57:59.141Z",
+      "durationMs": 1829
     },
     {
       "id": "ANS-02",
       "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
       "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "wrong feedback title is \"Not quite.\"",
+          "ok": true,
+          "detail": "Not quite."
+        },
+        {
+          "name": "wrong feedback is an error state with a sign (feedback--incorrect + icon)",
+          "ok": true,
+          "detail": "icon + is-wrong"
+        },
+        {
+          "name": "wrong feedback shows the correct answer/meaning",
+          "ok": true,
+          "detail": "Not quite. Correct meaning: n. 词汇 OK"
+        },
+        {
+          "name": "wrong answer shows no LEARNED badge",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wrong answer offers OK and keeps NEXT enabled",
+          "ok": true,
+          "detail": "{\"ok\":true}"
+        },
+        {
+          "name": "wrong answer plays no success chime",
+          "ok": true,
+          "detail": "{\"before\":0,\"after\":0}"
+        },
+        {
+          "name": "wrong answer does not auto-advance after 2.5s+ (still Q1)",
+          "ok": true,
+          "detail": "Question 1 of 6"
+        },
+        {
+          "name": "only one answer POST so far",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "OK advances to Q2",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "Q2 wrong stays put after 1.2s",
+          "ok": true,
+          "detail": "Question 2 of 6"
+        },
+        {
+          "name": "NEXT on a wrong answer advances to Q3",
+          "ok": true,
+          "detail": "Question 3 of 6"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ans-02-wrong-feedback-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T06:58:00.970Z",
+      "durationMs": 5379
+    },
+    {
+      "id": "ANS-02",
+      "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
+      "viewport": "mobile",
       "status": "PASS",
       "checks": [
         {
@@ -2948,94 +3031,11 @@
       "networkErrors": [],
       "filteredNoise": [],
       "screenshots": [
-        "qa/artifacts/screenshots/ans-02-wrong-feedback-desktop.png"
-      ],
-      "exception": null,
-      "startedAt": "2026-12-21T04:43:13.321Z",
-      "durationMs": 5312
-    },
-    {
-      "id": "ANS-02",
-      "title": "wrong answer: sign + correct answer shown, no success chime, never auto-advances; OK and NEXT both advance",
-      "viewport": "mobile",
-      "status": "PASS",
-      "checks": [
-        {
-          "name": "wrong feedback title is \"Not quite.\"",
-          "ok": true,
-          "detail": "Not quite."
-        },
-        {
-          "name": "wrong feedback is an error state with a sign (feedback--incorrect + icon)",
-          "ok": true,
-          "detail": "icon + is-wrong"
-        },
-        {
-          "name": "wrong feedback shows the correct answer/meaning",
-          "ok": true,
-          "detail": "Not quite. Correct meaning: v. 说 OK"
-        },
-        {
-          "name": "wrong answer shows no LEARNED badge",
-          "ok": true,
-          "detail": ""
-        },
-        {
-          "name": "wrong answer offers OK and keeps NEXT enabled",
-          "ok": true,
-          "detail": "{\"ok\":true}"
-        },
-        {
-          "name": "wrong answer plays no success chime",
-          "ok": true,
-          "detail": "{\"before\":0,\"after\":0}"
-        },
-        {
-          "name": "wrong answer does not auto-advance after 2.5s+ (still Q1)",
-          "ok": true,
-          "detail": "Question 1 of 6"
-        },
-        {
-          "name": "only one answer POST so far",
-          "ok": true,
-          "detail": "1"
-        },
-        {
-          "name": "OK advances to Q2",
-          "ok": true,
-          "detail": "Question 2 of 6"
-        },
-        {
-          "name": "Q2 wrong stays put after 1.2s",
-          "ok": true,
-          "detail": "Question 2 of 6"
-        },
-        {
-          "name": "NEXT on a wrong answer advances to Q3",
-          "ok": true,
-          "detail": "Question 3 of 6"
-        },
-        {
-          "name": "no unexpected console/page errors",
-          "ok": true,
-          "detail": "clean"
-        },
-        {
-          "name": "no unexpected failed API responses",
-          "ok": true,
-          "detail": "all API responses < 400 except allowed probes"
-        }
-      ],
-      "info": [],
-      "consoleErrors": [],
-      "networkErrors": [],
-      "filteredNoise": [],
-      "screenshots": [
         "qa/artifacts/screenshots/ans-02-wrong-feedback-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:18.633Z",
-      "durationMs": 5282
+      "startedAt": "2026-12-21T06:58:06.349Z",
+      "durationMs": 5320
     },
     {
       "id": "ANS-06",
@@ -3100,8 +3100,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:23.915Z",
-      "durationMs": 5551
+      "startedAt": "2026-12-21T06:58:11.669Z",
+      "durationMs": 5723
     },
     {
       "id": "ANS-07",
@@ -3127,7 +3127,7 @@
         {
           "name": "live feedback text includes the correct meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: v. 说 OK"
+          "detail": "Not quite. Correct meaning: n. 拼写 OK"
         },
         {
           "name": "keyboard Enter on OK advances to the next question",
@@ -3161,8 +3161,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:29.466Z",
-      "durationMs": 1043
+      "startedAt": "2026-12-21T06:58:17.392Z",
+      "durationMs": 1111
     },
     {
       "id": "COMBO-01",
@@ -3242,8 +3242,8 @@
         "qa/artifacts/screenshots/combo-01-combo-x3-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:30.509Z",
-      "durationMs": 3042
+      "startedAt": "2026-12-21T06:58:18.503Z",
+      "durationMs": 3211
     },
     {
       "id": "COUNT-07",
@@ -3279,7 +3279,7 @@
         {
           "name": "progress embeds the same completed session (4/6)",
           "ok": true,
-          "detail": "[{\"id\":\"a205b9d0-5d8c-4a81-a83e-81f9b55bce84\",\"c\":4,\"t\":6}]"
+          "detail": "[{\"id\":\"82729823-4d62-4e3a-b234-15ef3ffa9fbd\",\"c\":4,\"t\":6}]"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3298,7 +3298,7 @@
           "data": {
             "title": "Nice progress!",
             "ring": "67% 4 / 6",
-            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries reading n. 阅读；阅读材料 Meaning speaking n. 说话；谈话 Meaning Review mistakes"
+            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries writing n. 写作 Meaning speaking n. 说话；谈话 Meaning Review mistakes"
           }
         }
       ],
@@ -3309,8 +3309,8 @@
         "qa/artifacts/screenshots/count-07-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:33.551Z",
-      "durationMs": 3038
+      "startedAt": "2026-12-21T06:58:21.715Z",
+      "durationMs": 3186
     },
     {
       "id": "MISTAKE-05",
@@ -3388,8 +3388,8 @@
         "qa/artifacts/screenshots/mistake-05-two-mistakes-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:36.589Z",
-      "durationMs": 1790
+      "startedAt": "2026-12-21T06:58:24.902Z",
+      "durationMs": 1963
     },
     {
       "id": "MISTAKE-04",
@@ -3420,7 +3420,7 @@
         {
           "name": "quiz toolbar labels the scope \"Mistakes re-test\"",
           "ok": true,
-          "detail": "Mistakes re-test Meaning match Auto-play Background Exit"
+          "detail": "Mistakes re-test Meaning match Auto-play Background EN 中文 Exit"
         },
         {
           "name": "session POST = {scopeType:\"mistakes\", mode:\"en-zh\", plannedCount:\"all\", shuffle:true}",
@@ -3455,12 +3455,12 @@
         {
           "name": "second re-test still runs both active mistakes (shuffled)",
           "ok": true,
-          "detail": "[\"topics:topic-14:say\",\"topics:topic-14:reading\"]"
+          "detail": "[\"topics:topic-14:reading\",\"topics:topic-14:say\"]"
         },
         {
           "name": "second consecutive correct in the re-test shows the LEARNED badge",
           "ok": true,
-          "detail": "{\"title\":\"Correct!\",\"learned\":true}"
+          "detail": "{\"title\":\"Correct!\",\"learned\":true,\"entry\":\"reading\"}"
         },
         {
           "name": "Q2 in re-test 2 is also a second consecutive correct -> LEARNED badge",
@@ -3485,12 +3485,12 @@
         {
           "name": "empty re-test direct URL shows \"We couldn't start this test.\" error state",
           "ok": true,
-          "detail": "We couldn’t start this test. There are no active mistakes to review. Try again Back to Mis"
+          "detail": "We couldn't start this test. There are no active mistakes to review. Try again Back to Mis"
         },
         {
           "name": "error message says there are no active mistakes to review",
           "ok": true,
-          "detail": "We couldn’t start this test. There are no active mistakes to review. Try again Back to Mistakes"
+          "detail": "We couldn't start this test. There are no active mistakes to review. Try again Back to Mistakes"
         },
         {
           "name": "error state offers Try again and Back to Mistakes",
@@ -3537,8 +3537,8 @@
         "qa/artifacts/screenshots/mistake-04-empty-error-state-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:38.379Z",
-      "durationMs": 6330
+      "startedAt": "2026-12-21T06:58:26.865Z",
+      "durationMs": 6481
     },
     {
       "id": "AUDIO-01",
@@ -3600,8 +3600,8 @@
         "qa/artifacts/screenshots/audio-01-en-zh-toolbar-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:44.709Z",
-      "durationMs": 3043
+      "startedAt": "2026-12-21T06:58:33.346Z",
+      "durationMs": 3074
     },
     {
       "id": "AUDIO-01",
@@ -3663,8 +3663,8 @@
         "qa/artifacts/screenshots/audio-01-en-zh-toolbar-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:47.752Z",
-      "durationMs": 2876
+      "startedAt": "2026-12-21T06:58:36.421Z",
+      "durationMs": 2952
     },
     {
       "id": "AUDIO-02",
@@ -3715,7 +3715,7 @@
         {
           "name": "failed settings PATCH shows a toolbar alert",
           "ok": true,
-          "detail": "Simulated failure"
+          "detail": "The server ran into a problem. Please try again."
         },
         {
           "name": "failed toggle keeps the switch at the server value (off)",
@@ -3750,8 +3750,8 @@
         "qa/artifacts/screenshots/audio-02-switch-failure-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:50.628Z",
-      "durationMs": 3894
+      "startedAt": "2026-12-21T06:58:39.373Z",
+      "durationMs": 4048
     },
     {
       "id": "AUDIO-03",
@@ -3762,7 +3762,7 @@
         {
           "name": "Q1 display auto-speaks the English word exactly once",
           "ok": true,
-          "detail": "[\"vocabulary\"]"
+          "detail": "[\"say\"]"
         },
         {
           "name": "auto speech uses en-GB at rate 0.85 and never speaks the Chinese clue",
@@ -3777,7 +3777,7 @@
         {
           "name": "Q2 display auto-speaks its headword once (2 events total)",
           "ok": true,
-          "detail": "[\"vocabulary\",\"spelling\"]"
+          "detail": "[\"say\",\"spelling\"]"
         },
         {
           "name": "revisiting Q1 does not re-speak the word",
@@ -3807,12 +3807,12 @@
         {
           "name": "the next newly displayed question (Q4) is auto-spoken once",
           "ok": true,
-          "detail": "[\"vocabulary\",\"spelling\",\"writing\"]"
+          "detail": "[\"say\",\"spelling\",\"speaking\"]"
         },
         {
           "name": "root-group en-zh prompt auto-speaks its morpheme once (en-GB)",
           "ok": true,
-          "detail": "{\"got\":[\"in-\"],\"expected\":\"in-\"}"
+          "detail": "{\"got\":[\"kilo-\"],\"expected\":\"kilo-\"}"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3833,8 +3833,8 @@
         "qa/artifacts/screenshots/audio-03-q1-spoken-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:43:54.522Z",
-      "durationMs": 7681
+      "startedAt": "2026-12-21T06:58:43.421Z",
+      "durationMs": 7753
     },
     {
       "id": "AUDIO-04",
@@ -3850,7 +3850,7 @@
         {
           "name": "manual audio button speaks the current word (en-GB)",
           "ok": true,
-          "detail": "{\"text\":\"say\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797828243584}"
+          "detail": "{\"text\":\"spelling\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797836332615}"
         },
         {
           "name": "auto-play off: Q2 display does not auto-speak",
@@ -3865,7 +3865,7 @@
         {
           "name": "Q3 (first new question after enabling) is auto-spoken once",
           "ok": true,
-          "detail": "[\"say\",\"spelling\"]"
+          "detail": "[\"spelling\",\"say\"]"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3886,8 +3886,8 @@
         "qa/artifacts/screenshots/audio-04-manual-audio-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:02.203Z",
-      "durationMs": 4267
+      "startedAt": "2026-12-21T06:58:51.174Z",
+      "durationMs": 4362
     },
     {
       "id": "AUDIO-05",
@@ -3962,8 +3962,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:06.470Z",
-      "durationMs": 5351
+      "startedAt": "2026-12-21T06:58:55.536Z",
+      "durationMs": 5436
     },
     {
       "id": "AUDIO-06",
@@ -3994,7 +3994,7 @@
         {
           "name": "mixed: only en-zh prompts auto-speak (zh-en/spelling silent); all 6 questions observed",
           "ok": true,
-          "detail": "{\"seenModes\":[\"zh-en\",\"spelling\",\"zh-en\",\"spelling\",\"en-zh\",\"en-zh\"],\"observed\":[{\"i\":1,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":2,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":3,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":5,\"mode\":\"en-zh\",\"prompt\":\"speaking\",\"spoken\":[\"speaking\"]},{\"i\":6,\"mode\":\"en-zh\",\"prompt\":\"writing\",\"spoken\":[\"speaking\",\"writing\"]}]}"
+          "detail": "{\"seenModes\":[\"zh-en\",\"spelling\",\"en-zh\",\"spelling\",\"en-zh\",\"zh-en\"],\"observed\":[{\"i\":1,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":2,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":3,\"mode\":\"en-zh\",\"prompt\":\"spelling\",\"spoken\":[\"spelling\"]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"spelling\"]},{\"i\":5,\"mode\":\"en-zh\",\"prompt\":\"speaking\",\"spoken\":[\"spelling\",\"speaking\"]},{\"i\":6,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"spelling\",\"speaking\"]}]}"
         },
         {
           "name": "SpeechSynthesis missing: no automatic speak attempt",
@@ -4055,31 +4055,36 @@
             },
             {
               "i": 3,
-              "mode": "zh-en",
-              "prompt": null,
-              "spoken": []
+              "mode": "en-zh",
+              "prompt": "spelling",
+              "spoken": [
+                "spelling"
+              ]
             },
             {
               "i": 4,
               "mode": "spelling",
               "prompt": null,
-              "spoken": []
+              "spoken": [
+                "spelling"
+              ]
             },
             {
               "i": 5,
               "mode": "en-zh",
               "prompt": "speaking",
               "spoken": [
+                "spelling",
                 "speaking"
               ]
             },
             {
               "i": 6,
-              "mode": "en-zh",
-              "prompt": "writing",
+              "mode": "zh-en",
+              "prompt": null,
               "spoken": [
-                "speaking",
-                "writing"
+                "spelling",
+                "speaking"
               ]
             }
           ]
@@ -4090,8 +4095,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:11.821Z",
-      "durationMs": 13015
+      "startedAt": "2026-12-21T06:59:00.972Z",
+      "durationMs": 13191
     },
     {
       "id": "UI-08",
@@ -4298,8 +4303,8 @@
         "qa/artifacts/screenshots/ui-08-auth-register-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:24.836Z",
-      "durationMs": 13126
+      "startedAt": "2026-12-21T06:59:14.163Z",
+      "durationMs": 13327
     },
     {
       "id": "UI-08",
@@ -4491,8 +4496,8 @@
         "qa/artifacts/screenshots/ui-08-auth-register-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:37.962Z",
-      "durationMs": 11674
+      "startedAt": "2026-12-21T06:59:27.490Z",
+      "durationMs": 12003
     },
     {
       "id": "PROG-02",
@@ -4503,12 +4508,12 @@
         {
           "name": "initial UI matches API (metrics + review rows + session rows)",
           "ok": true,
-          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"2140f151-6953-4474-ab17-1eddb3f486be\"]}}"
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"f4ed14db-e9a6-4eb1-837c-788c0b117019\"]}}"
         },
         {
           "name": "initial state has a learned entry, an active mistake and a completed test",
           "ok": true,
-          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"2140f151-6953-4474-ab17-1eddb3f486be\"]}"
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"f4ed14db-e9a6-4eb1-837c-788c0b117019\"]}"
         },
         {
           "name": "review card lists the active mistake term",
@@ -4570,7 +4575,7 @@
                 "able"
               ],
               "sessions": [
-                "2140f151-6953-4474-ab17-1eddb3f486be"
+                "f4ed14db-e9a6-4eb1-837c-788c0b117019"
               ]
             },
             "ui": {
@@ -4594,8 +4599,8 @@
         "qa/artifacts/screenshots/prog-02-fresh-context-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:49.636Z",
-      "durationMs": 3829
+      "startedAt": "2026-12-21T06:59:39.493Z",
+      "durationMs": 4029
     },
     {
       "id": "PROG-02",
@@ -4606,12 +4611,12 @@
         {
           "name": "initial UI matches API (metrics + review rows + session rows)",
           "ok": true,
-          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"fc316bcf-98fb-41e5-9fee-9f49701dab0b\"]}}"
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":2,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"032f0bd7-8bb5-48b1-9248-12fbe17b7a15\"]}}"
         },
         {
           "name": "initial state has a learned entry, an active mistake and a completed test",
           "ok": true,
-          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"fc316bcf-98fb-41e5-9fee-9f49701dab0b\"]}"
+          "detail": "{\"practised\":2,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"032f0bd7-8bb5-48b1-9248-12fbe17b7a15\"]}"
         },
         {
           "name": "review card lists the active mistake term",
@@ -4621,7 +4626,7 @@
         {
           "name": "after reload: metrics, review rows and session rows are identical",
           "ok": true,
-          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
         },
         {
           "name": "localStorage/sessionStorage are empty after clear",
@@ -4631,7 +4636,7 @@
         {
           "name": "after clearing storage + reload: progress identical (no browser-local progress)",
           "ok": true,
-          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"after\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
         },
         {
           "name": "Home still shows the signed-in username after storage clear",
@@ -4641,12 +4646,12 @@
         {
           "name": "Home metrics still reflect the server progress after storage clear",
           "ok": true,
-          "detail": "{\"Today's goal\":\"4/10\",\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+          "detail": "{\"Today's goal\":\"4/10\",\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
         },
         {
           "name": "fresh browser context sees the same progress (server-backed, survives new session)",
           "ok": true,
-          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"fresh\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
+          "detail": "{\"before\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"fresh\":{\"metrics\":{\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1}}"
         },
         {
           "name": "no unexpected console/page errors",
@@ -4664,7 +4669,7 @@
           "label": "progress at load",
           "data": {
             "api": {
-              "practised": 3,
+              "practised": 2,
               "accuracy": 75,
               "learned": 1,
               "tests": 1,
@@ -4673,12 +4678,12 @@
                 "able"
               ],
               "sessions": [
-                "fc316bcf-98fb-41e5-9fee-9f49701dab0b"
+                "032f0bd7-8bb5-48b1-9248-12fbe17b7a15"
               ]
             },
             "ui": {
               "metrics": {
-                "Explored": "3",
+                "Explored": "2",
                 "Accuracy": "75%",
                 "Learned": "1",
                 "Tests": "1"
@@ -4697,8 +4702,1434 @@
         "qa/artifacts/screenshots/prog-02-fresh-context-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T04:44:53.465Z",
-      "durationMs": 3695
+      "startedAt": "2026-12-21T06:59:43.522Z",
+      "durationMs": 3843
+    },
+    {
+      "id": "UI-09",
+      "title": "language switch on login/register + loading/boot-error states: EN/中文 live (no reload), persistence, Chinese validation/API errors/aria labels, overflow",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "login (EN default): one visible Language switch with EN pressed and 中文 unpressed",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Sign in · KET Words\"}"
+        },
+        {
+          "name": "login (EN default): html lang=en, stored preference en, document title English",
+          "ok": true,
+          "detail": "{\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Sign in · KET Words\"}"
+        },
+        {
+          "name": "login: 中文 click translates live without a reload (marker intact, hash still #/login)",
+          "ok": true,
+          "detail": "#/login"
+        },
+        {
+          "name": "login (中文): switch group is 语言, 中文 pressed, EN unpressed; html lang zh-CN; stored zh",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"登录 · KET Words\"}"
+        },
+        {
+          "name": "login (中文): document title localizes (登录 · KET Words)",
+          "ok": true,
+          "detail": "登录 · KET Words"
+        },
+        {
+          "name": "login (中文): labels, button, link, placeholder, lead and pill are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 A2 Key 词汇训练 欢迎回来。 登录后，你的已学词汇、错题和发音设置都会保存在账户中。 用户名或邮箱 密码 登录 第一次使用 KET Words？ 创建账户"
+        },
+        {
+          "name": "login (中文): English system copy gone (Welcome back/Sign in/Create an account/Username or email)",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 A2 Key 词汇训练 欢迎回来。 登录后，你的已学词汇、错题和发音设置都会保存在账户中。 用户名或邮箱 密码 登录 第一次使用 KET Words？ 创建账户"
+        },
+        {
+          "name": "login (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "login (中文): empty submit shows Chinese client validation errors",
+          "ok": true,
+          "detail": "请输入用户名或邮箱。 | 请输入密码。"
+        },
+        {
+          "name": "login (中文): 500 DATABASE_UNAVAILABLE maps to the Chinese error copy",
+          "ok": true,
+          "detail": "数据库暂时无法连接，请稍后重试。"
+        },
+        {
+          "name": "login (中文): submit button is re-enabled after the failed request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "login (中文): 401 INVALID_CREDENTIALS shows the Chinese alert and stays on #/login",
+          "ok": true,
+          "detail": "用户名/邮箱或密码不正确，请重试。"
+        },
+        {
+          "name": "login: switching back to EN live restores English copy, html lang=en and stored en",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Sign in · KET Words\"}"
+        },
+        {
+          "name": "register (中文): route, heading and field labels are Chinese",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "register (中文): empty submit shows Chinese client validation errors",
+          "ok": true,
+          "detail": "请设置用户名。 | 请输入邮箱地址。 | 请设置密码。"
+        },
+        {
+          "name": "register (中文): invalid username/email/password show the Chinese rule messages",
+          "ok": true,
+          "detail": "用户名需为 3–32 个字符：以字母、数字或下划线开头，之后可包含字母、数字、\"_\"、\".\" 或 \"-\"（不能有空格）。 | 请输入有效的邮箱地址。 | 密码长度需为 8–72 个字符。"
+        },
+        {
+          "name": "register (中文): 409 EMAIL_TAKEN maps to the Chinese inline email error (no form alert)",
+          "ok": true,
+          "detail": "该邮箱已被注册。"
+        },
+        {
+          "name": "register (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "reload: language persists (Chinese heading, html lang zh-CN, stored zh, switch group 语言)",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"创建账户 · KET Words\"}"
+        },
+        {
+          "name": "loading state (EN): Checking your session… with a visible Language switch",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Checking your session… · KET Words\"}"
+        },
+        {
+          "name": "loading state: 中文 switch translates live (正在检查登录状态… + 正在恢复你的账户，请稍候。)",
+          "ok": true,
+          "detail": "A2 Key 词汇训练 正在检查登录状态… 正在恢复你的账户，请稍候。"
+        },
+        {
+          "name": "loading state: after the session check resolves, the login page is Chinese",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "auth screens (中文): no horizontal overflow after loading",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "boot error (EN): localized INTERNAL_ERROR message + Try again button + Language switch",
+          "ok": true,
+          "detail": "A2 Key vocabulary We couldn't reach KET Words. The server ran into a problem. Please try again. Try again"
+        },
+        {
+          "name": "boot error: 中文 switch translates the error screen live without a reload",
+          "ok": true,
+          "detail": "A2 Key 词汇训练 无法连接 KET Words。 服务器出现问题，请重试。 重试"
+        },
+        {
+          "name": "boot error (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "boot error: 重试 retries the session check and lands on the Chinese login page",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "16 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 500 POST http://127.0.0.1:3101/api/auth/login",
+        "[primary] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "[primary] network: 401 POST http://127.0.0.1:3101/api/auth/login",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 409 POST http://127.0.0.1:3101/api/auth/register",
+        "[primary] console: Failed to load resource: the server responded with a status of 409 (Conflict)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[loading] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[loading] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[boot-error] network: 500 GET http://127.0.0.1:3101/api/auth/me",
+        "[boot-error] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "[boot-error] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[boot-error] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-09-login-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-09-register-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-09-boot-error-zh-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T06:59:47.365Z",
+      "durationMs": 4333
+    },
+    {
+      "id": "UI-09",
+      "title": "language switch on login/register + loading/boot-error states: EN/中文 live (no reload), persistence, Chinese validation/API errors/aria labels, overflow",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "login (EN default): one visible Language switch with EN pressed and 中文 unpressed",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Sign in · KET Words\"}"
+        },
+        {
+          "name": "login (EN default): html lang=en, stored preference en, document title English",
+          "ok": true,
+          "detail": "{\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Sign in · KET Words\"}"
+        },
+        {
+          "name": "login: 中文 click translates live without a reload (marker intact, hash still #/login)",
+          "ok": true,
+          "detail": "#/login"
+        },
+        {
+          "name": "login (中文): switch group is 语言, 中文 pressed, EN unpressed; html lang zh-CN; stored zh",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"登录 · KET Words\"}"
+        },
+        {
+          "name": "login (中文): document title localizes (登录 · KET Words)",
+          "ok": true,
+          "detail": "登录 · KET Words"
+        },
+        {
+          "name": "login (中文): labels, button, link, placeholder, lead and pill are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 A2 Key 词汇训练 欢迎回来。 登录后，你的已学词汇、错题和发音设置都会保存在账户中。 用户名或邮箱 密码 登录 第一次使用 KET Words？ 创建账户"
+        },
+        {
+          "name": "login (中文): English system copy gone (Welcome back/Sign in/Create an account/Username or email)",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 A2 Key 词汇训练 欢迎回来。 登录后，你的已学词汇、错题和发音设置都会保存在账户中。 用户名或邮箱 密码 登录 第一次使用 KET Words？ 创建账户"
+        },
+        {
+          "name": "login (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "login (中文): empty submit shows Chinese client validation errors",
+          "ok": true,
+          "detail": "请输入用户名或邮箱。 | 请输入密码。"
+        },
+        {
+          "name": "login (中文): 500 DATABASE_UNAVAILABLE maps to the Chinese error copy",
+          "ok": true,
+          "detail": "数据库暂时无法连接，请稍后重试。"
+        },
+        {
+          "name": "login (中文): submit button is re-enabled after the failed request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "login (中文): 401 INVALID_CREDENTIALS shows the Chinese alert and stays on #/login",
+          "ok": true,
+          "detail": "用户名/邮箱或密码不正确，请重试。"
+        },
+        {
+          "name": "login: switching back to EN live restores English copy, html lang=en and stored en",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Sign in · KET Words\"}"
+        },
+        {
+          "name": "register (中文): route, heading and field labels are Chinese",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "register (中文): empty submit shows Chinese client validation errors",
+          "ok": true,
+          "detail": "请设置用户名。 | 请输入邮箱地址。 | 请设置密码。"
+        },
+        {
+          "name": "register (中文): invalid username/email/password show the Chinese rule messages",
+          "ok": true,
+          "detail": "用户名需为 3–32 个字符：以字母、数字或下划线开头，之后可包含字母、数字、\"_\"、\".\" 或 \"-\"（不能有空格）。 | 请输入有效的邮箱地址。 | 密码长度需为 8–72 个字符。"
+        },
+        {
+          "name": "register (中文): 409 EMAIL_TAKEN maps to the Chinese inline email error (no form alert)",
+          "ok": true,
+          "detail": "该邮箱已被注册。"
+        },
+        {
+          "name": "register (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "reload: language persists (Chinese heading, html lang zh-CN, stored zh, switch group 语言)",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"创建账户 · KET Words\"}"
+        },
+        {
+          "name": "loading state (EN): Checking your session… with a visible Language switch",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Checking your session… · KET Words\"}"
+        },
+        {
+          "name": "loading state: 中文 switch translates live (正在检查登录状态… + 正在恢复你的账户，请稍候。)",
+          "ok": true,
+          "detail": "A2 Key 词汇训练 正在检查登录状态… 正在恢复你的账户，请稍候。"
+        },
+        {
+          "name": "loading state: after the session check resolves, the login page is Chinese",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "auth screens (中文): no horizontal overflow after loading",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "boot error (EN): localized INTERNAL_ERROR message + Try again button + Language switch",
+          "ok": true,
+          "detail": "A2 Key vocabulary We couldn't reach KET Words. The server ran into a problem. Please try again. Try again"
+        },
+        {
+          "name": "boot error: 中文 switch translates the error screen live without a reload",
+          "ok": true,
+          "detail": "A2 Key 词汇训练 无法连接 KET Words。 服务器出现问题，请重试。 重试"
+        },
+        {
+          "name": "boot error (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "boot error: 重试 retries the session check and lands on the Chinese login page",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "16 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 500 POST http://127.0.0.1:3101/api/auth/login",
+        "[primary] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "[primary] network: 401 POST http://127.0.0.1:3101/api/auth/login",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[primary] network: 409 POST http://127.0.0.1:3101/api/auth/register",
+        "[primary] console: Failed to load resource: the server responded with a status of 409 (Conflict)",
+        "[primary] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[primary] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[loading] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[loading] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "[boot-error] network: 500 GET http://127.0.0.1:3101/api/auth/me",
+        "[boot-error] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "[boot-error] network: 401 GET http://127.0.0.1:3101/api/auth/me",
+        "[boot-error] console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-09-login-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-09-register-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-09-boot-error-zh-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T06:59:51.698Z",
+      "durationMs": 4056
+    },
+    {
+      "id": "UI-10",
+      "title": "signed-in language switch: Home/library/group/en-zh + spelling quiz/progress/mistakes live EN↔中文, persistence, Chinese copy/aria/feedback + NO_MISTAKES/PATCH error mapping, overflow",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "app (EN default): topbar language switch visible with EN pressed and 中文 unpressed",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Home · KET Words\"}"
+        },
+        {
+          "name": "Home: 中文 translates live without a reload (marker intact, hash #/), html lang zh-CN, stored zh",
+          "ok": true,
+          "detail": "{\"hash\":\"#/\",\"info\":{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"首页 · KET Words\"}}"
+        },
+        {
+          "name": "Home (中文): hero, lead, word-of-the-day and library-card chrome are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core"
+        },
+        {
+          "name": "Home (中文): metrics panel aria 进度概览 with labels 今日目标/已练习/已学会/正确率",
+          "ok": true,
+          "detail": "[{\"label\":\"今日目标\",\"value\":\"4/10\"},{\"label\":\"已练习\",\"value\":\"3\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"正确率\",\"value\":\"75%\"}]"
+        },
+        {
+          "name": "Home (中文): English system copy gone (Test your KET words / Today's goal / Explored / Start test)",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core KET word list, orga"
+        },
+        {
+          "name": "Home (中文): word-of-the-day aria-label is 每日一词：<term>",
+          "ok": true,
+          "detail": "每日一词：park"
+        },
+        {
+          "name": "Home (中文): nav links and the topbar test shortcut are Chinese (首页/单元/话题/词根/错题/进度/开始测试)",
+          "ok": true,
+          "detail": "首页单元话题词根错题进度 单元话题词根错题进度开始测试"
+        },
+        {
+          "name": "Home (中文): account trigger aria-label is 账户菜单：<username>",
+          "ok": true,
+          "detail": "账户菜单：qa_ui10_xdd631l"
+        },
+        {
+          "name": "Home (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录",
+          "ok": true,
+          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_xdd631l qa_ui10_xdd631l@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
+        },
+        {
+          "name": "library (中文 persists): launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
+          "ok": true,
+          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l 首页 词库 01 Unit Words The core KET word list, organised into 30 study units. 1,\"}"
+        },
+        {
+          "name": "library (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "group (中文): back link 全部单元, filter chips and launcher chrome are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l 全部单元 词库 01 词库 01 · 单元词汇 01 Unit 01 本单元包含 58 个词条。可以单独测试，也可以在下方浏览完整列表。 2% 已学会 已学会 1 学习中 2 未开始 55 快速"
+        },
+        {
+          "name": "group (中文): count group aria-label 题目数量 exposes 10/20/全部 with 10 selected",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "group (中文): choosing 全部 links to ?count=all and shows the Chinese all-hint",
+          "ok": true,
+          "detail": "#/test/units/unit-01/en-zh?count=all | 本组全部词条：共 58 道题。"
+        },
+        {
+          "name": "group (中文): 20 updates the link and footer (\"20 道题\")",
+          "ok": true,
+          "detail": "20 道题 · 英译中 · 共 58 个词条可用 开始测试"
+        },
+        {
+          "name": "quiz (中文): counter 第 1 / 10 题, prompt hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 advertisement/ad n. 选择正确的中文释义。 A n. 广告 B n. 下午 C n. 年龄 D n. 机场 本轮进"
+        },
+        {
+          "name": "quiz (中文): answers group 答案选项, Previous/Next are 上一题/下一题 in 题目导航 (disabled at Q1 / until answered)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button",
+          "ok": true,
+          "detail": "朗读 advertisement/ad"
+        },
+        {
+          "name": "quiz (中文): metrics labels 答对/正确率/连击/今日目标/已学会; round progress 本轮进度",
+          "ok": true,
+          "detail": "[{\"label\":\"答对\",\"value\":\"0\"},{\"label\":\"正确率\",\"value\":\"—\"},{\"label\":\"连击\",\"value\":\"x0\"},{\"label\":\"今日目标\",\"value\":\"4/10\"},{\"label\":\"已学会\",\"value\":\"1\"}]"
+        },
+        {
+          "name": "quiz (中文): English system copy gone (Question 1 of / Choose the correct / Auto-play / Round progress / Previous / Next)",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 advertisement/ad n. 选择正确的中文释义。 A n. 广告 B n. 下午 C n. 年龄 D n. 机场 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击 4/10 今"
+        },
+        {
+          "name": "quiz en-zh (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz (中文): correct answer shows 回答正确！ with the success icon and no 确定 button",
+          "ok": true,
+          "detail": "回答正确！"
+        },
+        {
+          "name": "quiz (中文): a correct answer auto-advances to 第 2 / 10 题",
+          "ok": true,
+          "detail": "第 2 / 10 题"
+        },
+        {
+          "name": "quiz (中文): wrong answer shows 答错了。, 正确释义：<gloss>, error icon and 确定",
+          "ok": true,
+          "detail": "答错了。 正确释义： n. 非洲 确定"
+        },
+        {
+          "name": "quiz (中文): wrong answer waits (does not auto-advance after the 800ms delay)",
+          "ok": true,
+          "detail": "第 2 / 10 题"
+        },
+        {
+          "name": "quiz: 确定 advances to 第 3 / 10 题",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz: live EN switch keeps the round at question 3 and translates counter/hint/toolbar/nav/metrics",
+          "ok": true,
+          "detail": "{\"counter\":\"Question 3 of 10\",\"hint\":\"Choose the correct Chinese meaning.\",\"toolbar\":\"Test controls\",\"metrics\":[\"Correct\",\"Accuracy\",\"Combo\",\"Today's goal\",\"Learned\"],\"prev\":1,\"next\":1}"
+        },
+        {
+          "name": "quiz: live 中文 switch returns to Chinese at the same question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz (中文): failed PATCH settings shows 数据库暂时无法连接，请稍后重试。 and keeps the switch off + enabled",
+          "ok": true,
+          "detail": "数据库暂时无法连接，请稍后重试。"
+        },
+        {
+          "name": "quiz: the stored raw API error alert re-translates live (Database unavailable. <-> 数据库暂时无法连接，请稍后重试。)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz (中文): Exit 退出 returns to the group page (still Chinese)",
+          "ok": true,
+          "detail": "#/units/unit-01"
+        },
+        {
+          "name": "spelling quiz (中文): hint/字母提示/检查答案/input label+placeholder are Chinese; no auto-play switch; toggle visible",
+          "ok": true,
+          "detail": "{\"hint\":\"根据提示输入对应的英文单词。\",\"hintLabel\":\"字母提示\",\"check\":\"检查答案\",\"placeholder\":\"输入英文单词或词素...\",\"label\":\"输入你的拼写答案\",\"autoPlaySwitch\":0}"
+        },
+        {
+          "name": "spelling quiz (中文): wrong spelling shows 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定",
+          "ok": true,
+          "detail": "答错了。 正确答案： age n. 年龄 你的答案：zzzzqqq 确定"
+        },
+        {
+          "name": "spelling quiz: live EN switch re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: / OK)",
+          "ok": true,
+          "detail": "Not quite. Correct answer: age n. 年龄 You wrote: zzzzqqq OK"
+        },
+        {
+          "name": "spelling quiz: live 中文 switch re-translates the feedback back and keeps the recorded wrong answer",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "spelling quiz (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "progress (中文): h1 学习进度, metrics 已练习/正确率/已学会/测试次数",
+          "ok": true,
+          "detail": "[{\"label\":\"已练习\",\"value\":\"6\"},{\"label\":\"正确率\",\"value\":\"57%\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"测试次数\",\"value\":\"1\"}]"
+        },
+        {
+          "name": "progress (中文): dashboard headings + chart legend/table copy are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_xdd631l 学习进度 每一次答题都会保存到你的账户。 全部词库 单元 话题 词根 6 已练习 57% 正确率 1 已学会 1 测试次数 每日进度 近 30 天 · 全部词库 答题数 答对数 近 30 天共 "
+        },
+        {
+          "name": "progress (中文): daily chart aria-label is localized (近 30 天每日进度：答题 N 道，答对 N 道。)",
+          "ok": true,
+          "detail": "近 30 天每日进度：答题 7 道，答对 4 道。"
+        },
+        {
+          "name": "progress (中文): chart sr-only table headers 日期/答题数/答对数; caption Chinese",
+          "ok": true,
+          "detail": "日期,答题数,答对数"
+        },
+        {
+          "name": "progress (中文): review rows + session rows match the server data; review aria-labels are 复习 <term>：...",
+          "ok": true,
+          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 age：n 年龄，位于 Unit 01\",\"复习 Africa：n 非洲，位于 Unit 01\"]}"
+        },
+        {
+          "name": "progress (中文): no day-streak wording (连续 N 天 / 打卡 / 每日练习 / streak)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "progress (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "mistakes (中文): h1 错题, count N 个待复习错题, rows match API with 答错 N 次, re-test copy + selected mode 英译中 + link en-zh",
+          "ok": true,
+          "detail": "{\"misCount\":\"3 个待复习错题\",\"expectedCount\":\"3 个待复习错题\",\"rows\":3,\"expectedRowCount\":\"答错 1 次\",\"retestHref\":\"#/test/mistakes/all/en-zh\"}"
+        },
+        {
+          "name": "mistakes: live EN switch translates heading/count/re-test/mode without a reload",
+          "ok": true,
+          "detail": "3\nactive mistakes"
+        },
+        {
+          "name": "empty mistakes re-test (中文): 409 NO_MISTAKES maps to 无法开始本次测试。 + 目前没有待复习的错题。 + 重试/返回错题",
+          "ok": true,
+          "detail": "无法开始本次测试。 目前没有待复习的错题。 重试 返回错题"
+        },
+        {
+          "name": "empty mistakes re-test (中文): quiz toolbar is Chinese (测试控制栏 / 退出) with the switch visible",
+          "ok": true,
+          "detail": "错题重测 英译中 EN 中文 退出"
+        },
+        {
+          "name": "empty mistakes re-test (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "reload: signed-in language persists (中文 heading, html lang zh-CN, stored zh, switch group 语言)",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"错题 · KET Words\"}"
+        },
+        {
+          "name": "fresh browser context: language is a device preference (starts EN, not copied from the account)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fresh browser context: 中文 switch works independently and stores zh",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "4 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "zh page API data (content, not system copy)",
+          "data": {
+            "libraryCardTitle": "Unit Words"
+          }
+        },
+        {
+          "label": "library page API data title (content)",
+          "data": "Unit Words"
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 500 PATCH http://127.0.0.1:3101/api/auth/settings",
+        "[primary] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "[empty-user] network: 409 POST http://127.0.0.1:3101/api/sessions",
+        "[empty-user] console: Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-10-home-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-account-menu-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-library-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-group-launcher-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-quiz-en-zh-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-quiz-spelling-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-progress-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-mistakes-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-10-empty-retest-error-zh-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T06:59:55.755Z",
+      "durationMs": 13006
+    },
+    {
+      "id": "UI-10",
+      "title": "signed-in language switch: Home/library/group/en-zh + spelling quiz/progress/mistakes live EN↔中文, persistence, Chinese copy/aria/feedback + NO_MISTAKES/PATCH error mapping, overflow",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "app (EN default): topbar language switch visible with EN pressed and 中文 unpressed",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"Language\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"true\"},{\"text\":\"中文\",\"pressed\":\"false\"}],\"htmlLang\":\"en\",\"stored\":\"en\",\"title\":\"Home · KET Words\"}"
+        },
+        {
+          "name": "Home: 中文 translates live without a reload (marker intact, hash #/), html lang zh-CN, stored zh",
+          "ok": true,
+          "detail": "{\"hash\":\"#/\",\"info\":{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"首页 · KET Words\"}}"
+        },
+        {
+          "name": "Home (中文): hero, lead, word-of-the-day and library-card chrome are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 Q A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core KET word list, organised into 30 st"
+        },
+        {
+          "name": "Home (中文): metrics panel aria 进度概览 with labels 今日目标/已练习/已学会/正确率",
+          "ok": true,
+          "detail": "[{\"label\":\"今日目标\",\"value\":\"4/10\"},{\"label\":\"已练习\",\"value\":\"3\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"正确率\",\"value\":\"75%\"}]"
+        },
+        {
+          "name": "Home (中文): English system copy gone (Test your KET words / Today's goal / Explored / Start test)",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 Q A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 Unit Words The core KET word list, organised into 30 study units. 0% 1,486 "
+        },
+        {
+          "name": "Home (中文): word-of-the-day aria-label is 每日一词：<term>",
+          "ok": true,
+          "detail": "每日一词：park"
+        },
+        {
+          "name": "Home (中文): nav links and the topbar test shortcut are Chinese (首页/单元/话题/词根/错题/进度/开始测试)",
+          "ok": true,
+          "detail": "首页单元话题词根错题进度 单元话题词根错题进度开始测试"
+        },
+        {
+          "name": "Home (中文): account trigger aria-label is 账户菜单：<username>",
+          "ok": true,
+          "detail": "账户菜单：qa_ui10_xdn7d1n"
+        },
+        {
+          "name": "Home (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录",
+          "ok": true,
+          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_xdn7d1n qa_ui10_xdn7d1n@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
+        },
+        {
+          "name": "library (中文 persists): launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
+          "ok": true,
+          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words EN 中文 Q 首页 词库 01 Unit Words The core KET word list, organised into 30 study units. 1,486 个词条 30 个单元 1 已学会 75% 正确率 0% 已学会 \"}"
+        },
+        {
+          "name": "library (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "group (中文): back link 全部单元, filter chips and launcher chrome are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 Q 全部单元 词库 01 词库 01 · 单元词汇 01 Unit 01 本单元包含 58 个词条。可以单独测试，也可以在下方浏览完整列表。 2% 已学会 已学会 1 学习中 2 未开始 55 快速测试 测试 Unit 01 从本单元的 58 个词条中快速抽题。 约 2"
+        },
+        {
+          "name": "group (中文): count group aria-label 题目数量 exposes 10/20/全部 with 10 selected",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "group (中文): choosing 全部 links to ?count=all and shows the Chinese all-hint",
+          "ok": true,
+          "detail": "#/test/units/unit-01/en-zh?count=all | 本组全部词条：共 58 道题。"
+        },
+        {
+          "name": "group (中文): 20 updates the link and footer (\"20 道题\")",
+          "ok": true,
+          "detail": "20 道题 · 英译中 · 共 58 个词条可用 开始测试"
+        },
+        {
+          "name": "quiz (中文): counter 第 1 / 10 题, prompt hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 alone adv. 选择正确的中文释义。 A n. 演员 B adj/pron. 一些，一点；无论哪个 C adv. 独自地; a"
+        },
+        {
+          "name": "quiz (中文): answers group 答案选项, Previous/Next are 上一题/下一题 in 题目导航 (disabled at Q1 / until answered)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button",
+          "ok": true,
+          "detail": "朗读 alone"
+        },
+        {
+          "name": "quiz (中文): metrics labels 答对/正确率/连击/今日目标/已学会; round progress 本轮进度",
+          "ok": true,
+          "detail": "[{\"label\":\"答对\",\"value\":\"0\"},{\"label\":\"正确率\",\"value\":\"—\"},{\"label\":\"连击\",\"value\":\"x0\"},{\"label\":\"今日目标\",\"value\":\"4/10\"},{\"label\":\"已学会\",\"value\":\"1\"}]"
+        },
+        {
+          "name": "quiz (中文): English system copy gone (Question 1 of / Choose the correct / Auto-play / Round progress / Previous / Next)",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 alone adv. 选择正确的中文释义。 A n. 演员 B adj/pron. 一些，一点；无论哪个 C adv. 独自地; adj 独自的 D adj. 全部的; n 全部 本轮进度 1 / 10 上一题 "
+        },
+        {
+          "name": "quiz en-zh (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "quiz (中文): correct answer shows 回答正确！ with the success icon and no 确定 button",
+          "ok": true,
+          "detail": "回答正确！"
+        },
+        {
+          "name": "quiz (中文): a correct answer auto-advances to 第 2 / 10 题",
+          "ok": true,
+          "detail": "第 2 / 10 题"
+        },
+        {
+          "name": "quiz (中文): wrong answer shows 答错了。, 正确释义：<gloss>, error icon and 确定",
+          "ok": true,
+          "detail": "答错了。 正确释义： adj. 害怕的 确定"
+        },
+        {
+          "name": "quiz (中文): wrong answer waits (does not auto-advance after the 800ms delay)",
+          "ok": true,
+          "detail": "第 2 / 10 题"
+        },
+        {
+          "name": "quiz: 确定 advances to 第 3 / 10 题",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz: live EN switch keeps the round at question 3 and translates counter/hint/toolbar/nav/metrics",
+          "ok": true,
+          "detail": "{\"counter\":\"Question 3 of 10\",\"hint\":\"Choose the correct Chinese meaning.\",\"toolbar\":\"Test controls\",\"metrics\":[\"Correct\",\"Accuracy\",\"Combo\",\"Today's goal\",\"Learned\"],\"prev\":1,\"next\":1}"
+        },
+        {
+          "name": "quiz: live 中文 switch returns to Chinese at the same question",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz (中文): failed PATCH settings shows 数据库暂时无法连接，请稍后重试。 and keeps the switch off + enabled",
+          "ok": true,
+          "detail": "数据库暂时无法连接，请稍后重试。"
+        },
+        {
+          "name": "quiz: the stored raw API error alert re-translates live (Database unavailable. <-> 数据库暂时无法连接，请稍后重试。)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "quiz (中文): Exit 退出 returns to the group page (still Chinese)",
+          "ok": true,
+          "detail": "#/units/unit-01"
+        },
+        {
+          "name": "spelling quiz (中文): hint/字母提示/检查答案/input label+placeholder are Chinese; no auto-play switch; toggle visible",
+          "ok": true,
+          "detail": "{\"hint\":\"根据提示输入对应的英文单词。\",\"hintLabel\":\"字母提示\",\"check\":\"检查答案\",\"placeholder\":\"输入英文单词或词素...\",\"label\":\"输入你的拼写答案\",\"autoPlaySwitch\":0}"
+        },
+        {
+          "name": "spelling quiz (中文): wrong spelling shows 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定",
+          "ok": true,
+          "detail": "答错了。 正确答案： among prep. 在…中；…之一 你的答案：zzzzqqq 确定"
+        },
+        {
+          "name": "spelling quiz: live EN switch re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: / OK)",
+          "ok": true,
+          "detail": "Not quite. Correct answer: among prep. 在…中；…之一 You wrote: zzzzqqq OK"
+        },
+        {
+          "name": "spelling quiz: live 中文 switch re-translates the feedback back and keeps the recorded wrong answer",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "spelling quiz (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "progress (中文): h1 学习进度, metrics 已练习/正确率/已学会/测试次数",
+          "ok": true,
+          "detail": "[{\"label\":\"已练习\",\"value\":\"6\"},{\"label\":\"正确率\",\"value\":\"57%\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"测试次数\",\"value\":\"1\"}]"
+        },
+        {
+          "name": "progress (中文): dashboard headings + chart legend/table copy are Chinese",
+          "ok": true,
+          "detail": "跳到主要内容 K KET Words EN 中文 Q 学习进度 每一次答题都会保存到你的账户。 全部词库 单元 话题 词根 6 已练习 57% 正确率 1 已学会 1 测试次数 每日进度 近 30 天 · 全部词库 答题数 答对数 近 30 天共 7 题 0 4 8 11月22日 12月6日 12月21日 近 30 天"
+        },
+        {
+          "name": "progress (中文): daily chart aria-label is localized (近 30 天每日进度：答题 N 道，答对 N 道。)",
+          "ok": true,
+          "detail": "近 30 天每日进度：答题 7 道，答对 4 道。"
+        },
+        {
+          "name": "progress (中文): chart sr-only table headers 日期/答题数/答对数; caption Chinese",
+          "ok": true,
+          "detail": "日期,答题数,答对数"
+        },
+        {
+          "name": "progress (中文): review rows + session rows match the server data; review aria-labels are 复习 <term>：...",
+          "ok": true,
+          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 among：prep 在…中；…之一，位于 Unit 01\",\"复习 afraid：adj 害怕的，位于 Unit 01\"]}"
+        },
+        {
+          "name": "progress (中文): no day-streak wording (连续 N 天 / 打卡 / 每日练习 / streak)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "progress (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "mistakes (中文): h1 错题, count N 个待复习错题, rows match API with 答错 N 次, re-test copy + selected mode 英译中 + link en-zh",
+          "ok": true,
+          "detail": "{\"misCount\":\"3 个待复习错题\",\"expectedCount\":\"3 个待复习错题\",\"rows\":3,\"expectedRowCount\":\"答错 1 次\",\"retestHref\":\"#/test/mistakes/all/en-zh\"}"
+        },
+        {
+          "name": "mistakes: live EN switch translates heading/count/re-test/mode without a reload",
+          "ok": true,
+          "detail": "3\nactive mistakes"
+        },
+        {
+          "name": "empty mistakes re-test (中文): 409 NO_MISTAKES maps to 无法开始本次测试。 + 目前没有待复习的错题。 + 重试/返回错题",
+          "ok": true,
+          "detail": "无法开始本次测试。 目前没有待复习的错题。 重试 返回错题"
+        },
+        {
+          "name": "empty mistakes re-test (中文): quiz toolbar is Chinese (测试控制栏 / 退出) with the switch visible",
+          "ok": true,
+          "detail": "错题重测 英译中 EN 中文 退出"
+        },
+        {
+          "name": "empty mistakes re-test (中文): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "reload: signed-in language persists (中文 heading, html lang zh-CN, stored zh, switch group 语言)",
+          "ok": true,
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"错题 · KET Words\"}"
+        },
+        {
+          "name": "fresh browser context: language is a device preference (starts EN, not copied from the account)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fresh browser context: 中文 switch works independently and stores zh",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "4 expected probe/failure messages filtered"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "zh page API data (content, not system copy)",
+          "data": {
+            "libraryCardTitle": "Unit Words"
+          }
+        },
+        {
+          "label": "library page API data title (content)",
+          "data": "Unit Words"
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [
+        "[primary] network: 500 PATCH http://127.0.0.1:3101/api/auth/settings",
+        "[primary] console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "[empty-user] network: 409 POST http://127.0.0.1:3101/api/sessions",
+        "[empty-user] console: Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-10-home-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-account-menu-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-library-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-group-launcher-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-quiz-en-zh-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-quiz-spelling-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-progress-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-mistakes-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-10-empty-retest-error-zh-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T07:00:08.761Z",
+      "durationMs": 12391
+    },
+    {
+      "id": "UI-11",
+      "title": "fresh account default mode en-zh: account select, topbar Start test, library/group launchers and Mistakes re-test honor it; per-test override wins for that test only",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "fresh account: GET /api/auth/me returns defaultMode \"en-zh\" in the 6-key User JSON",
+          "ok": true,
+          "detail": "{\"id\":\"3033e01d-7fbf-4f7c-bf32-177a21ed3873\",\"username\":\"qa_ui11_xdwrk1p\",\"email\":\"qa_ui11_xdwrk1p@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T07:00:21.236Z\"}"
+        },
+        {
+          "name": "topbar Start test honors the account default: #/test/units/all/en-zh?count=10",
+          "ok": true,
+          "detail": "#/test/units/all/en-zh?count=10"
+        },
+        {
+          "name": "account menu: labelled Default test mode select with 4 options and en-zh selected; aria-describedby hint",
+          "ok": true,
+          "detail": "{\"optionValues\":[\"en-zh\",\"zh-en\",\"spelling\",\"mixed\"],\"optionLabels\":[\"Meaning match\",\"Word recall\",\"Spelling\",\"Mixed challenge\"],\"value\":\"en-zh\"}"
+        },
+        {
+          "name": "library launcher defaults to Meaning match + #/test/units/all/en-zh?count=10; counts 10/20 only",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Meaning match See an English word and choose its Chinese meaning.\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 questions · Meaning match · 1486 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"true\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]}"
+        },
+        {
+          "name": "group launcher defaults to Meaning match + #/test/units/unit-01/en-zh?count=10; counts 10/20/All",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Meaning match See an English word and choose its Chinese meaning.\",\"href\":\"#/test/units/unit-01/en-zh?count=10\",\"footer\":\"10 questions · Meaning match · 58 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"true\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\",\"All\"]}"
+        },
+        {
+          "name": "group launcher All: link is /test/units/unit-01/en-zh?count=all; hint mentions every entry",
+          "ok": true,
+          "detail": "#/test/units/unit-01/en-zh?count=all | Every entry in this group: 58 questions in total."
+        },
+        {
+          "name": "group launcher 20: link is /test/units/unit-01/en-zh?count=20",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "per-test override: Spelling is selected + link becomes .../spelling?count=20 (count kept)",
+          "ok": true,
+          "detail": "#/test/units/unit-01/spelling?count=20"
+        },
+        {
+          "name": "per-test override does not change the account default (API defaultMode still en-zh)",
+          "ok": true,
+          "detail": "en-zh"
+        },
+        {
+          "name": "per-test override leaves the account select at en-zh",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after reload the override is gone: launcher follows the account default again (Meaning match + en-zh)",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Meaning match See an English word and choose its Chinese meaning.\",\"href\":\"#/test/units/unit-01/en-zh?count=10\",\"footer\":\"10 questions · Meaning match · 58 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"true\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\",\"All\"]}"
+        },
+        {
+          "name": "Mistakes re-test starts from the account default: Meaning match selected + link #/test/mistakes/all/en-zh",
+          "ok": true,
+          "detail": "#/test/mistakes/all/en-zh | 1 question · Meaning match · re-tests all active mistakes Re-test all mistakes"
+        },
+        {
+          "name": "Mistakes per-test override: Word recall links to #/test/mistakes/all/zh-en; account default stays en-zh",
+          "ok": true,
+          "detail": "#/test/mistakes/all/zh-en"
+        },
+        {
+          "name": "after reload the Mistakes re-test follows the account default again (en-zh)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Mistakes (default mode): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-11-account-default-en-zh-desktop.png",
+        "qa/artifacts/screenshots/ui-11-group-launcher-default-desktop.png",
+        "qa/artifacts/screenshots/ui-11-mistakes-default-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T07:00:21.152Z",
+      "durationMs": 5032
+    },
+    {
+      "id": "UI-11",
+      "title": "fresh account default mode en-zh: account select, topbar Start test, library/group launchers and Mistakes re-test honor it; per-test override wins for that test only",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "fresh account: GET /api/auth/me returns defaultMode \"en-zh\" in the 6-key User JSON",
+          "ok": true,
+          "detail": "{\"id\":\"b7728cb2-4b9c-4248-9cd5-f1052e2d5991\",\"username\":\"qa_ui11_xe0nc1q\",\"email\":\"qa_ui11_xe0nc1q@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T07:00:26.267Z\"}"
+        },
+        {
+          "name": "topbar Start test honors the account default: #/test/units/all/en-zh?count=10",
+          "ok": true,
+          "detail": "#/test/units/all/en-zh?count=10"
+        },
+        {
+          "name": "account menu: labelled Default test mode select with 4 options and en-zh selected; aria-describedby hint",
+          "ok": true,
+          "detail": "{\"optionValues\":[\"en-zh\",\"zh-en\",\"spelling\",\"mixed\"],\"optionLabels\":[\"Meaning match\",\"Word recall\",\"Spelling\",\"Mixed challenge\"],\"value\":\"en-zh\"}"
+        },
+        {
+          "name": "library launcher defaults to Meaning match + #/test/units/all/en-zh?count=10; counts 10/20 only",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Meaning match See an English word and choose its Chinese meaning.\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 questions · Meaning match · 1486 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"true\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]}"
+        },
+        {
+          "name": "group launcher defaults to Meaning match + #/test/units/unit-01/en-zh?count=10; counts 10/20/All",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Meaning match See an English word and choose its Chinese meaning.\",\"href\":\"#/test/units/unit-01/en-zh?count=10\",\"footer\":\"10 questions · Meaning match · 58 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"true\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\",\"All\"]}"
+        },
+        {
+          "name": "group launcher All: link is /test/units/unit-01/en-zh?count=all; hint mentions every entry",
+          "ok": true,
+          "detail": "#/test/units/unit-01/en-zh?count=all | Every entry in this group: 58 questions in total."
+        },
+        {
+          "name": "group launcher 20: link is /test/units/unit-01/en-zh?count=20",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "per-test override: Spelling is selected + link becomes .../spelling?count=20 (count kept)",
+          "ok": true,
+          "detail": "#/test/units/unit-01/spelling?count=20"
+        },
+        {
+          "name": "per-test override does not change the account default (API defaultMode still en-zh)",
+          "ok": true,
+          "detail": "en-zh"
+        },
+        {
+          "name": "per-test override leaves the account select at en-zh",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "after reload the override is gone: launcher follows the account default again (Meaning match + en-zh)",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Meaning match See an English word and choose its Chinese meaning.\",\"href\":\"#/test/units/unit-01/en-zh?count=10\",\"footer\":\"10 questions · Meaning match · 58 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"true\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\",\"All\"]}"
+        },
+        {
+          "name": "Mistakes re-test starts from the account default: Meaning match selected + link #/test/mistakes/all/en-zh",
+          "ok": true,
+          "detail": "#/test/mistakes/all/en-zh | 1 question · Meaning match · re-tests all active mistakes Re-test all mistakes"
+        },
+        {
+          "name": "Mistakes per-test override: Word recall links to #/test/mistakes/all/zh-en; account default stays en-zh",
+          "ok": true,
+          "detail": "#/test/mistakes/all/zh-en"
+        },
+        {
+          "name": "after reload the Mistakes re-test follows the account default again (en-zh)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Mistakes (default mode): no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-11-account-default-en-zh-mobile.png",
+        "qa/artifacts/screenshots/ui-11-group-launcher-default-mobile.png",
+        "qa/artifacts/screenshots/ui-11-mistakes-default-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T07:00:26.184Z",
+      "durationMs": 4760
+    },
+    {
+      "id": "UI-12",
+      "title": "account default test mode change via select: PATCH {defaultMode} only, live topbar/launcher/Mistakes updates for all four modes, override wins until reload, persisted across reload/re-login/fresh context",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "before any change: launcher + topbar Start test use en-zh",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/en-zh?count=10\",\"topbarHref\":\"#/test/units/all/en-zh?count=10\"}"
+        },
+        {
+          "name": "select Word recall: PATCH sends only {defaultMode:'zh-en'} and /api/auth/me persists it",
+          "ok": true,
+          "detail": "[{\"defaultMode\":\"zh-en\"}]"
+        },
+        {
+          "name": "after selecting Word recall (live, no reload): launcher selects Word recall + zh-en link; topbar Start test swaps to zh-en",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/zh-en?count=10\",\"topbarHref\":\"#/test/units/all/zh-en?count=10\"}"
+        },
+        {
+          "name": "select Spelling: launcher + topbar follow live (spelling), API defaultMode spelling",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/spelling?count=10\",\"topbarHref\":\"#/test/units/all/spelling?count=10\"}"
+        },
+        {
+          "name": "select Mixed challenge: launcher + topbar follow live (mixed), API defaultMode mixed",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/mixed?count=10\",\"topbarHref\":\"#/test/units/all/mixed?count=10\"}"
+        },
+        {
+          "name": "select Meaning match again: launcher + topbar return to en-zh live",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/en-zh?count=10\",\"topbarHref\":\"#/test/units/all/en-zh?count=10\"}"
+        },
+        {
+          "name": "library launcher after reload honors the stored default spelling: selected Spelling + #/test/units/all/spelling?count=10",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Spelling Use the Chinese clue to type the English word.\",\"href\":\"#/test/units/all/spelling?count=10\",\"footer\":\"10 questions · Spelling · 1486 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"false\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"true\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]}"
+        },
+        {
+          "name": "Mistakes re-test after reload honors the stored default spelling (Spelling selected + link .../spelling)",
+          "ok": true,
+          "detail": "#/test/mistakes/all/spelling"
+        },
+        {
+          "name": "group launcher starts at the stored default (Spelling)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "per-test override: Word recall selected + link /test/units/unit-01/zh-en?count=10",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "override wins while mounted: account default becomes mixed (topbar follows) but the launcher stays Word recall/zh-en",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/zh-en?count=10\",\"topbarHref\":\"#/test/units/all/mixed?count=10\",\"selected\":\"Word recall Read a Chinese mea\"}"
+        },
+        {
+          "name": "after reload the override is gone: launcher follows the account default mixed",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Mixed challenge A balanced mix of meaning, recall, and spelling questions.\",\"href\":\"#/test/units/unit-01/mixed?count=10\",\"footer\":\"10 questions · Mixed challenge · 58 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"false\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"true\"}],\"countLabels\":[\"10\",\"20\",\"All\"]}"
+        },
+        {
+          "name": "every default-mode PATCH sent only {defaultMode} (6 changes) and autoPlayAudio stayed false",
+          "ok": true,
+          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"f842a5a3-b039-4a16-a455-3b36152d8518\",\"username\":\"qa_ui12_xe4bk1r\",\"email\":\"qa_ui12_xe4bk1r@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T07:00:31.028Z\"}}"
+        },
+        {
+          "name": "after reload: account select shows persisted mixed and the launcher selects Mixed challenge",
+          "ok": true,
+          "detail": "{\"select\":\"mixed\",\"selected\":\"Mixed challenge A balanced mix of meaning, recall, and spelling questions.\"}"
+        },
+        {
+          "name": "after UI sign out + sign in: select and launcher still use the stored default mixed",
+          "ok": true,
+          "detail": "{\"select\":\"mixed\",\"launcherHref\":\"#/test/units/unit-01/mixed?count=10\",\"topbarHref\":\"#/test/units/all/mixed?count=10\"}"
+        },
+        {
+          "name": "default mode flow: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "fresh browser context (same account): persisted default mixed is restored from the server (select + Start test)",
+          "ok": true,
+          "detail": "{\"select\":\"mixed\",\"href\":\"#/test/units/all/mixed?count=10\"}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-12-group-launcher-mixed-desktop.png",
+        "qa/artifacts/screenshots/ui-12-account-menu-mixed-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T07:00:30.944Z",
+      "durationMs": 6148
+    },
+    {
+      "id": "UI-12",
+      "title": "account default test mode change via select: PATCH {defaultMode} only, live topbar/launcher/Mistakes updates for all four modes, override wins until reload, persisted across reload/re-login/fresh context",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "before any change: launcher + topbar Start test use en-zh",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/en-zh?count=10\",\"topbarHref\":\"#/test/units/all/en-zh?count=10\"}"
+        },
+        {
+          "name": "select Word recall: PATCH sends only {defaultMode:'zh-en'} and /api/auth/me persists it",
+          "ok": true,
+          "detail": "[{\"defaultMode\":\"zh-en\"}]"
+        },
+        {
+          "name": "after selecting Word recall (live, no reload): launcher selects Word recall + zh-en link; topbar Start test swaps to zh-en",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/zh-en?count=10\",\"topbarHref\":\"#/test/units/all/zh-en?count=10\"}"
+        },
+        {
+          "name": "select Spelling: launcher + topbar follow live (spelling), API defaultMode spelling",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/spelling?count=10\",\"topbarHref\":\"#/test/units/all/spelling?count=10\"}"
+        },
+        {
+          "name": "select Mixed challenge: launcher + topbar follow live (mixed), API defaultMode mixed",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/mixed?count=10\",\"topbarHref\":\"#/test/units/all/mixed?count=10\"}"
+        },
+        {
+          "name": "select Meaning match again: launcher + topbar return to en-zh live",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/en-zh?count=10\",\"topbarHref\":\"#/test/units/all/en-zh?count=10\"}"
+        },
+        {
+          "name": "library launcher after reload honors the stored default spelling: selected Spelling + #/test/units/all/spelling?count=10",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Spelling Use the Chinese clue to type the English word.\",\"href\":\"#/test/units/all/spelling?count=10\",\"footer\":\"10 questions · Spelling · 1486 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"false\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"true\"},{\"name\":\"Mixed challenge\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]}"
+        },
+        {
+          "name": "Mistakes re-test after reload honors the stored default spelling (Spelling selected + link .../spelling)",
+          "ok": true,
+          "detail": "#/test/mistakes/all/spelling"
+        },
+        {
+          "name": "group launcher starts at the stored default (Spelling)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "per-test override: Word recall selected + link /test/units/unit-01/zh-en?count=10",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "override wins while mounted: account default becomes mixed (topbar follows) but the launcher stays Word recall/zh-en",
+          "ok": true,
+          "detail": "{\"launcherHref\":\"#/test/units/unit-01/zh-en?count=10\",\"topbarHref\":\"#/test/units/all/mixed?count=10\",\"selected\":\"Word recall Read a Chinese mea\"}"
+        },
+        {
+          "name": "after reload the override is gone: launcher follows the account default mixed",
+          "ok": true,
+          "detail": "{\"selectedMode\":\"Mixed challenge A balanced mix of meaning, recall, and spelling questions.\",\"href\":\"#/test/units/unit-01/mixed?count=10\",\"footer\":\"10 questions · Mixed challenge · 58 available Start test\",\"modeChoices\":[{\"name\":\"Meaning match\",\"pressed\":\"false\"},{\"name\":\"Word recall\",\"pressed\":\"false\"},{\"name\":\"Spelling\",\"pressed\":\"false\"},{\"name\":\"Mixed challenge\",\"pressed\":\"true\"}],\"countLabels\":[\"10\",\"20\",\"All\"]}"
+        },
+        {
+          "name": "every default-mode PATCH sent only {defaultMode} (6 changes) and autoPlayAudio stayed false",
+          "ok": true,
+          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"a27f2e41-321d-4590-a1c8-4997e7e8d890\",\"username\":\"qa_ui12_xe92d1s\",\"email\":\"qa_ui12_xe92d1s@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T07:00:37.176Z\"}}"
+        },
+        {
+          "name": "after reload: account select shows persisted mixed and the launcher selects Mixed challenge",
+          "ok": true,
+          "detail": "{\"select\":\"mixed\",\"selected\":\"Mixed challenge A balanced mix of meaning, recall, and spelling questions.\"}"
+        },
+        {
+          "name": "after UI sign out + sign in: select and launcher still use the stored default mixed",
+          "ok": true,
+          "detail": "{\"select\":\"mixed\",\"launcherHref\":\"#/test/units/unit-01/mixed?count=10\",\"topbarHref\":\"#/test/units/all/mixed?count=10\"}"
+        },
+        {
+          "name": "default mode flow: no horizontal overflow",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "fresh browser context (same account): persisted default mixed is restored from the server (select + Start test)",
+          "ok": true,
+          "detail": "{\"select\":\"mixed\",\"href\":\"#/test/units/all/mixed?count=10\"}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/ui-12-group-launcher-mixed-mobile.png",
+        "qa/artifacts/screenshots/ui-12-account-menu-mixed-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T07:00:37.093Z",
+      "durationMs": 6105
     }
   ]
 }

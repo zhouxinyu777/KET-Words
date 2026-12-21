@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 import { getPostAuthPath } from '../lib/redirect';
 import { AppStateScreen } from './AppStateScreen';
 
@@ -10,14 +11,15 @@ import { AppStateScreen } from './AppStateScreen';
  */
 export function ProtectedRoute() {
   const { status, bootError, retry } = useAuth();
+  const { m, formatError } = useI18n();
   const location = useLocation();
 
   if (status === 'loading') {
     return (
       <AppStateScreen
         variant="loading"
-        title="Checking your session…"
-        message="One moment while we restore your account."
+        title={m.app.checkingSessionTitle}
+        message={m.app.checkingSessionMessage}
       />
     );
   }
@@ -26,8 +28,8 @@ export function ProtectedRoute() {
     return (
       <AppStateScreen
         variant="error"
-        title="We couldn't reach KET Words."
-        message={bootError ?? 'Please try again in a moment.'}
+        title={m.app.bootErrorTitle}
+        message={bootError === null ? m.app.bootErrorFallback : formatError(bootError)}
         onRetry={() => void retry()}
       />
     );
@@ -49,14 +51,15 @@ export function ProtectedRoute() {
 /** Keeps /login and /register for signed-out visitors; signed-in users go to their target. */
 export function GuestRoute({ children }: { children: ReactNode }) {
   const { status, bootError, retry } = useAuth();
+  const { m, formatError } = useI18n();
   const location = useLocation();
 
   if (status === 'loading') {
     return (
       <AppStateScreen
         variant="loading"
-        title="Checking your session…"
-        message="One moment while we restore your account."
+        title={m.app.checkingSessionTitle}
+        message={m.app.checkingSessionMessage}
       />
     );
   }
@@ -65,8 +68,8 @@ export function GuestRoute({ children }: { children: ReactNode }) {
     return (
       <AppStateScreen
         variant="error"
-        title="We couldn't reach KET Words."
-        message={bootError ?? 'Please try again in a moment.'}
+        title={m.app.bootErrorTitle}
+        message={bootError === null ? m.app.bootErrorFallback : formatError(bootError)}
         onRetry={() => void retry()}
       />
     );

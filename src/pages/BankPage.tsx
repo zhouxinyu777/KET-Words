@@ -4,9 +4,10 @@ import { ArrowLeft, ArrowUpRight, Search, Sparkles, X } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useI18n, type Messages } from '../i18n/I18nContext';
 import type { BankId, ProgressState } from '../types';
 import type { GroupInfo } from '../lib/vocab';
-import { BANK_META, groupPath } from '../lib/banks';
+import { groupPath } from '../lib/banks';
 import { formatCount, getAnswerSummary, getCollectionStats } from '../lib/stats';
 import { BankIcon } from '../components/BankIcon';
 import { LearnedSummary } from '../components/LearnedSummary';
@@ -17,10 +18,12 @@ function GroupCard({
   bank,
   group,
   progress,
+  m,
 }: {
   bank: BankId;
   group: GroupInfo;
   progress: ProgressState;
+  m: Messages;
 }) {
   const stats = getCollectionStats(group.entries, progress);
   const sampleTerms = group.entries
@@ -32,11 +35,15 @@ function GroupCard({
     <Link
       className="group-card dash-card"
       to={groupPath(bank, group.id)}
-      aria-label={`${group.title}${group.titleZh ? `, ${group.titleZh}` : ''}: ${formatCount(group.entries.length)} entries`}
+      aria-label={`${group.title}${group.titleZh ? `, ${group.titleZh}` : ''}: ${m.common.entriesCount(
+        formatCount(group.entries.length),
+      )}`}
     >
       <div className="group-card__top">
         <span className="group-card__index">{String(group.order).padStart(2, '0')}</span>
-        <span className="group-card__count">{formatCount(group.entries.length)} entries</span>
+        <span className="group-card__count">
+          {m.common.entriesCount(formatCount(group.entries.length))}
+        </span>
       </div>
 
       <div className="group-card__heading">
@@ -54,12 +61,19 @@ function GroupCard({
         <ProgressBar
           value={stats.learnedCount}
           max={Math.max(1, stats.totalEntries)}
-          label={`${group.title}: ${stats.learnedCount} of ${stats.totalEntries} learned`}
+          label={m.bankPage.groupProgressAria(
+            group.title,
+            stats.learnedCount,
+            stats.totalEntries,
+          )}
         />
         <div className="group-card__meta">
-          <span>{formatCount(stats.learnedCount)} learned</span>
+          <span>{m.bankPage.groupLearned(formatCount(stats.learnedCount))}</span>
           <span>
-            {formatCount(stats.practised)} of {formatCount(group.entries.length)} explored
+            {m.bankPage.groupExplored(
+              formatCount(stats.practised),
+              formatCount(group.entries.length),
+            )}
           </span>
         </div>
       </div>
@@ -72,7 +86,8 @@ function GroupCard({
 }
 
 export function BankPage({ bank }: { bank: BankId }) {
-  const meta = BANK_META[bank];
+  const { m } = useI18n();
+  const meta = m.banks[bank];
   useDocumentTitle(meta.title);
   const { store, libraries } = useVocab();
   const { progress } = useProgress();
@@ -107,11 +122,11 @@ export function BankPage({ bank }: { bank: BankId }) {
       <div className="library-main">
         <div className="library-topline">
           <Link className="back-link" to="/">
-            <ArrowLeft size={15} aria-hidden="true" /> Home
+            <ArrowLeft size={15} aria-hidden="true" /> {m.common.backToHome}
           </Link>
         </div>
         <div className="empty-panel empty-panel--action">
-          <p>This library isn&rsquo;t available right now. Please try again later.</p>
+          <p>{m.bankPage.unavailable}</p>
         </div>
       </div>
     );
@@ -121,7 +136,7 @@ export function BankPage({ bank }: { bank: BankId }) {
     <div className={`library-main bank-tone--${bank}`}>
       <div className="library-topline">
         <Link className="back-link" to="/">
-          <ArrowLeft size={15} aria-hidden="true" /> Home
+          <ArrowLeft size={15} aria-hidden="true" /> {m.common.backToHome}
         </Link>
         <span className="group-topline__kicker">{meta.kicker}</span>
       </div>
@@ -136,22 +151,22 @@ export function BankPage({ bank }: { bank: BankId }) {
           </div>
           <p className="library-header__desc">{library.description}</p>
 
-          <ul className="library-header__facts" aria-label="Library facts">
+          <ul className="library-header__facts" aria-label={m.bankPage.factsAria}>
             <li>
               <strong>{formatCount(entries.length)}</strong>
-              <span>entries</span>
+              <span>{m.common.entriesLabel}</span>
             </li>
             <li>
               <strong>{groups.length}</strong>
-              <span>{meta.groupNounPlural}</span>
+              <span>{meta.groupFact}</span>
             </li>
             <li>
               <strong>{formatCount(stats.learnedCount)}</strong>
-              <span>learned</span>
+              <span>{m.common.learnedLabel}</span>
             </li>
             <li>
               <strong>{answers.accuracy === null ? '—' : `${answers.accuracy}%`}</strong>
-              <span>accuracy</span>
+              <span>{m.common.accuracyLabel}</span>
             </li>
           </ul>
         </div>
@@ -163,35 +178,35 @@ export function BankPage({ bank }: { bank: BankId }) {
         bank={bank}
         scopeId="all"
         scopeEntries={entries}
-        title={`Test all ${meta.groupNounPlural}`}
-        intro={`A quick mix drawn from all ${formatCount(entries.length)} entries in this library.`}
+        title={meta.testAllTitle}
+        intro={meta.testAllIntro(formatCount(entries.length))}
       />
 
       <section className="section-block" aria-labelledby="groups-heading">
         <div className="section-heading section-heading--with-search">
           <div>
-            <p className="eyebrow">Browse the library</p>
+            <p className="eyebrow">{m.bankPage.browseEyebrow}</p>
             <h2 id="groups-heading">{meta.browseLabel}</h2>
           </div>
 
           <div className="search-field">
             <Search size={17} aria-hidden="true" />
             <label className="sr-only" htmlFor={searchId}>
-              Search {meta.groupNounPlural} or entries
+              {meta.searchGroupsLabel}
             </label>
             <input
               id={searchId}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={`Search ${meta.groupNounPlural} or entries...`}
+              placeholder={meta.searchGroupsPlaceholder}
               autoComplete="off"
             />
             {query && (
               <button
                 type="button"
                 className="search-field__clear"
-                aria-label="Clear search"
+                aria-label={m.common.clearSearch}
                 onClick={() => setQuery('')}
               >
                 <X size={15} aria-hidden="true" />
@@ -202,25 +217,22 @@ export function BankPage({ bank }: { bank: BankId }) {
 
         <p className="result-count" role="status" aria-live="polite">
           {normalizedQuery
-            ? `${filteredGroups.length} of ${groups.length} ${meta.groupNounPlural} shown`
-            : `${groups.length} ${meta.groupNounPlural}`}
+            ? meta.filteredGroups(filteredGroups.length, groups.length)
+            : meta.groupsTotal(groups.length)}
         </p>
 
         {filteredGroups.length > 0 ? (
           <div className={`group-grid group-grid--${bank}`}>
             {filteredGroups.map((group) => (
-              <GroupCard key={group.id} bank={bank} group={group} progress={progress} />
+              <GroupCard key={group.id} bank={bank} group={group} progress={progress} m={m} />
             ))}
           </div>
         ) : (
           <div className="empty-panel empty-panel--action">
             <Search size={22} aria-hidden="true" />
-            <p>
-              No {meta.groupNounPlural} match <strong>&ldquo;{query.trim()}&rdquo;</strong>. Try an
-              English word, a morpheme, or a Chinese meaning.
-            </p>
+            <p>{meta.emptyGroups(query.trim())}</p>
             <button type="button" className="text-button" onClick={() => setQuery('')}>
-              Clear search
+              {m.common.clearSearch}
             </button>
           </div>
         )}
@@ -231,8 +243,9 @@ export function BankPage({ bank }: { bank: BankId }) {
           <Sparkles size={18} />
         </span>
         <p>
-          An entry is marked <strong>learned</strong> once you answer it correctly twice in a row.
-          A wrong answer resets that run and brings it back for another round.
+          {m.learn.note.before}
+          <strong>{m.learn.note.strong}</strong>
+          {m.learn.note.after}
         </p>
       </div>
     </div>

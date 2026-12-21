@@ -1,12 +1,13 @@
 import type { SessionRecord } from '../types';
 import { useVocab } from '../context/VocabContext';
+import { useI18n } from '../i18n/I18nContext';
 import { formatSessionDate } from '../lib/date';
-import { MODE_INFO } from '../lib/modes';
 import { getSessionAccuracy } from '../lib/stats';
 import { BankIcon } from './BankIcon';
 
 export function SessionList({ sessions }: { sessions: readonly SessionRecord[] }) {
   const { store } = useVocab();
+  const { m, language } = useI18n();
 
   return (
     <ul className="session-list">
@@ -20,14 +21,14 @@ export function SessionList({ sessions }: { sessions: readonly SessionRecord[] }
               <BankIcon bank={bank} size={16} />
             </span>
             <div className="session-body">
-              <p className="session-title">{store.getSessionScopeLabel(session)}</p>
+              <p className="session-title">{store.getSessionScopeLabel(session, m)}</p>
               <p className="session-meta">
-                {MODE_INFO[session.mode].name} · {formatSessionDate(when)}
+                {m.modes[session.mode].name} · {formatSessionDate(when, new Date(), language)}
               </p>
             </div>
             <div
               className="session-score"
-              aria-label={`${session.correct} out of ${session.total}, ${accuracy}%`}
+              aria-label={m.sessions.scoreAria(session.correct, session.total, accuracy)}
             >
               {session.correct}/{session.total}
               <span>{accuracy}%</span>

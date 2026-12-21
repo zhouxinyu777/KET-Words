@@ -513,11 +513,14 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 ### AUTH-12 — Account settings API (autoPlayAudio) validation/persistence (R3, R9)
 - Type: API + DB. Priority: P0.
 - Steps: 1. After register, `GET /api/auth/me` returns `{user}` with exactly
-  `{id, username, email, autoPlayAudio, createdAt}`; default `autoPlayAudio` is false.
+  `{id, username, email, autoPlayAudio, defaultMode, createdAt}` (v4: `defaultMode` added
+  by migration 002); default `autoPlayAudio` is false and `defaultMode` is `"en-zh"`.
   2. `PATCH /api/auth/settings` with `{autoPlayAudio: true}` → 200 `{user}` with true;
      re-read returns true; DB `users.auto_play_audio = 1`. 3. Invalid bodies:
-  `{autoPlayAudio:"yes"}`, `{autoPlayAudio:1}`, `{autoPlayAudio:null}`, `{}`, unknown
+  `{autoPlayAudio:"yes"}`, `{autoPlayAudio:1}`, `{autoPlayAudio:null}`, `{}` (v4: details
+  field `body` because at least one of `autoPlayAudio`/`defaultMode` is required), unknown
   field `{autoPlayAudio:true, role:"admin"}` → 400 `VALIDATION_ERROR`, state unchanged.
+  `defaultMode` validation/persistence is specified in AUTH-14.
   4. `POST /api/auth/change-password` with wrong current password → 401/400; with valid
   current+new → 200 `{ok:true}`, old password fails, new works, current session still
   valid and other sessions of the same user are revoked. 5. Bob's setting unaffected.
@@ -1145,3 +1148,190 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
    `qa/reports/e2e.md`.
 4. Update the matrix status columns/evidence in the reports; report remaining
    failures/blockers to the captain and owning engineers with case IDs.
+
+---
+
+## O. v4 additions — language switch (R11) and account default test mode (R12)
+
+Owner: qa-v4 (t14). API cases run in `qa/tests/default-mode.test.mjs`; browser cases run
+in `qa/e2e/specs/i18n-default-mode.mjs` against the built app served by the QA backend on
+3101 with isolated `ket_words_test`. Results: `qa/reports/v4-language-default-mode.md`
+plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
+
+### DATA-09 — Migration 002_default_mode: schema, default, CHECK, self-idempotency, existing-user backfill (R2, R4, R12)
+- Type: API/DB (API runner, `[DATA-09]`). Priority: P0.
+- Steps: 1. On `ket_words_test`, inspect `information_schema`: `users.default_mode` is
+  `varchar(16) NOT NULL DEFAULT 'en-zh'`, utf8mb4 / utf8mb4_bin; named CHECK
+  `chk_users_default_mode` exists and lists the four modes; `schema_migrations` has
+  exactly `001_initial_schema` and `002_default_mode`. 2. Insert a raw user without
+  `default_mode` → DB default `en-zh`; direct updates to `EN-ZH`, `Zh-En`, `SPELLING`,
+  `Mixed`, `en_zh`, `zh_en`, `listening`, `''`, leading-space and tab/newline values are
+  rejected by the DB CHECK with no row change; valid modes are accepted. (Observation:
+  utf8mb4_bin is PAD SPACE, so a trailing-space value passes the CHECK — only reachable
+  via direct SQL; the API rejects surrounding whitespace in AUTH-14.) 3. Give a user
+  `defaultMode: "mixed"`, execute `002_default_mode.sql` twice by hand → no error, user
+  row/settings/schema unchanged, `schema_migrations` unchanged, still one CHECK; run
+  `db:migrate` again → exit 0, nothing applied, settings preserved. 4. Upgrade path: on
+  the throwaway DB `ket_words_test_upgrade002` apply `001_initial_schema.sql`, insert two
+  pre-002 users (one with `auto_play_audio=1`, explicit `created_at`), then apply
+  `002_default_mode.sql` as the runner does → column/default/CHECK added, both rows
+  backfilled to `en-zh` with every other column (incl. `updated_at`, `auto_play_audio`)
+  unchanged; a second application is a no-op with one CHECK; an existing non-default
+  mode is not reset; `EN-ZH` is rejected; a new row defaults to `en-zh`; the throwaway DB
+  is dropped.
+- Expected: migration is safe for fresh and existing accounts, never rewrites user data,
+  and enforces the four exact modes at the DB level (except the documented PAD SPACE
+  trailing-space nuance, which the API blocks).
+- Evidence: information_schema rows, SQL error excerpts, before/after row snapshots.
+
+### AUTH-13 — New accounts start with defaultMode "en-zh" in every User JSON (R3, R12)
+- Type: API + DB (API runner, `[AUTH-13]`). Priority: P0.
+- Steps: 1. Register → 201 `{user}` with keys out of `{autoPlayAudio, createdAt,
+  defaultMode, email, id, username}` and `defaultMode: "en-zh"`, `autoPlayAudio: false`;
+  DB `users.default_mode = 'en-zh'`. 2. `GET /api/auth/me` equals the register user JSON.
+  3. Login by email and by username with fresh clients → same User JSON, `defaultMode:
+  "en-zh"`. 4. Answer + create/complete a session (unrelated activity) → `/me`, login and
+  DB still `en-zh`. 5. Raw SQL insert without `default_mode` → `en-zh`.
+- Expected: the en-zh default is returned in every User JSON (register/login/me) and
+  persisted; learning activity never mutates it.
+- Evidence: responses + DB row.
+
+### AUTH-14 — PATCH /api/auth/settings defaultMode: modes, both fields, validation, persistence, isolation (R3, R12)
+- Type: API + DB (API runner, `[AUTH-14]`). Priority: P0.
+- Steps: 1. For each of `zh-en`, `spelling`, `mixed`, `en-zh`: PATCH `{defaultMode}` →
+  200 `{user}` only, 6-key User JSON, `defaultMode` matches, `autoPlayAudio` unchanged,
+  `/me`, DB `users.default_mode` and a fresh login all agree. 2. PATCH
+  `{autoPlayAudio: true, defaultMode: "mixed"}` → both applied together;
+  autoPlayAudio-only leaves defaultMode; defaultMode-only leaves autoPlayAudio
+  (true/DB 1). 3. Invalid requests → 400 `VALIDATION_ERROR` with details naming the
+  field and no state change: `{}` (field `body`), wrong case (`EN-ZH`, `ZH-EN`, `Mixed`,
+  `Spelling`), surrounding whitespace, `zh_en`, unknown mode, `''`, `null`, number,
+  boolean, array, object; unknown fields `role`/`userId`/`id`; wrong-typed
+  autoPlayAudio alone and mixed with a valid/invalid defaultMode (all-or-nothing);
+  non-object JSON bodies. 4. Missing/garbage cookie → 401 `UNAUTHENTICATED`. 5. Per-user
+  isolation: Alice's `mixed` does not touch Bob's `en-zh`; Bob's `spelling` does not
+  touch Alice; Bob's requests carrying Alice's `userId`/`id`/`username`/`email` are
+  rejected and Alice's snapshot is byte-identical. 6. After answers and logout, fresh
+  logins restore each user's own mode; DB rows match.
+- Expected: exact enum validation, atomic updates, partial updates preserve the other
+  setting, persistence and isolation.
+- Evidence: response matrix + DB rows + before/after user snapshots.
+
+### UI-09 — Language switch on login/register, loading and boot-error states; live translation, persistence, Chinese validation + API errors (R11)
+- Type: Browser (desktop 1440×960 + mobile 390×844). Priority: P0.
+- Steps: 1. Anonymous `/login` (fresh context): one visible EN/中文 switch, EN pressed,
+  `html lang=en`, stored `en`, English title. 2. Click 中文 → heading, labels, button,
+  link, placeholder, lead and pill become Chinese live without a reload (marker on
+  `window` survives), switch group label 语言, `html lang=zh-CN`, stored `zh`, title
+  登录 · KET Words; English system copy gone; no horizontal overflow. 3. Empty submit →
+  Chinese client field errors. 4. Login with a 500 `DATABASE_UNAVAILABLE` response →
+  Chinese form alert; button re-enabled. 5. Wrong credentials (401) → Chinese invalid
+  credentials alert, stays on `#/login`. 6. Switch back to EN and to 中文 live. 7. Go to
+  register: heading/labels/button Chinese; empty and invalid submits show Chinese rule
+  messages. 8. Register with an existing email (409 `EMAIL_TAKEN`) → Chinese inline
+  email error, no form alert, stays on `#/register`. 9. Real reload → still Chinese.
+  10. Loading state: hold `GET /api/auth/me`; `Checking your session…` shows the switch;
+      click 中文 → `正在检查登录状态…` + message live; release → Chinese login page
+      (still no reload before release); switch visible + usable. 11. Boot error: fulfill
+      `/api/auth/me` with 500 `INTERNAL_ERROR`; English error screen with localized
+      message + Try again + switch; click 中文 → `无法连接 KET Words。` +
+      `服务器出现问题，请重试。` + `重试` live without reload; no overflow.
+      Unroute, click 重试 → Chinese login page.
+- Expected: EN/中文 is visible and usable on every auth/loading/error surface, switches
+  live without reload, persists, and all client/server errors and aria labels are Chinese.
+- Evidence: check log, screenshots `ui-09-*`.
+
+### UI-10 — Signed-in app language switch: Home/library/group/quiz/progress/mistakes live, persistence, Chinese copy/aria/feedback + API error mapping (R11)
+- Type: Browser (desktop + mobile). Priority: P0. Prepare: `seedHomeProgress`
+  (learned entry, active mistake, completed test).
+- Steps: 1. Home (EN default): topbar switch visible, EN pressed. 2. 中文 → live
+  (no reload, hash `#/`), `html lang=zh-CN`, stored `zh`, switch group 语言; hero, lead,
+  每日一词, library-card chrome, metrics panel aria 进度概览 with 今日目标/已练习/已学会/
+  正确率, nav 首页/单元/话题/词根/错题/进度/开始测试, account trigger 账户菜单：<username>;
+  English system strings gone; word-of-the-day aria 每日一词：…; no overflow. API
+  library titles/descriptions are content and remain as stored (recorded as info).
+  3. Account menu: 默认测试模式 select with 英译中/中译英/拼写/混合挑战, 自动播放发音 and
+  背景音效 switches, 退出登录. 4. Library page: launcher 快速测试/测试全部单元/整库提示,
+  题目数量 group with 10/20 only, Chinese mode choices, selected 英译中, en-zh link.
+  5. Group page: 全部单元 back link, 本单元包含…, 题目类型/题目数量/题目顺序 groups,
+  打乱顺序, status chips 未学习/已学会; 全部 → `?count=all` + 本组全部词条 hint; 20 →
+  `20 道题`. 6. en-zh quiz: counter 第 1 / 10 题, hint 选择正确的中文释义。,
+  toolbar 测试控制栏 + 英译中 + switch 语言 + 退出, answers group 答案选项, nav group
+  题目导航 with 上一题/下一题 (disabled at Q1/unanswered), auto-play checkbox aria
+  自动播放单词发音 + label 自动朗读 + 背景音效 + 朗读 <term> audio button, metrics
+  答对/正确率/连击/今日目标/已学会 + 本轮进度; no overflow; English quiz copy gone.
+  Correct answer → 回答正确！, success icon, no 确定, auto-advances to 第 2 / 10 题.
+  Wrong answer → 答错了。, 正确释义：<gloss>, error icon, 确定; no auto-advance after
+  1.3 s; 确定 advances to 第 3 / 10 题. 7. Live EN on Q3 (no reload; counter
+  Question 3 of 10, hint Choose the correct Chinese meaning., toolbar Test controls,
+  Previous/Next, English metrics) and live back to 中文 at Q3. 8. Failed
+  `PATCH /api/auth/settings` (500 DATABASE_UNAVAILABLE) on the auto-play switch →
+  toolbar alert 数据库暂时无法连接，请稍后重试。, switch stays off + enabled; switching EN
+  shows `Database unavailable.` and back shows the Chinese text (raw error re-translates
+  live). 9. Exit 退出 returns to `#/units/unit-01` with 全部单元. 10. Spelling quiz:
+      hint 根据提示输入对应的英文单词。, 字母提示, 检查答案, input label 输入你的拼写答案,
+      placeholder 输入英文单词或词素..., no auto-play switch, switch visible; wrong
+      `zzzzqqq` → 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定; live EN switch
+      re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: /
+      OK) and live 中文 switches it back with the input still `zzzzqqq`. 11. Progress:
+      h1 学习进度; metrics 已练习/正确率/已学会/测试次数; headings 每日进度/近 30 天 · 全部词库/
+      学习进度/各题型正确率/再复习一下/最近测试; chart legend 答题数/答对数; chart
+      aria-label 近 30 天每日进度：答题 N 道，答对 N 道。; sr-only table headers
+      日期/答题数/答对数 + Chinese caption; review rows = min(API mistakes, 6) and
+      session rows = min(API completed sessions, 6); review aria 复习 …; no day-streak
+      wording; no overflow. 12. Mistakes: h1 错题; count & rows match `/api/mistakes`
+      (N 个待复习错题, 答错 N 次); re-test copy 重测全部错题/重测会涵盖每个待复习错题一次,
+      selected 英译中 + `#/test/mistakes/all/en-zh`; live EN switch translates heading,
+      count, re-test link and mode without reload; live back. 13. Empty account: direct
+      mistakes re-test → 409 `NO_MISTAKES` mapped to 无法开始本次测试。 + 目前没有待复习的
+      错题。 + 重试/返回错题; Chinese toolbar 测试控制栏/退出; no overflow. 14. Reload →
+      still Chinese (title 错题 · KET Words, html lang, stored zh, group 语言). Fresh
+      browser context (same account) → language starts EN (device preference, not
+      account data) and 中文 works independently.
+- Expected: all system copy, aria labels, instructions, feedback and API errors translate
+  live in both directions; persisted per browser; 390px/desktop layouts do not overflow.
+- Evidence: check log, screenshots `ui-10-*`.
+
+### UI-11 — Fresh account default test mode en-zh drives select, Start test, launchers and Mistakes re-test; per-test override wins for that test only (R12)
+- Type: Browser (desktop + mobile). Priority: P0.
+- Steps: 1. `GET /api/auth/me` → 6-key User JSON with `defaultMode: "en-zh"`. 2. Home
+  topbar Start test href `#/test/units/all/en-zh?count=10`. 3. Account menu: labelled
+  Default test mode select, options `en-zh/zh-en/spelling/mixed` labelled Meaning
+  match/Word recall/Spelling/Mixed challenge, value en-zh, aria-describedby hint. 4.
+  Library launcher: Meaning match selected, href `#/test/units/all/en-zh?count=10`,
+  counts 10/20 only. 5. Group launcher: Meaning match selected, href
+  `#/test/units/unit-01/en-zh?count=10`, counts 10/20/All; All → `?count=all` + English
+  hint; 20 → `?count=20`. 6. Per-test override: choose Spelling → selected, link
+  `.../spelling?count=20`; `/api/auth/me` and the account select stay en-zh; reload →
+  launcher back to Meaning match/en-zh. 7. Seed one active mistake: Mistakes re-test
+  starts at Meaning match + `#/test/mistakes/all/en-zh`; override Word recall → link
+  `#/test/mistakes/all/zh-en` with account still en-zh; reload → en-zh again; no
+  overflow; screenshots.
+- Expected: fresh accounts use en-zh everywhere the default applies; overrides are
+  per-test only and never mutate the account setting.
+- Evidence: check log, screenshots `ui-11-*`.
+
+### UI-12 — Account-menu default mode change: PATCH {defaultMode} only, live updates for all four modes, override wins until reload, persistence across reload/re-login/fresh session (R12)
+- Type: Browser (desktop + mobile). Priority: P0.
+- Steps: 1. Seed one active mistake; on the group page launcher and topbar Start test
+  start at en-zh. 2. Via the account select choose Word recall → exactly one PATCH
+  request with body `{defaultMode:"zh-en"}` (no other key), `/api/auth/me` persists;
+  launcher and topbar Start test update live (no reload). 3. Repeat for Spelling
+  (`{defaultMode:"spelling"}`), Mixed challenge (`{defaultMode:"mixed"}`) and Meaning
+  match (`{defaultMode:"en-zh"}`) — each time launcher selected state/href and topbar
+  href follow live and `/me` matches. 4. Choose spelling; reload `/units` → library
+  launcher Spelling selected + `#/test/units/all/spelling?count=10` (counts 10/20);
+  reload `/mistakes` → Spelling selected + `#/test/mistakes/all/spelling`. 5. Group
+  launcher at the stored spelling default; click Word recall override; change the
+  account default to mixed via the select → launcher stays Word recall/zh-en (override
+  wins while mounted) while the select, `/me` and topbar Start test become mixed;
+  reload → launcher shows Mixed challenge/mixed. 6. Exactly 6 settings PATCHes, each
+  `{defaultMode}` only; `autoPlayAudio` stayed false. 7. Reload → select mixed,
+  launcher Mixed challenge. Screenshot account menu. Sign out + sign in through the
+  UI → select and launcher still mixed, topbar href mixed. 8. Fresh API login + fresh
+  browser context (new session, no stored preference) → account select mixed and Start
+  test href `#/test/units/all/mixed?count=10` restored from the server. No overflow.
+- Expected: the setting is server-persisted per user, UI updates immediately, all four
+  modes work, overrides remain per-test, and the value survives reload, re-login and a
+  new session.
+- Evidence: check log, request bodies, API `/me` reads, screenshots `ui-12-*`.

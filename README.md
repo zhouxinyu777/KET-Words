@@ -1,18 +1,22 @@
 # KET Words
 
-A focused **A2 Key (KET) vocabulary trainer** in a dark or light, Qwerty Learner–inspired interface, backed by MySQL accounts. Three independent libraries (Unit Words, Topic Words, Roots & Affixes), 76 groups and 2,843 entries; every answer, learned state, mistake and test session is stored server-side for the signed-in user.
+A focused **A2 Key (KET) vocabulary trainer** in a dark or light, Qwerty Learner–inspired interface with **English and Chinese (中文) system copy**, backed by MySQL accounts. Three independent libraries (Unit Words, Topic Words, Roots & Affixes), 76 groups and 2,843 entries; every answer, learned state, mistake, test session and account setting is stored server-side for the signed-in user.
 
 ![KET Words home page](docs/screenshots/home.png)
 
 > **v2 at a glance** — accounts + MySQL persistence, a dark Qwerty-style UI, `PREVIOUS`/`NEXT` on every question, `10 / 20 / All` for group tests, bright correct-answer feedback with auto-advance, wrong-answer hold with `OK`, LEARNED after two correct answers in a row, a Mistakes page with re-test, a per-user en-zh auto-play switch, and **no day streak** (today's goal stays as a soft stat). No `localStorage` progress.
 >
-> **v3 additions** — a **Shuffle** switch (**On by default**) for every test, a reserved **feedback slot** directly under the prompt so showing feedback never shifts the page, a 30-day **daily progress curve** on Progress, a Qwerty-style **light theme**, and a **Background sound** switch that mutes feedback chimes while word pronunciation keeps playing. Only theme and background-sound preferences are stored in the browser; progress stays server-backed.
+> **v3 additions** — a **Shuffle** switch (**On by default**) for every test, a reserved **feedback slot** directly under the prompt so showing feedback never shifts the page, a 30-day **daily progress curve** on Progress, a Qwerty-style **light theme**, and a **Background sound** switch that mutes feedback chimes while word pronunciation keeps playing.
+>
+> **v4 additions** — a global **EN / 中文 language switch** for every piece of system copy (device-level, switchable live on auth, loading, error, app and quiz screens), and an **account-level default test mode** (`en-zh` by default; `zh-en`, `spelling` or `mixed` selectable in the account menu) that preselects the topbar Start test link and every test launcher. Language is remembered per browser; the default mode and auto-play are saved per account. Only UI language, theme and background-sound preferences are stored in the browser; progress and account settings stay server-backed. See [Language and default test mode](#language-and-default-test-mode-v4).
 
 ## What it does
 
-- **Accounts first** — visitors see login/register; every app page requires an account. Register with username, email and password, sign in/out, persist the auto-play audio setting per user, and change the password through the API.
+- **Accounts first** — visitors see login/register; every app page requires an account. Register with username, email and password, sign in/out, persist the auto-play audio and default test mode settings per user, and change the password through the API.
 - **Three libraries, 76 groups, 2,843 entries** — Unit Words (30 units, 1,486 entries), Topic Words (43 topics, 1,253 entries), Roots & Affixes (prefixes / roots / suffixes, 3 groups, 104 entries).
 - **Four test styles** — Meaning match (`en-zh`), Word recall (`zh-en`), Spelling (`spelling`) and a balanced Mixed challenge. Questions are built from the session's server-selected `entryIds`.
+- **Account default test mode** — every account starts with Meaning match (`en-zh`). The account menu's **Default test mode** select saves `en-zh`, `zh-en`, `spelling` or `mixed` per user (`PATCH /api/auth/settings { defaultMode }`); the topbar Start test link, library/group test launchers and the Mistakes re-test preselect it. Choosing another mode in a launcher overrides it for that launcher only, does not change the account default, and resets to the default on reload. Tests still request their mode explicitly.
+- **English / 中文 interface** — a global language switch in the app top bar, auth screens, loading/error screens and quiz toolbar changes all **system copy** live without a reload: navigation, forms and validation, instructions, buttons, feedback (including feedback already on screen), metrics, the progress chart, mistakes, account menu, aria-labels, page titles and server error messages. English is the default; the choice is a **device preference** stored in the browser (`ket-words:language`), not on the account. Vocabulary terms/clues, library/group titles and other API content stay as stored in the dataset.
 - **Test sizes** — group tests (unit, topic, root group) offer **10 / 20 / All**; `All` means every entry in that group. Whole-library tests keep **10 / 20** only. When a group is smaller than requested the count is capped (e.g. Prefixes 20 → 19, "Learning a Language" 10 → 6).
 - **Shuffle switch** — every test builder (library/group launcher and Mistakes re-test) has a **Shuffle** switch, **On by default**. It sends `shuffle: true/false` with the session request; the server randomizes the saved question order when true and uses deterministic order when false, without changing which entries are selected.
 - **PREVIOUS / NEXT on every question** — `PREVIOUS` is disabled on the first question; `NEXT` stays disabled until the current question is answered, so nothing is skipped. Revisiting an answered question shows its recorded feedback read-only: no second answer is posted, re-scored, or re-timed.
@@ -32,6 +36,35 @@ A focused **A2 Key (KET) vocabulary trainer** in a dark or light, Qwerty Learner
 |---|---|
 | ![Library page](docs/screenshots/library-units.png) | ![Prefixes group with 10 / 20 / All](docs/screenshots/launcher-all.png) |
 
+## Language and default test mode (v4)
+
+### Global English / 中文 language switch (device preference)
+
+- A **language switch** (`EN` / `中文`, `aria-pressed` buttons in a labelled group "Language" / "语言") sits in the app top bar, on the login and register screens, on the loading and boot-error screens and in the quiz toolbar. It switches every piece of **system copy** live, without a reload: navigation, hero and library chrome, forms and validation messages, quiz prompts/instructions/buttons (`Previous`/`Next`, `OK`, `Exit`), feedback (including feedback already on screen), metrics, the Progress chart legend/table/aria labels, Mistakes copy, the account menu, document titles and `<html lang>` (`en` / `zh-CN`).
+- **English is the default.** The choice is a **device/browser preference** stored in `localStorage` under `ket-words:language` (the same level as the theme), not on the account: each browser keeps its own language, a fresh browser context starts in English, and switching language does not sign the user out or reload the round. A pre-paint inline script sets `<html lang>` before first paint so the page does not flash the wrong language.
+- **Server errors are localized by code.** The client maps every API error code (and client-side `NETWORK_ERROR` / `HTTP_ERROR`) through the active language dictionary while keeping the server's field-level validation details. An alert already on screen — including a failed settings PATCH — re-translates live when the language changes.
+- **Content stays as stored.** Vocabulary terms/clues, library and group titles/descriptions and other data returned by the API are learning content, not system copy; they remain exactly as stored (in English or Chinese as the dataset defines) in either UI language. The switch never changes answers, progress, sessions or account data.
+
+### Account default test mode (server-persisted)
+
+- Every account has a **default test mode**, one of `en-zh` (Meaning match), `zh-en` (Word recall), `spelling` (Spelling) or `mixed` (Mixed challenge). New accounts — and accounts that existed before migration `002_default_mode` — start with **`en-zh`**.
+- The **account menu** has a labelled **Default test mode** select (`#account-default-mode`, with a hint that it preselects test launchers and can still be changed per test). Changing it sends `PATCH /api/auth/settings { defaultMode }`; the select is controlled by the server-confirmed user value, is disabled while saving, and re-renders from an error alert if the PATCH fails (a `401` expires the session). Choosing the value already stored sends no request, and only `{ defaultMode }` is sent — `autoPlayAudio` is never included and stays untouched. The setting persists across reloads, sign-out/sign-in, new logins and fresh browser contexts because it is per account on the server.
+- The default preselects the **topbar Start test** link, the **library/group test launcher** (selected mode plus the resulting test link) and the **Mistakes re-test** launcher. Picking another mode in a launcher is a **per-test override**: it changes that launcher only, does not PATCH the account setting, does not move the account-menu select, and is gone after a reload (the launcher returns to the account default). A test still requests its explicit mode via `POST /api/sessions`; the account default is only the starting selection.
+- The API accepts `defaultMode` alone, `autoPlayAudio` alone, or both; requires at least one of them; rejects unknown fields, wrong types and any value outside the four lower-case modes; and applies nothing if any field is invalid. Every payload is scoped to the authenticated user, so accounts cannot change each other's settings. Full contract: [docs/API.md](docs/API.md#patch-apiauthsettings).
+- MySQL stores `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (binary collation) with the `chk_users_default_mode` CHECK constraint in [`server/migrations/002_default_mode.sql`](server/migrations/002_default_mode.sql). The upgrade backfills existing accounts to `en-zh`, leaves every other column untouched and is idempotent. See [Database](#database) and the [migration runbook](docs/API.md#database-migrations-and-runbook).
+
+| Home (中文) | Account menu (中文): language + default mode | Account menu in English: default `en-zh` |
+|---|---|---|
+| ![Home in Chinese](docs/screenshots/language-zh-home.png) | ![Account menu in Chinese](docs/screenshots/language-zh-account-menu.png) | ![Account menu with the default test mode select](docs/screenshots/default-mode-select.png) |
+
+| Login (中文) | Quiz (中文) | Mistakes (中文) |
+|---|---|---|
+| ![Login in Chinese](docs/screenshots/language-zh-login.png) | ![Quiz in Chinese](docs/screenshots/language-zh-quiz.png) | ![Mistakes in Chinese](docs/screenshots/language-zh-mistakes.png) |
+
+| Progress (中文) | Default changed to Mixed challenge | Mobile home (中文) |
+|---|---|---|
+| ![Progress in Chinese](docs/screenshots/language-zh-progress.png) | ![Account menu after choosing Mixed challenge](docs/screenshots/default-mode-mixed.png) | ![Mobile home in Chinese](docs/screenshots/language-zh-mobile-home.png) |
+
 ## Architecture
 
 ```text
@@ -44,10 +77,10 @@ Express 5 server — server/src (TypeScript, Node 26)
 MySQL 8.4 — vocabulary, users, auth sessions, progress, mistakes, stats, test sessions
 ```
 
-- **Frontend** (`src/`) — React 19, Vite 8, React Router 7 (`HashRouter`), TypeScript, Lucide icons. `src/lib/api.ts` is the typed client for the JSON API; `AuthContext` restores the user from `GET /api/auth/me`; `AuthedApp` loads the library catalogue, all vocabulary, progress and active mistakes before rendering the protected pages. The vocabulary is **not** bundled at runtime — `src/data/generated.ts` exists only as the seed/build input and for tests. There is no `localStorage`/`sessionStorage` progress; only device-level theme and background-sound preferences are stored locally by `PreferencesContext`.
+- **Frontend** (`src/`) — React 19, Vite 8, React Router 7 (`HashRouter`), TypeScript, Lucide icons. `src/lib/api.ts` is the typed client for the JSON API; `AuthContext` restores the user from `GET /api/auth/me` and exposes `updateAutoPlayAudio`/`updateDefaultMode`; `AuthedApp` loads the library catalogue, all vocabulary, progress and active mistakes before rendering the protected pages. `src/i18n/` holds the typed English/中文 dictionaries, `I18nProvider`/`useI18n()` and the storage key `ket-words:language`; `LanguageToggle` is the shared switch. The vocabulary is **not** bundled at runtime — `src/data/generated.ts` exists only as the seed/build input and for tests. There is no `localStorage`/`sessionStorage` progress or auth state; only device-level preferences are stored locally: theme and background sound (`PreferencesContext`) and UI language (`I18nContext`).
 - **Backend** (`server/`) — Express 5 + mysql2, organised into `routes/` (`health`, `libraries`, `auth`, `answers`, `progress`, `mistakes`, `sessions`), `auth/`, `answers/evaluate.ts`, `db/` (pool, migrator, seed, value helpers), `http/` (uniform errors + validation) and `sessions/view.ts`. It serves `/api/*` and, in production, the built `dist/` frontend with an SPA fallback. Default port **3001**, bound to `127.0.0.1` unless `HOST` changes.
-- **Database** — `server/migrations/001_initial_schema.sql`: 12 tables with foreign keys, indexes and check constraints. See [Database](#database).
-- **Contract** — the complete endpoint/rule reference is [docs/API.md](docs/API.md) (the same contract as [server/API.md](server/API.md)). Design decisions are in [docs/DESIGN.md](docs/DESIGN.md).
+- **Database** — `server/migrations/001_initial_schema.sql` (12 tables with foreign keys, indexes and check constraints) and `server/migrations/002_default_mode.sql` (`users.default_mode` + `chk_users_default_mode`). See [Database](#database).
+- **Contract** — the complete endpoint/rule reference is [docs/API.md](docs/API.md) (the same contract as [server/API.md](server/API.md)), including the [database migrations and runbook](docs/API.md#database-migrations-and-runbook). Design decisions are in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Requirements
 
@@ -123,8 +156,14 @@ pnpm db:setup
 
 `db:setup` runs `pnpm db:migrate` then `pnpm db:seed`:
 
-- **`pnpm db:migrate`** connects to MySQL, runs `CREATE DATABASE IF NOT EXISTS ket_words` (utf8mb4), and applies `server/migrations/*.sql` in order. Applied migrations and their SHA-256 checksums are recorded in `schema_migrations`, so re-running is idempotent; editing an already-applied migration is rejected. No build step is needed — the script runs TypeScript directly on Node.
-- **`pnpm db:seed`** reads `src/data/generated.ts`, upserts the 3 libraries, 76 groups and 2,843 entries in one transaction, removes stale rows, and then reads everything back to verify counts **and** every field (entry id, library, group, term, variants JSON, pos JSON, clue, order; group/library metadata) against the source. Re-running is idempotent and preserves existing user progress. It fails loudly if the dataset is not exactly 3 libraries / 76 groups / 2,843 entries (30/1486, 43/1253, 3/104).
+- **`pnpm db:migrate`** connects to MySQL, runs `CREATE DATABASE IF NOT EXISTS ket_words` (utf8mb4), and applies `server/migrations/*.sql` in numeric order. Applied migrations and their SHA-256 checksums are recorded in `schema_migrations`, so re-running is idempotent; editing an already-applied migration is rejected. No build step is needed — the script runs TypeScript directly on Node.
+
+  | Migration | Effect |
+  |---|---|
+  | [`001_initial_schema.sql`](server/migrations/001_initial_schema.sql) | Creates the 12 tables: vocabulary (`libraries`, `groups`, `entries`), accounts (`users`, `auth_sessions`), learning data (`user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`) and tests (`test_sessions`, `test_session_answers`), plus `schema_migrations`. |
+  | [`002_default_mode.sql`](server/migrations/002_default_mode.sql) | Adds `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (binary collation) and the `chk_users_default_mode` CHECK constraint allowing exactly `en-zh`, `zh-en`, `spelling`, `mixed`. Existing accounts are backfilled to `en-zh`; every other column is left untouched. The file is self-idempotent (information_schema guards), so even executing it by hand twice is a no-op. |
+
+- **`pnpm db:seed`** reads `src/data/generated.ts`, upserts the 3 libraries, 76 groups and 2,843 entries in one transaction, removes stale rows, and then reads everything back to verify counts **and** every field (entry id, library, group, term, variants JSON, pos JSON, clue, order; group/library metadata) against the source. Re-running is idempotent, preserves existing user progress, and never touches `users` or their settings (including `default_mode` and `auto_play_audio`). It fails loudly if the dataset is not exactly 3 libraries / 76 groups / 2,843 entries (30/1486, 43/1253, 3/104).
 
 Expected tail of the output:
 
@@ -137,6 +176,8 @@ Seed complete for `ket_words`: 3 libraries, 76 groups, 2843 entries verified.
 ```
 
 `pnpm db:migrate` and `pnpm db:seed` read `DB_*` from the environment/.env, so the same commands prepare the isolated QA database when `DB_NAME=ket_words_test` is set (the QA harness does this for you).
+
+**Upgrading an existing database (for example a v2/v3 deployment with only migration 001).** Deploy the new code with `server/migrations/002_default_mode.sql`, then run `pnpm db:migrate`. Expected output is `Applied migration 002_default_mode.sql` and `1 migration(s) applied, 1 already applied`: `001_initial_schema` is skipped by checksum, no table is dropped, no data is reset and no reseed is needed. Every existing account immediately reads back with `"defaultMode": "en-zh"`, new accounts get the same default from the column default, and all other columns (including `updated_at` and `auto_play_audio`) are unchanged. Verify with `SHOW COLUMNS FROM users LIKE 'default_mode';`, `SELECT default_mode, COUNT(*) FROM users GROUP BY default_mode;` and `SELECT version FROM schema_migrations;`. Re-running migrate is a no-op (`0 migration(s) applied, 2 already applied`). The full runbook, including rollback, lives in [docs/API.md → Database migrations and runbook](docs/API.md#database-migrations-and-runbook).
 
 ### 4. Start the backend and frontend (development)
 
@@ -178,12 +219,12 @@ Open <http://127.0.0.1:3001>. The Express server serves the built frontend and A
 | `pnpm preview` | Serve the built frontend with Vite (proxies `/api` to 3001) |
 | `pnpm typecheck` | Frontend TypeScript project checks |
 | `pnpm typecheck:server` | Backend TypeScript checks |
-| `pnpm test` | Frontend Vitest suite (8 files / 69 tests) |
+| `pnpm test` | Frontend Vitest suite (10 files / 97 tests) |
 | `pnpm test:watch` | Vitest in watch mode |
 
 ## Database
 
-`pnpm db:migrate` creates `ket_words` and applies [`server/migrations/001_initial_schema.sql`](server/migrations/001_initial_schema.sql) (InnoDB, `utf8mb4_0900_ai_ci`; timestamps are UTC `DATETIME(3)`; the server forces `time_zone = '+00:00'` on every pooled connection).
+`pnpm db:migrate` creates `ket_words` and applies [`server/migrations/001_initial_schema.sql`](server/migrations/001_initial_schema.sql) and [`server/migrations/002_default_mode.sql`](server/migrations/002_default_mode.sql) in order (InnoDB, `utf8mb4_0900_ai_ci`; timestamps are UTC `DATETIME(3)`; the server forces `time_zone = '+00:00'` on every pooled connection). Applied files and checksums live in `schema_migrations`; the upgrade/rollback steps are in [docs/API.md → Database migrations and runbook](docs/API.md#database-migrations-and-runbook).
 
 | Table | Purpose |
 |---|---|
@@ -191,7 +232,7 @@ Open <http://127.0.0.1:3001>. The Express server serves the built frontend and A
 | `libraries` | The 3 libraries (id, titles, description, order) |
 | `groups` | 76 groups keyed by (`library_id`, `id`) with title, optional Chinese title, order. `groups` is a MySQL reserved word, so it is always backtick-quoted |
 | `entries` | 2,843 entries keyed by the app `Entry.id`; `variants` and `pos` are JSON arrays; `clue`, `term`, source order; FK to `groups` |
-| `users` | Account: unique username/email (case-insensitive), bcrypt `password_hash`, `auto_play_audio` flag |
+| `users` | Account: unique username/email (case-insensitive), bcrypt `password_hash`, `auto_play_audio` flag, `default_mode` (`VARCHAR(16) NOT NULL DEFAULT 'en-zh'`, binary collation, CHECK `en-zh`/`zh-en`/`spelling`/`mixed`) |
 | `auth_sessions` | Server-side session records referenced by the JWT `sid`; deleting a row revokes that cookie immediately |
 | `user_entry_progress` | Per user + entry: `learned`, `correct_streak`, seen/correct/wrong counts, `last_answered_at`, `learned_at` |
 | `user_mistakes` | Per user + entry: `active`, `mistake_count`, first/last mistaken timestamps, `resolved_at` (resolved rows are kept for history) |
@@ -201,6 +242,8 @@ Open <http://127.0.0.1:3001>. The Express server serves the built frontend and A
 | `test_session_answers` | One row per answered entry in a session (PK `session_id, entry_id`), which makes duplicate submissions impossible |
 
 Foreign keys cascade from users to all user-owned rows and from libraries → groups → entries; 15 foreign keys and indexes for every lookup (user progress, active mistakes, sessions by user/status, entries by library/group/order). There is deliberately **no** practice-day or day-streak table/column: the only streak is `user_entry_progress.correct_streak`.
+
+`002_default_mode.sql` adds `users.default_mode` in place: every existing account is backfilled to `en-zh` by the column default, new accounts get the same default, and the column plus `chk_users_default_mode` are the only schema changes. Because `utf8mb4_bin` is a PAD SPACE collation, a hand-written SQL statement can store a trailing-space value such as `'zh-en '`; the API rejects surrounding whitespace and the client normalises legacy values, so no application path can store one. `pnpm db:seed` never modifies `users`, so re-seeding keeps `default_mode` and `auto_play_audio`.
 
 To rebuild the vocabulary after editing `KetRawWords/`: run `pnpm data:build`, then `pnpm db:seed`. The pinned counts live in `EXPECTED_COUNTS` in [`server/src/db/seed.ts`](server/src/db/seed.ts); update them only if the dataset is intentionally changed.
 
@@ -229,7 +272,7 @@ Normalisation for English answers: NFKC, lower-case, curly apostrophes → `'`, 
 
 ### Test sizes and session rules
 
-Starting a test calls `POST /api/sessions`; the server resolves the planned entries and returns them in question order as `entryIds`. The quiz builds its questions from that list (mixed mode balances the three practice modes across those entries).
+Starting a test calls `POST /api/sessions`; the server resolves the planned entries and returns them in question order as `entryIds`. The quiz builds its questions from that list (mixed mode balances the three practice modes across those entries). The mode a launcher preselects comes from the account's `defaultMode` (`en-zh` unless changed); a per-test override in that launcher changes only the `mode` sent with this test, and the session request always carries the mode explicitly.
 
 | Scope | Offered sizes | Server behaviour |
 |---|---|---|
@@ -243,22 +286,23 @@ Each answer is posted once with the session id. Only entries in the session's `e
 
 ### Quiz flow
 
-1. **Start** — from a library or group page (or Mistakes). The launcher shows 10 / 20 (and All for groups), the mode, a **Shuffle** switch (On by default), and the resolved question count. The quiz requests a session with that shuffle choice and uses the returned `entryIds` as its question order.
+1. **Start** — from a library or group page (or Mistakes). The launcher shows 10 / 20 (and All for groups), the mode (preselected from the account's default test mode until changed in that launcher), a **Shuffle** switch (On by default), and the resolved question count. The quiz requests a session with that mode and shuffle choice and uses the returned `entryIds` as its question order.
 2. **Question** — meaning match shows the term + audio button and four Chinese gloss options (2×2 on desktop, stacked on mobile); word recall shows the gloss and four English options; spelling shows the clue + letter-shape hint and an input. The prompt is followed by a fixed-height feedback slot and then the answers, so feedback appears in the upper part of the stage. A five-column metric strip shows **Correct, Accuracy, Combo, Today's goal, Learned**.
 3. **PREVIOUS / NEXT** — both controls appear on every question. `PREVIOUS` is disabled on Q1. `NEXT` is disabled until the current question has been answered; the round finishes only after every question is answered. Going back to an answered question shows its recorded feedback read-only — the answer is not posted again and auto-advance is not re-armed. Manual `NEXT`/`PREVIOUS` during the brief correct-answer delay cancels the pending auto-advance.
 4. **Correct answer** — check sign + "Correct!" in the feedback slot, the success chime (three triangle-wave notes at 880 / 1174.66 / 1567.98 Hz with gain envelopes) unless background sounds are muted, then auto-advance after ~800 ms (last question → complete session → results). If the entry just reached two consecutive correct answers, a **LEARNED** badge appears.
 5. **Wrong answer** — cross sign + "Not quite." + the correct answer/meaning in the feedback slot, no chime and no auto-advance. The learner advances with **OK** or **NEXT**. The wrong answer was immediately recorded on the server as a mistake.
 6. **Results** — score ring and accuracy, a "Worth another look" list of missed entries, Try again / Back to group / Review mistakes actions. The session is completed on the server and appears in Progress.
 7. **Combo** — counts consecutive correct answers within the round: `x1`, `x2`, …; a wrong answer resets it to `x0` and a new round starts at `x0`.
-8. **Audio** — the toolbar's manual audio button speaks the English word/morpheme (`SpeechSynthesis`, `en-GB`, rate 0.85; `/` is read as "or"). The **Auto-play word audio** switch appears for `en-zh` and `mixed` sessions and in the account menu; toggling it sends `PATCH /api/auth/settings { autoPlayAudio }`, so the preference follows the user across devices/reloads. When on, each newly displayed en-zh prompt (including en-zh questions inside a mixed round and root-group morphemes) is spoken once; zh-en/spelling are never auto-spoken and revisiting a question does not re-speak it. A **Background** switch in the quiz toolbar (and **Background sound** in the account menu) mutes only the feedback chime; word audio is unaffected. It is a device preference stored in `localStorage`, along with the light/dark theme. If speech synthesis or Web Audio is unavailable, the quiz, feedback and auto-advance keep working.
+8. **Audio** — the toolbar's manual audio button speaks the English word/morpheme (`SpeechSynthesis`, `en-GB`, rate 0.85; `/` is read as "or"). The **Auto-play word audio** switch appears for `en-zh` and `mixed` sessions and in the account menu; toggling it sends `PATCH /api/auth/settings { autoPlayAudio }` (only that field), so the preference follows the user across devices/reloads and leaves `defaultMode` untouched. When on, each newly displayed en-zh prompt (including en-zh questions inside a mixed round and root-group morphemes) is spoken once; zh-en/spelling are never auto-spoken and revisiting a question does not re-speak it. A **Background** switch in the quiz toolbar (and **Background sound** in the account menu) mutes only the feedback chime; word audio is unaffected. It is a device preference stored in `localStorage`, along with the light/dark theme and the UI language. If speech synthesis or Web Audio is unavailable, the quiz, feedback and auto-advance keep working.
+9. **Language** — the **EN / 中文** switch in the quiz toolbar changes every system label on the stage (round counter, instruction, toolbar, feedback already on screen, navigation, metrics, document title) live without leaving the question or re-answering; words/clues stay as stored. See [Language and default test mode](#language-and-default-test-mode-v4).
 
 ### Accounts, sessions and privacy
 
 - `POST /api/auth/register` creates the account (username 3–32 chars, valid email, password 8–72 chars and ≤ 72 UTF-8 bytes), hashes the password with **bcrypt** (`bcryptjs`, cost 10) and signs the user in immediately. Emails are stored lower-case; username/email uniqueness and login are case-insensitive.
 - `POST /api/auth/login` accepts `{ identifier, password }` where `identifier` is the username or email; wrong credentials always return the same `401 INVALID_CREDENTIALS` message.
 - The session is an **HS256 JWT** in an **HttpOnly, SameSite=Lax** cookie (`Path=/`, `Max-Age` from `SESSION_TTL_HOURS`, `Secure` when enabled). The JWT carries `{ sub, sid }` and is only accepted while the matching `auth_sessions` row exists and has not expired. `POST /api/auth/logout` deletes that row and clears the cookie, so replaying the old cookie returns `401`. `POST /api/auth/change-password` keeps the current session and revokes the user's other sessions; the old password stops working.
-- `GET /api/auth/me` restores the signed-in user; `PATCH /api/auth/settings` persists `autoPlayAudio`. Any `401` on a user-owned request drops the client to the unauthenticated state. Password hashes never leave the server, and every user-owned record is scoped to the authenticated user.
-- Password hashing is bcrypt only (never plaintext). The client never stores credentials or progress in browser storage; only the device-level theme and background-sound preferences are kept in `localStorage`.
+- `GET /api/auth/me` restores the signed-in user, including `autoPlayAudio` and `defaultMode`. `PATCH /api/auth/settings` persists `autoPlayAudio` and/or `defaultMode` (at least one field; only the supplied field is written; strict validation; returns the full user). Any `401` on a user-owned request drops the client to the unauthenticated state. Password hashes never leave the server, and every user-owned record and setting is scoped to the authenticated user.
+- Password hashing is bcrypt only (never plaintext). The client never stores credentials, progress or settings in browser storage; only device-level preferences are kept in `localStorage`: theme and background sound (`PreferencesContext`) and UI language (`ket-words:language`, `I18nContext`).
 
 ## API overview
 
@@ -276,8 +320,8 @@ The full reference — payloads, validation rules, error codes and examples — 
 | `POST /api/auth/register` | — | Create account, set session cookie (`201 { user }`) |
 | `POST /api/auth/login` | — | Sign in with username/email + password |
 | `POST /api/auth/logout` | cookie | Revoke current session, clear cookie |
-| `GET /api/auth/me` | cookie | Current user (`{ id, username, email, autoPlayAudio, createdAt }`) |
-| `PATCH /api/auth/settings` | cookie | Persist `{ autoPlayAudio: boolean }` |
+| `GET /api/auth/me` | cookie | Current user (`{ id, username, email, autoPlayAudio, defaultMode, createdAt }`) |
+| `PATCH /api/auth/settings` | cookie | Persist account settings: `autoPlayAudio` and/or `defaultMode` (`en-zh` \| `zh-en` \| `spelling` \| `mixed`); at least one field; returns the full user |
 | `POST /api/auth/change-password` | cookie | Change password; revokes other sessions |
 | `POST /api/answers` | cookie | Submit one answer (`entryId`, `mode`, `answer`, optional `sessionId`); server evaluates it and updates all progress atomically |
 | `GET /api/progress` | cookie | Per-entry progress, summary counts, today, accuracy by mode, daily stats, recent completed sessions |
@@ -287,6 +331,8 @@ The full reference — payloads, validation rules, error codes and examples — 
 | `POST /api/sessions/:id/complete` | cookie | Complete a session; final `correct`/`total` come from tracked answers |
 
 Status codes used: `400` (`VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_REQUEST`, `ENTRY_NOT_IN_SESSION`, `INVALID_CURRENT_PASSWORD`), `401` (`UNAUTHENTICATED`, `INVALID_CREDENTIALS`), `404` (`*_NOT_FOUND`), `409` (`USERNAME_TAKEN`, `EMAIL_TAKEN`, `ALREADY_ANSWERED`, `SESSION_NOT_ACTIVE`, `NO_MISTAKES`, `EMPTY_SCOPE`), `413 PAYLOAD_TOO_LARGE`, `500 INTERNAL_ERROR`, `503 DATABASE_UNAVAILABLE`. Unknown fields in request bodies are rejected.
+
+`defaultMode` is returned in every User JSON (register, login, `GET /api/auth/me`, `PATCH /api/auth/settings`). It is an account-level default for the client's test launchers only; `POST /api/sessions` still requires an explicit `mode` for each test, and a per-test mode override never changes `defaultMode`. The settings endpoint accepts `autoPlayAudio` alone, `defaultMode` alone, or both, validates everything before writing (all-or-nothing), and writes only the supplied column(s).
 
 ## Vocabulary data
 
@@ -316,7 +362,7 @@ The book lists contain **no phonetics or example sentences**, so the app does no
 
 ## Screenshots
 
-All screenshots below are captures of the built production bundle served by the backend against the isolated QA test database on 2026-12-21. The gallery shows the default dark theme; light-theme views follow, and additional captures (login/register light, mobile light) are in [`docs/screenshots/`](docs/screenshots/).
+All screenshots below are captures of the built production bundle (`pnpm build`) served by the backend against the isolated QA test database on 2026-12-21. The English dark-theme gallery uses the final QA browser-run artifacts; the Chinese views are final QA captures from the language-switch cases (plus a clean login capture from the same bundle), and the light-theme views were captured from the same bundle with the language switch and default-mode select visible. Additional captures are in [`docs/screenshots/`](docs/screenshots/).
 
 | Meaning match | Correct feedback (auto-advances) | Wrong feedback (waits for OK / NEXT) |
 |---|---|---|
@@ -326,23 +372,33 @@ All screenshots below are captures of the built production bundle served by the 
 |---|---|---|
 | ![Spelling](docs/screenshots/quiz-spelling.png) | ![Mistakes](docs/screenshots/mistakes.png) | ![Progress](docs/screenshots/progress.png) |
 
-| Results | Unit 01 group page |
-|---|---|
-| ![Results](docs/screenshots/results.png) | ![Unit 01 group page](docs/screenshots/group-unit-01.png) |
+| Results | Unit 01 group page | Group test launcher (10 / 20 / All, default Meaning match) |
+|---|---|---|
+| ![Results](docs/screenshots/results.png) | ![Unit 01 group page](docs/screenshots/group-unit-01.png) | ![Prefixes group launcher with 10 / 20 / All](docs/screenshots/launcher-all.png) |
 
 | Home (mobile 390×844) | Quiz (mobile) | Progress (mobile) |
 |---|---|---|
 | ![Mobile home](docs/screenshots/mobile-home.png) | ![Mobile quiz](docs/screenshots/mobile-quiz.png) | ![Mobile progress](docs/screenshots/mobile-progress.png) |
 
-### Light theme and v3 additions
+The v4 language-switch and default-mode captures (Chinese home, login, quiz, mistakes, progress, account menu and mobile home; the English account menu with the **Default test mode** select; Mixed challenge saved as the default) are embedded under [Language and default test mode](#language-and-default-test-mode-v4).
 
-| Home (light) | Progress with daily curve (light) | Feedback in the upper reserved slot (light) |
+### Light theme
+
+The same light palette with the v4 controls in place — language switch in the top bar and the account menu's default-mode select, slider switches and language buttons all use the light tokens.
+
+| Home (light) | Progress with daily curve (light) | Wrong feedback in the upper reserved slot (light, spelling) |
 |---|---|---|
 | ![Home light](docs/screenshots/home-light.png) | ![Progress light](docs/screenshots/progress-light.png) | ![Wrong feedback light](docs/screenshots/quiz-feedback-wrong-light.png) |
 
-| Test builder with Shuffle (light) | Login (light) | Mobile progress (light) |
+| Test builder with Shuffle + default mode (light) | Login (light) | Account menu: language + default test mode (light) |
 |---|---|---|
-| ![Launcher light](docs/screenshots/launcher-light.png) | ![Login light](docs/screenshots/login-light.png) | ![Mobile progress light](docs/screenshots/mobile-progress-light.png) |
+| ![Launcher light](docs/screenshots/launcher-light.png) | ![Login light](docs/screenshots/login-light.png) | ![Account menu in light theme](docs/screenshots/account-default-mode-light.png) |
+
+| Mobile home (light) | Mobile quiz (light) | Mobile progress (light) |
+|---|---|---|
+| ![Mobile home light](docs/screenshots/mobile-home-light.png) | ![Mobile quiz light](docs/screenshots/mobile-quiz-light.png) | ![Mobile progress light](docs/screenshots/mobile-progress-light.png) |
+
+More captures in [`docs/screenshots/`](docs/screenshots/): [register (light)](docs/screenshots/register-light.png), [Chinese mobile home](docs/screenshots/language-zh-mobile-home.png), [Chinese mistakes](docs/screenshots/language-zh-mistakes.png), [Chinese login](docs/screenshots/language-zh-login.png).
 
 ## Project structure
 
@@ -350,8 +406,11 @@ All screenshots below are captures of the built production bundle served by the 
 KetRawWords/                     Source word lists (UTF-8 text)
 scripts/build-vocab.mjs          Parser/generator for src/data/generated.ts
 src/                             React frontend (runtime reads only the API)
-  App.tsx, main.tsx              HashRouter routes; AuthProvider at the root
+  App.tsx, main.tsx              HashRouter routes; I18nProvider → PreferencesProvider → AuthProvider at the root
   types.ts                       Entry/progress/session/mistake types
+  i18n/
+    en.ts, zh.ts                 Typed English / Chinese system-copy dictionaries + API error-code messages
+    I18nContext.tsx              I18nProvider, useI18n(), device language (ket-words:language), html lang/title
   lib/
     api.ts                       Typed fetch client, ApiError, all endpoints
     quiz.ts, gloss.ts            Question building + answer/synonym helpers
@@ -359,13 +418,13 @@ src/                             React frontend (runtime reads only the API)
     audio.ts, speech.ts          Web Audio success chime; SpeechSynthesis voice
     progress.ts, stats.ts, date.ts, modes.ts, banks.ts, vocab.ts, authForm.ts, redirect.ts
   context/
-    AuthContext.tsx              Session restore via /api/auth/me, login/register/logout, autoPlayAudio
+    AuthContext.tsx              Session restore via /api/auth/me, login/register/logout, updateAutoPlayAudio/updateDefaultMode
     PreferencesContext.tsx       Device-level theme + background-sound preferences (localStorage)
     AuthedApp.tsx                Loads libraries, vocabulary, progress, mistakes; loading/error states
     VocabContext.tsx             API-loaded vocabulary store
     ProgressContext.tsx          Server-backed progress + mistakes snapshot
-  components/                    Layout, RouteGuards, TestLauncher, AccountMenu, ThemeToggle, ToggleSwitch,
-                                 DailyProgressChart, AppStateScreen, SessionList, AudioButton, …
+  components/                    Layout, RouteGuards, TestLauncher, AccountMenu, LanguageToggle, ThemeToggle,
+                                 ToggleSwitch, DailyProgressChart, AppStateScreen, SessionList, AudioButton, …
   pages/                         Login, Register, Home, Bank, Group, Quiz, Mistakes, Progress
   data/generated.ts              Generated dataset (seed + tests only; not imported at runtime)
   styles.css                     Qwerty dark/light tokens + all component/page styles
@@ -380,13 +439,14 @@ server/
     http/                        ApiError envelope, error handler, validation helpers
     sessions/view.ts             Session row -> API shape
     users.ts, types.ts, data/library-meta.ts
-  migrations/001_initial_schema.sql
+  migrations/001_initial_schema.sql   Base schema (12 tables)
+  migrations/002_default_mode.sql     users.default_mode + chk_users_default_mode (self-idempotent)
   API.md                         Backend contract (mirrored in docs/API.md)
   dist/                          Compiled server output (gitignored)
 docs/
-  API.md                         Full API contract (same as server/API.md)
+  API.md                         Full API contract + migration runbook (same as server/API.md)
   DESIGN.md                      Design decisions, architecture, rules, accessibility, QA
-  screenshots/                   Curated final QA screenshots
+  screenshots/                   Curated final screenshots (English, 中文, default mode, light/dark)
 qa/                              Independent QA harness, API tests, browser E2E, reports, artifacts
   qa.cmd, README.md              Commands + safety rules; reports/ and artifacts/
 ```
@@ -397,13 +457,13 @@ qa/                              Independent QA harness, API tests, browser E2E,
 
 ```bash
 pnpm typecheck          # frontend TypeScript checks
-pnpm test               # Vitest: 8 files / 69 tests
+pnpm test               # Vitest: 10 files / 97 tests
 pnpm typecheck:server   # backend TypeScript checks
 pnpm build              # tsc -b + vite build
 pnpm build:server       # tsc -p tsconfig.server.json
 ```
 
-The 69 Vitest tests cover the generated dataset (counts, unique ids, groups, variants), the quiz engine (normalisation, distractors, synonym safety, question building), progress/statistics helpers, the 30-day daily-chart helpers, the typed API client, the Web Audio chime, and the auth-first rendered app (login/register, API-backed quiz round + session completion, PREVIOUS/NEXT gating and read-only revisit, correct auto-advance, wrong hold/OK, Combo, audio switch, mistakes, all counts, no day-streak copy, the fixed feedback slot above the answers, Shuffle switches and `shuffle=0`, dark/light persistence, the background-sound chime mute, and the daily progress chart). Tests use a mocked API; no database or server is needed.
+The 97 Vitest tests (10 files) cover the generated dataset (counts, unique ids, groups, variants), the quiz engine (normalisation, distractors, synonym safety, question building), progress/statistics helpers, the 30-day daily-chart helpers, the typed API client (including `updateSettings` payloads and `defaultMode` normalisation), the Web Audio chime, the auth-first rendered app with a mocked API (login/register, API-backed quiz round + session completion, PREVIOUS/NEXT gating and read-only revisit, correct auto-advance, wrong hold/OK, Combo, audio switch, mistakes, all counts, no day-streak copy, the fixed feedback slot above the answers, Shuffle switches and `shuffle=0`, dark/light persistence, the background-sound chime mute, and the daily progress chart), and the v4 additions: the global EN/中文 language switch (`src/i18n/i18n.test.tsx` — English default, live switching and persistence, live re-translation of validation and server errors, error-code mapping, dictionary key-shape coverage) and the account default test mode (`src/accountDefaultMode.test.tsx` — `en-zh` for new accounts, legacy-missing fallback, all four modes across topbar/library/group/Mistakes launchers, live PATCH + launcher update + per-test override, reload and logout/login persistence, failed-PATCH revert, 401 expiry, disabled-while-saving). Tests use a mocked API; no database or server is needed.
 
 ### Independent QA suite (`qa/`)
 
@@ -421,46 +481,49 @@ On this Windows machine `node` is not always on the default shell PATH; `qa\qa.c
 | Command | What it does |
 |---|---|
 | `.\qa\qa.cmd harness` | Isolation guard checks; drop/recreate `ket_words_test`; run `db:migrate` + `db:seed` twice (idempotency); verify counts; start the backend on `127.0.0.1:3101`; smoke-test health, libraries and all 2,843 entries against `generated.ts`; stop the backend; prove `ket_words` and port 5173 unchanged |
-| `.\qa\qa.cmd plan` | Validate the requirements matrix / acceptance-test plan / case-id consistency |
+| `.\qa\qa.cmd plan` | Validate the requirements matrix / acceptance-test plan / case-id consistency (currently 12/12 requirements, 85 detailed cases, 21 edge cases E01–E21) |
 | `.\qa\qa.cmd guards` | Self-test the QA safety guards (test DB name, ports, env targeting) |
 | `.\qa\qa.cmd db-reset` | Drop/recreate + migrate + seed + counts for `ket_words_test` (`--reseed` keeps the DB and only re-runs migrate + seed) |
 | `.\qa\qa.cmd smoke` | Smoke-test an already running QA backend on 3101 |
 | `.\qa\qa.cmd start-backend` | Start a QA backend on 3101 (until Ctrl+C) |
-| `.\qa\qa.cmd api-tests` | API/DB acceptance suite: resets the test DB, starts the backend on 3101, runs 48 `node:test` tests (including shuffle order/validation), stops the backend, confirms `ket_words` unchanged |
-| `.\qa\qa.cmd e2e` | Browser/visual suite: requires a fresh `pnpm build` (and `pnpm --dir qa install` once); auto-starts/stops the QA backend on 3101, runs 38 cases → 53 runs at 1440×960 and 390×844 in headless system Chrome, captures screenshots under `qa/artifacts/screenshots/` |
+| `.\qa\qa.cmd api-tests` | API/DB acceptance suite: resets the test DB, starts the backend on 3101, runs 51 `node:test` tests in 10 files (v4 adds DATA-09, AUTH-13, AUTH-14 for migration 002 and the default-mode setting; includes shuffle order/validation), stops the backend, confirms `ket_words` unchanged |
+| `.\qa\qa.cmd e2e` | Browser/visual suite: requires a fresh `pnpm build` (and `pnpm --dir qa install` once); auto-starts/stops the QA backend on 3101, runs 42 cases → 61 runs at 1440×960 and 390×844 in headless system Chrome (v4 adds UI-09–UI-12 for the language switch and default test mode), captures screenshots under `qa/artifacts/screenshots/` |
 
 QA uses `qa/.env.test` (gitignored; copy from `qa/.env.test.example`, set `QA_DB_PASSWORD`) and only accepts database names matching `ket_words_test*` and ports 3100–3199. Flags go directly after the command (e.g. `.\qa\qa.cmd e2e --filter NAV`).
 
-### Verification evidence (2026-12-21)
+### Verification evidence (2026-12-21, final v4 runs)
 
 | Suite | Result | Report / artifacts |
 |---|---|---|
-| Frontend Vitest | **8 files / 69 tests passed** (`pnpm test`) | run `pnpm test` |
-| Frontend/backend type checks + builds | `pnpm typecheck`, `pnpm typecheck:server`, `pnpm build`, `pnpm build:server` all exit 0 | — |
-| QA harness (t6) | 28/28 guard assertions; 8/8 smoke checks; migrate + seed idempotent; counts 3 libraries / 76 groups (30/43/3) / 2,843 entries (1486/1253/104); `ket_words` unchanged | [qa/reports/harness-t6.md](qa/reports/harness-t6.md) |
-| QA API/DB acceptance (t7 + v3 shuffle case) | **48/48 tests passed**, 0 backend defects — data/counts/FKs, idempotent seed preserving users, auth/logout revocation/forgery rejection, user isolation, evaluation variants/synonyms, LEARNED/mistake rules, 10/20/All resolution, session ownership/completion, progress aggregation, no day-streak fields, and v3 shuffle ordering/validation | [qa/reports/api.md](qa/reports/api.md), `qa/artifacts/api-tests-final.log` |
-| QA browser/visual acceptance (t8, updated for v3) | **53/53 runs passed, 673/673 checks, 0 product defects, 86 screenshots** at 1440×960 and 390×844 — v2 requirements R1–R10 (Qwerty UI, MySQL/API persistence across reloads and fresh contexts, accounts/guards, server sessions/answers, PREVIOUS/NEXT, 10/20/All and caps, correct chime + auto-advance / wrong hold with OK/NEXT, LEARNED on the second consecutive correct, auto-play switch persistence + speech, no day-streak wording, accessibility, no overflow/console errors) with QA selectors/bodies aligned to the v3 shuffle and UI-preference rules | [qa/reports/e2e.md](qa/reports/e2e.md), `qa/artifacts/e2e-summary.json`, `qa/artifacts/screenshots/` |
-| v3 integration browser checks | **34/34 checks passed** in headless system Chrome against the built bundle — feedback slot geometry at 1440×960 and 390×844 (answers and nav stay at the same y; page height unchanged), Shuffle default and `shuffle=0` session body, light palette + reload persistence, 30-day daily-chart totals/curves, background-sound toggle persistence, no horizontal overflow, no console/page errors | run during integration (captured in [docs/screenshots/](docs/screenshots/)) |
-| Traceability | Requirements R1–R10 (v2), 19 edge cases, 78 detailed cases mapped to tests; v3 additions covered by the additional Vitest, API and integration browser checks above | [qa/traceability/requirements-matrix.md](qa/traceability/requirements-matrix.md), [qa/traceability/acceptance-test-plan.md](qa/traceability/acceptance-test-plan.md) |
+| Frontend Vitest | **10 files / 97 tests passed** (`pnpm test`) | run `pnpm test` |
+| Frontend/backend type checks + builds | `pnpm typecheck`, `pnpm typecheck:server`, `pnpm build`, `pnpm build:server` all exit 0; final QA bundle `index-B9ufJEcQ.css` / `index-DvUeigy1.js` | — |
+| QA harness (`qa.cmd harness`, t14 final) | 28/28 guard assertions; migrate + seed idempotent with both migrations (`001_initial_schema`, `002_default_mode`); 8/8 smoke checks; counts 3 libraries / 76 groups (30/43/3) / 2,843 entries (1486/1253/104); `ket_words` unchanged; port 5173 untouched | [qa/reports/v4-language-default-mode.md](qa/reports/v4-language-default-mode.md), `qa/artifacts/harness-summary-t14.json` |
+| QA traceability (`qa.cmd plan`) | 12/12 requirements (R1–R12) in matrix and plan; 85 detailed cases agree; 21 edge cases (E01–E21) mapped; PLAN CHECK PASS | [qa/traceability/requirements-matrix.md](qa/traceability/requirements-matrix.md), [qa/traceability/acceptance-test-plan.md](qa/traceability/acceptance-test-plan.md) |
+| QA API/DB acceptance (`qa.cmd api-tests`, t14 final) | **10 files / 51 tests passed**, 0 backend defects — v4 adds DATA-09 (migration 002 column/default/CHECK, DB rejects wrong case/space/unknown values, hand re-run ×2 and migrate again no-op, 001→002 upgrade backfills existing accounts to `en-zh` without touching other columns, in a separate `ket_words_test_upgrade002` DB then dropped), AUTH-13 (6-key User JSON incl. `defaultMode: "en-zh"` in register/me/login/DB), AUTH-14 (all four modes, both fields, partial update preserves the other setting, 22 invalid + 4 non-object bodies rejected atomically, persistence across logins, 401, per-user isolation incl. identity-spoofing fields); existing AUTH-01/06/09/12, DATA-01 and STREAK-03 adjusted to the v4 contract; all earlier data/counts/FKs, auth/logout revocation, evaluation, LEARNED/mistakes, sessions, progress, auto-play, shuffle and no-day-streak checks remain | [qa/reports/api.md](qa/reports/api.md) (v4 addendum), [qa/reports/v4-language-default-mode.md](qa/reports/v4-language-default-mode.md) |
+| QA browser/visual acceptance (`qa.cmd e2e`, t14 final) | **42 cases → 61/61 runs passed, 911/911 checks, 0 product defects, 120 screenshots** at 1440×960 and 390×844 in headless system Chrome against the built bundle served on 3101 — all twelve requirements R1–R12. v4 UI-09–UI-12 verify the EN↔中文 switch (login/register, loading, boot error, Home, account menu, library, group, en-zh/spelling quiz, progress, mistakes; live without reload at the same question; reload persistence; Chinese validation and API error mapping; aria/titles; no overflow) and the account default test mode (account-menu select with `en-zh` initially, PATCH body exactly `{defaultMode}`, topbar Start test + library/group launchers + Mistakes re-test follow the default, per-test override wins only while mounted, all four modes live, persisted across reload, UI sign-out/in and a fresh browser context). One medium layout defect found during this work (signed-in topbar overflow at 921–1159 px after adding the language switch) was fixed in `src/styles.css` and re-verified (D1). | [qa/reports/e2e.md](qa/reports/e2e.md) (v4 addendum), [qa/reports/v4-language-default-mode.md](qa/reports/v4-language-default-mode.md), `qa/artifacts/e2e-summary-t14-final.json`, `qa/artifacts/screenshots/` |
+| v3 integration browser checks | 34/34 checks passed during v3 integration (fixed feedback-slot geometry with no answer/nav movement, Shuffle default/`shuffle=0`, light palette + reload persistence, 30-day chart totals/curves, background-sound toggle, 921 px toolbar fit, no console/page errors); the final v4 E2E run re-covers these at both viewports, including the 921 px breakpoint (UI-08 passes after the v4 topbar fix) | run during integration; final coverage in [qa/reports/e2e.md](qa/reports/e2e.md) |
 
-The QA suite found no backend or frontend defects in the final runs; QA fixed only its own test harness during authoring (documented in the reports).
+The QA suite found no unresolved backend or frontend defects in the final runs. The one v4 layout defect (D1) was fixed and re-verified; one non-blocking DB nuance (PAD SPACE trailing space in direct SQL only, rejected by the API) is documented in [docs/API.md](docs/API.md#database-migrations-and-runbook) and below. QA-side fixes during authoring are recorded in its reports.
 
 ## Deployment notes
 
 - Build the frontend (`pnpm build`) and backend (`pnpm build:server`), then run `pnpm start` on a host with MySQL. The server serves `dist/` and `/api` from one origin, so no CORS setup is needed. Set production values: `NODE_ENV=production`, a strong unique `JWT_SECRET`, `DB_*` credentials (ideally a least-privilege MySQL user on the seeded database), `COOKIE_SECURE=true`, and terminate HTTPS at a reverse proxy in front of the server.
-- Run `pnpm db:migrate` (and `pnpm db:seed` for a new database) against the production database before starting.
+- Run `pnpm db:migrate` (and `pnpm db:seed` for a new database) against the production database before starting. On an existing v2/v3 database with only migration 001, `pnpm db:migrate` applies `002_default_mode.sql` in place (existing accounts become `en-zh`; no reset or reseed); the new server code expects that column, so migrate before serving traffic. Rollback and verification queries are in [docs/API.md → Database migrations and runbook](docs/API.md#database-migrations-and-runbook).
 - `dist/`, `server/dist/` and `.env` are gitignored and must not be committed. A static host alone (e.g. GitHub Pages) is no longer sufficient: the app needs the Express API and MySQL. Hash routing means the frontend works under any path prefix, and the server also has an SPA fallback for extension-less GET routes.
 - Do not expose MySQL publicly; only the Express server port needs to be reachable.
 
 ## Known limitations
 
-- **Browser speech and audio only.** Pronunciation uses `SpeechSynthesis` (voice availability/quality varies by OS and browser; `en-GB` is requested) and the success chime uses Web Audio; no recorded audio assets exist. Browsers may require a user gesture before audio starts, and unsupported environments degrade gracefully (manual button disabled, no chime, quiz still works). Auto-play covers en-zh (and en-zh questions in mixed); zh-en/spelling never auto-speak. The **Background** switch mutes feedback chimes only — it never mutes word pronunciation. Theme and background-sound preferences are device-level (`localStorage`), not synced to the account; auto-play is the server-persisted audio setting.
-- **Public registration.** Anyone who can reach the server can create an account. There is no email verification, password-reset flow, account deletion, admin UI, or profile editing (username/email are fixed; password change is API-only, and the auto-play switch is the only editable server-side setting in the UI). There is no login rate limiting or lockout — put a rate-limiting proxy in front of a public deployment.
+- **Browser speech and audio only.** Pronunciation uses `SpeechSynthesis` (voice availability/quality varies by OS and browser; `en-GB` is requested) and the success chime uses Web Audio; no recorded audio assets exist. Browsers may require a user gesture before audio starts, and unsupported environments degrade gracefully (manual button disabled, no chime, quiz still works). Auto-play covers en-zh (and en-zh questions in mixed); zh-en/spelling never auto-speak. The **Background** switch mutes feedback chimes only — it never mutes word pronunciation. Theme, background-sound and UI-language preferences are device-level (`localStorage`), not synced to the account; auto-play and the default test mode are the server-persisted account settings.
+- **Language coverage is system copy only.** The EN / 中文 switch translates the interface, validation, feedback, aria labels, titles and error-code messages, but not the learning content returned by the API: vocabulary terms/clues, library and group titles/descriptions stay exactly as stored in the dataset, in either UI language. The language is a per-browser preference, so signing in on a new browser starts in English until switched; it is not stored on the account.
+- **Default test mode is a launcher default, not a saved per-test choice.** A mode picked in a launcher overrides the account default only for that mounted launcher (the test itself always sends its explicit mode) and is forgotten on reload; the account default changes only through the account-menu select. There is no dedicated settings page.
+- **Public registration.** Anyone who can reach the server can create an account. There is no email verification, password-reset flow, account deletion, admin UI, or profile editing (username/email are fixed; password change is API-only, and the auto-play switch and default test mode select are the only editable server-side settings in the UI). There is no login rate limiting or lockout — put a rate-limiting proxy in front of a public deployment.
 - **No day streak / no daily requirement.** Day-streak tracking was deliberately removed from the UI, API and schema. Today's answered/correct totals against a soft goal of 10 remain; daily boundaries are UTC, so "today" can roll over at an unexpected local hour. There is no practice-day or daily-practice gate.
 - **Accounts and sessions are single-server.** Sessions live in MySQL (`auth_sessions`); logging out revokes immediately, and changing the password keeps the current session but revokes the others. There are no refresh tokens, "remember me" options, or cross-origin/CORS support (the client assumes same-origin `/api`).
 - **Progress management.** There is no reset-progress, per-library reset, or export/import. The new Daily progress chart shows the last 30 days of the user's answered/correct totals (from `dailyStats`, across all libraries); there is no longer-range or per-library historical chart. Mistakes re-tests cover all active mistakes (optionally by library via the API), and completed tests are shown as recent sessions (latest 20).
 - **Selection is not spaced repetition.** 10/20 sessions prefer entries not yet learned, picked at random, then learned entries; there is no due-date scheduling. `All` on a group selects every entry. Shuffle defaults to On in the UI, so question order is randomized for normal tests; the API keeps `shuffle` off by default for deterministic callers.
 - **Content.** No phonetics or example sentences are invented; the supplied lists contain none. The dataset counts are pinned by the seed verification. Answers for en-zh compare glosses/clues and same-library synonym entries; a hand-typed alternative Chinese wording not present in the dataset is not accepted.
+- **DB default-mode nuance.** `users.default_mode` uses `utf8mb4_bin` with a case-sensitive `chk_users_default_mode` CHECK, so MySQL itself rejects wrong case, unknown modes and `NULL`. Because `utf8mb4_bin` is a PAD SPACE collation, a hand-written SQL statement can still store a trailing-space value such as `'zh-en '`; the API rejects surrounding whitespace and the client normalises any legacy/invalid value to `en-zh`, so no application path can store one.
 - **QA tooling on Windows.** `qa\qa.cmd` is a Windows batch launcher (the Node scripts themselves are portable when `node` is on PATH); the browser suite uses the system Chrome and `playwright-core`, not bundled browsers. QA screenshots/artifacts under `qa/artifacts/` are generated, and `.qa/` design previews are reference material only — neither is a runtime dependency.
 
 ## Content note
@@ -469,6 +532,6 @@ The source lists are transcribed from a published KET vocabulary book. Check tha
 
 ## Documentation
 
-- [docs/API.md](docs/API.md) — complete API contract: auth/cookies, validation, answer evaluation, LEARNED/mistakes/session rules, progress shape, error codes (mirrors [server/API.md](server/API.md)).
-- [docs/DESIGN.md](docs/DESIGN.md) — product/design decisions: Qwerty visual language, architecture, data model, quiz engine, learning rules, audio, accessibility, security and QA.
-- [qa/README.md](qa/README.md) — QA harness, isolation rules and commands; reports in [qa/reports/](qa/reports).
+- [docs/API.md](docs/API.md) — complete API contract: auth/cookies, the 6-key User JSON with `defaultMode`, `PATCH /api/auth/settings` (`autoPlayAudio` and/or `defaultMode`), validation, answer evaluation, LEARNED/mistakes/session rules, progress shape, error codes, and the [database migrations and runbook](docs/API.md#database-migrations-and-runbook) (mirrors [server/API.md](server/API.md)).
+- [docs/DESIGN.md](docs/DESIGN.md) — product/design decisions (v4): Qwerty visual language, architecture, data model, localisation, account default test mode, quiz engine, learning rules, audio, accessibility, security and QA.
+- [qa/README.md](qa/README.md) — QA harness, isolation rules and commands; [qa/reports/v4-language-default-mode.md](qa/reports/v4-language-default-mode.md) is the final v4 verification report; all reports are in [qa/reports/](qa/reports).

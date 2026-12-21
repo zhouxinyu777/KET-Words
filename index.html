@@ -7,10 +7,13 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#111827" />
     <script>
-      // Apply a saved light theme before first paint to avoid a dark flash.
+      // Apply a saved light theme and language before first paint to avoid a flash.
       try {
         if (localStorage.getItem('ket-words:theme') === 'light') {
           document.documentElement.dataset.theme = 'light';
+        }
+        if (localStorage.getItem('ket-words:language') === 'zh') {
+          document.documentElement.lang = 'zh-CN';
         }
       } catch (error) {}
     </script>

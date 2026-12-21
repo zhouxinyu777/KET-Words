@@ -28,6 +28,8 @@ import {
   requireObjectBody,
 } from '../http/validation.ts';
 import type { FieldIssue } from '../http/validation.ts';
+import { isDefaultMode } from '../types.ts';
+import type { DefaultMode } from '../types.ts';
 import { toPublicUser } from '../users.ts';
 import type { UserRow } from '../users.ts';
 
@@ -125,6 +127,9 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
       let created: { row: UserRow; session: Awaited<ReturnType<typeof createAuthSession>> };
       try {
         created = await withTransaction(pool, async (connection) => {
+          // `default_mode` is intentionally not listed: the column default from
+          // migration 002_default_mode ('en-zh') gives every new account the
+          // same starting mode as accounts that existed before the migration.
           await connection.query(
             'INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `auto_play_audio`) ' +
               'VALUES (?, ?, ?, ?, 0)',
@@ -213,25 +218,74 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
     }),
   );
 
-  // PATCH /api/auth/settings {autoPlayAudio} -> 200 {user}
+  // PATCH /api/auth/settings {autoPlayAudio?, defaultMode?} -> 200 {user}
+  // At least one of the two account settings is required. Only the supplied
+  // columns are updated, so changing one setting never resets the other.
   router.patch(
     '/settings',
     requireAuth,
     asyncHandler(async (req, res) => {
       const body = requireObjectBody(req.body);
       const issues: FieldIssue[] = [];
-      addUnknownFieldIssues(body, ['autoPlayAudio'], issues);
-      const autoPlayAudio = body.autoPlayAudio;
-      if (typeof autoPlayAudio !== 'boolean') {
-        issues.push({ field: 'autoPlayAudio', message: 'autoPlayAudio is required and must be a boolean.' });
+      addUnknownFieldIssues(body, ['autoPlayAudio', 'defaultMode'], issues);
+
+      const hasAutoPlayAudio = Object.hasOwn(body, 'autoPlayAudio');
+      const hasDefaultMode = Object.hasOwn(body, 'defaultMode');
+
+      let autoPlayAudio: boolean | undefined;
+      if (hasAutoPlayAudio) {
+        const value = body.autoPlayAudio;
+        if (typeof value === 'boolean') autoPlayAudio = value;
+        else {
+          issues.push({
+            field: 'autoPlayAudio',
+            message: 'autoPlayAudio must be a boolean when provided.',
+          });
+        }
+      }
+
+      let defaultMode: DefaultMode | undefined;
+      if (hasDefaultMode) {
+        const value = body.defaultMode;
+        if (isDefaultMode(value)) defaultMode = value;
+        else {
+          issues.push({
+            field: 'defaultMode',
+            message: 'defaultMode must be one of "en-zh", "zh-en", "spelling", or "mixed".',
+          });
+        }
+      }
+
+      if (!hasAutoPlayAudio && !hasDefaultMode) {
+        // Also reached for a body that only contains unknown fields, so the
+        // caller gets both the unknown-key issue and this one.
+        issues.push({
+          field: 'body',
+          message: 'At least one of autoPlayAudio or defaultMode is required.',
+        });
       }
       assertNoIssues(issues);
 
+      // assertNoIssues guarantees that at least one setting validated above,
+      // so `assignments` is never empty here. Column names are constants; the
+      // values are bound parameters.
+      const assignments: string[] = [];
+      const params: Array<string | number> = [];
+      if (autoPlayAudio !== undefined) {
+        assignments.push('`auto_play_audio` = ?');
+        params.push(autoPlayAudio ? 1 : 0);
+      }
+      if (defaultMode !== undefined) {
+        assignments.push('`default_mode` = ?');
+        params.push(defaultMode);
+      }
+
       const auth = getAuth(res);
-      await pool.query('UPDATE `users` SET `auto_play_audio` = ? WHERE `id` = ?', [
-        autoPlayAudio ? 1 : 0,
-        auth.user.id,
-      ]);
+      params.push(auth.user.id);
+      await pool.query(
+        `UPDATE \`users\` SET ${assignments.join(', ')} WHERE \`id\` = ?`,
+        params,
+      );
       const [rows] = await pool.query<UserRow[]>(
         'SELECT * FROM `users` WHERE `id` = ? LIMIT 1',
         [auth.user.id],

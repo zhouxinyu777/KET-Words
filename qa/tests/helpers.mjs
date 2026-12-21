@@ -10,7 +10,7 @@ export const BASE_URL = process.env.QA_API_BASE_URL || readConfig().api.baseUrl;
 export const DB_NAME = process.env.QA_DB_NAME || readConfig().db.name;
 export const CONFIG = readConfig();
 
-export const USER_KEYS = ['autoPlayAudio', 'createdAt', 'email', 'id', 'username'];
+export const USER_KEYS = ['autoPlayAudio', 'createdAt', 'defaultMode', 'email', 'id', 'username'];
 export const ANSWER_KEYS = ['correct', 'correctAnswer', 'entryId', 'mistakeActive', 'mode', 'progress'];
 export const ANSWER_PROGRESS_KEYS = ['correct', 'correctStreak', 'entryId', 'lastAnsweredAt', 'learned', 'seen', 'status', 'wrong'];
 export const SESSION_KEYS = ['completedAt', 'correct', 'entryIds', 'groupId', 'id', 'libraryId', 'mode', 'plannedCount', 'scopeId', 'scopeType', 'startedAt', 'status', 'total'];
@@ -176,14 +176,14 @@ function userRows(table, userId, columns) {
 
 export function userRow(userId) {
   return queryJson(
-    `SELECT JSON_OBJECT('id', id, 'username', username, 'email', email, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'created_at', created_at) AS x FROM users WHERE id = ${lit(userId)}`,
+    `SELECT JSON_OBJECT('id', id, 'username', username, 'email', email, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'default_mode', default_mode, 'created_at', created_at) AS x FROM users WHERE id = ${lit(userId)}`,
     { database: DB_NAME },
   )[0];
 }
 
 export function userRowByEmail(email) {
   return queryJson(
-    `SELECT JSON_OBJECT('id', id, 'username', username, 'email', email, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio) AS x FROM users WHERE email = ${lit(email)}`,
+    `SELECT JSON_OBJECT('id', id, 'username', username, 'email', email, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'default_mode', default_mode) AS x FROM users WHERE email = ${lit(email)}`,
     { database: DB_NAME },
   )[0];
 }

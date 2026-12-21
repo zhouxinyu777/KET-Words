@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Validate the QA plan documents:
 //   - requirements-matrix.md and acceptance-test-plan.md agree on the exact case-ID set
-//   - all ten requirements R1-R10 appear in both documents and every requirement is
-//     covered by at least one detailed case
+//   - all requirements R1-R12 appear in both documents and every requirement is
+//     covered by at least one detailed case (R1-R10 original changes; R11 global
+//     English/Chinese language switch; R12 account default test mode)
 //   - every case heading carries at least one requirement tag, e.g. "(R2, R4)"
 //   - every edge case E01.. in the matrix maps to existing case IDs
 //   - every harness/lib file path mentioned in the docs exists
@@ -44,7 +45,7 @@ const REQUIRED_FILES = [
 const PREFIXES = 'HARNESS|UI|DATA|AUTH|NAV|COUNT|ANS|COMBO|LEARN|MISTAKE|AUDIO|STREAK|SESS|PROG|API';
 const CASE_RE = new RegExp(`\\b(${PREFIXES})-(\\d{2})\\b`, 'g');
 const RANGE_RE = /([A-Z]+)-(\d{2})\s*(?:…|\.\.\.)\s*(?:[A-Z]+-)?(\d{2})/g;
-const REQUIREMENT_RE = /\bR(10|[1-9])\b/g;
+const REQUIREMENT_RE = /\bR(1[0-2]|[1-9])\b/g;
 
 /** Expand "UI-01…UI-08" / "AUTH-01…09" ranges into every ID they cover. */
 export function expandRanges(text) {
@@ -90,7 +91,7 @@ for (const h of headings) {
   const reqs = [...new Set([...tagMatch[1].matchAll(/R(\d+)/g)].map((m) => `R${m[1]}`))];
   if (reqs.length === 0) fail(`plan case ${h.id} tag has no valid requirement`);
   for (const r of reqs) {
-    if (!/^R([1-9]|10)$/.test(r)) fail(`plan case ${h.id} references unknown requirement ${r}`);
+    if (!/^R([1-9]|1[0-2])$/.test(r)) fail(`plan case ${h.id} references unknown requirement ${r}`);
   }
   reqByCase.set(h.id, reqs);
 }
@@ -104,8 +105,8 @@ const missingInMatrix = [...planIds].filter((id) => !matrixIdSet.has(id)).sort()
 if (missingInPlan.length) fail(`case IDs listed in the matrix but missing from the plan: ${missingInPlan.join(', ')}`);
 if (missingInMatrix.length) fail(`case IDs detailed in the plan but not referenced in the matrix: ${missingInMatrix.join(', ')}`);
 
-// 3. Requirements R1-R10
-const expectedReqs = Array.from({ length: 10 }, (_, i) => `R${i + 1}`);
+// 3. Requirements R1-R12 (R1-R10 original changes, R11 language switch, R12 default mode)
+const expectedReqs = Array.from({ length: 12 }, (_, i) => `R${i + 1}`);
 const matrixReqs = new Set(extractRequirements(matrixRaw));
 const planReqs = new Set(extractRequirements(planRaw));
 for (const r of expectedReqs) {
@@ -173,7 +174,7 @@ if (failures.length) {
   console.error(`PLAN CHECK FAIL (${failures.length} problem${failures.length === 1 ? '' : 's'})`);
   process.exitCode = 1;
 } else {
-  console.log(`requirements: ${expectedReqs.length}/10 present in matrix and plan`);
+  console.log(`requirements: ${expectedReqs.length}/${expectedReqs.length} present in matrix and plan`);
   console.log(`case IDs: ${planIds.size} detailed cases, matrix and plan agree`);
   for (const r of expectedReqs) console.log(`  ${r}: ${coverage.get(r).length} cases (${coverage.get(r).join(', ')})`);
   console.log(`edge cases: ${edgeIds.length} (E01-${edgeIds[edgeIds.length - 1]}) all mapped to existing cases`);

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useI18n } from '../i18n/I18nContext';
 import { BrandMark } from './BrandMark';
 
 interface BrandProps {
@@ -9,6 +10,7 @@ interface BrandProps {
 
 /** Brand lockup: gradient mark plus the lavender gradient wordmark. */
 export function Brand({ to = '/', className = '' }: BrandProps) {
+  const { m } = useI18n();
   const content = (
     <>
       <BrandMark />
@@ -21,7 +23,7 @@ export function Brand({ to = '/', className = '' }: BrandProps) {
   }
 
   return (
-    <Link to={to} className={`brand ${className}`.trim()} aria-label="KET Words home">
+    <Link to={to} className={`brand ${className}`.trim()} aria-label={m.common.brandHome}>
       {content}
     </Link>
   );

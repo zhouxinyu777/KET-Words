@@ -1,25 +1,32 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { BookOpen, ChartColumn, Globe2, House, ListChecks, Puzzle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
+import { testPath } from '../lib/banks';
+import { normalizeDefaultMode } from '../lib/modes';
 import { AccountMenu } from './AccountMenu';
 import { Brand } from './Brand';
+import { LanguageToggle } from './LanguageToggle';
 import { SkipLink } from './SkipLink';
 import { ThemeToggle } from './ThemeToggle';
 
+type NavLabelKey = 'home' | 'units' | 'topics' | 'roots' | 'mistakes' | 'progress';
+
 interface NavItem {
   to: string;
-  label: string;
+  labelKey: NavLabelKey;
   icon: LucideIcon;
   end?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Home', icon: House, end: true },
-  { to: '/units', label: 'Units', icon: BookOpen },
-  { to: '/topics', label: 'Topics', icon: Globe2 },
-  { to: '/roots', label: 'Roots', icon: Puzzle },
-  { to: '/mistakes', label: 'Mistakes', icon: ListChecks },
-  { to: '/progress', label: 'Progress', icon: ChartColumn },
+  { to: '/', labelKey: 'home', icon: House, end: true },
+  { to: '/units', labelKey: 'units', icon: BookOpen },
+  { to: '/topics', labelKey: 'topics', icon: Globe2 },
+  { to: '/roots', labelKey: 'roots', icon: Puzzle },
+  { to: '/mistakes', labelKey: 'mistakes', icon: ListChecks },
+  { to: '/progress', labelKey: 'progress', icon: ChartColumn },
 ];
 
 const TOOLBAR_ITEMS = NAV_ITEMS.filter((item) => item.to !== '/');
@@ -33,6 +40,11 @@ function mobileNavClass({ isActive }: { isActive: boolean }) {
 }
 
 export function Layout() {
+  const { m } = useI18n();
+  const { user } = useAuth();
+  // The global Start test shortcut launches with the account's default mode.
+  const startTestPath = testPath('units', 'all', normalizeDefaultMode(user?.defaultMode), 10);
+
   return (
     <div className="app-shell">
       <SkipLink />
@@ -41,18 +53,19 @@ export function Layout() {
         <Brand />
 
         <div className="topbar-actions">
-          <nav className="toolbar main-toolbar" aria-label="Primary navigation">
+          <nav className="toolbar main-toolbar" aria-label={m.nav.primary}>
             {TOOLBAR_ITEMS.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={toolbarClass}>
-                {item.label}
+                {m.nav[item.labelKey]}
               </NavLink>
             ))}
             <span className="toolbar-divider" aria-hidden="true" />
-            <Link className="btn-primary" to="/test/units/all/mixed?count=10">
-              Start test
+            <Link className="btn-primary" to={startTestPath}>
+              {m.nav.startTest}
             </Link>
           </nav>
           <ThemeToggle />
+          <LanguageToggle />
           <AccountMenu />
         </div>
       </header>
@@ -61,13 +74,13 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <nav className="mobile-nav" aria-label="Primary mobile navigation">
+      <nav className="mobile-nav" aria-label={m.nav.primaryMobile}>
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink key={item.to} to={item.to} end={item.end} className={mobileNavClass}>
               <Icon size={19} aria-hidden="true" />
-              <span>{item.label}</span>
+              <span>{m.nav[item.labelKey]}</span>
             </NavLink>
           );
         })}
