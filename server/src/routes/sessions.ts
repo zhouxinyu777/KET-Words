@@ -76,6 +76,10 @@ function parseOptionalId(
  *   group     plannedCount 10, 20, "all" or null ("all"/null = every entry in the group)
  *   mistakes  plannedCount "all" or null only; pool = active mistakes (409 NO_MISTAKES if empty)
  * When fewer entries exist than requested, plannedCount resolves to the pool size.
+ *
+ * Optional `shuffle` (boolean, default false): when true, the saved question
+ * order is randomized. The selected set is the same either way; shuffle only
+ * changes its order. The app sends shuffle=true by default (the UI switch).
  */
 export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
@@ -88,7 +92,20 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
       const userId = getAuth(res).user.id;
       const body = requireObjectBody(req.body);
       const issues: FieldIssue[] = [];
-      addUnknownFieldIssues(body, ['scopeType', 'libraryId', 'groupId', 'mode', 'plannedCount'], issues);
+      addUnknownFieldIssues(
+        body,
+        ['scopeType', 'libraryId', 'groupId', 'mode', 'plannedCount', 'shuffle'],
+        issues,
+      );
+
+      let shuffle = false;
+      if (body.shuffle !== undefined) {
+        if (typeof body.shuffle === 'boolean') {
+          shuffle = body.shuffle;
+        } else {
+          issues.push({ field: 'shuffle', message: 'shuffle must be a boolean when provided.' });
+        }
+      }
 
       const scopeInput = readRequiredString(body, 'scopeType', issues, { min: 1, max: 16 });
       let scopeType: SessionScopeType | undefined;
@@ -201,6 +218,7 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
           throw new ApiError(409, 'NO_MISTAKES', 'There are no active mistakes to review.');
         }
         entryIds = rows.map((row) => row.id);
+        if (shuffle) entryIds = shuffled(entryIds);
       } else {
         const params: unknown[] = [userId, libraryId];
         let sql =
@@ -216,7 +234,7 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
         const allIds = rows.map((row) => row.id);
 
         if (validScope === 'group' && (rawPlanned === 'all' || rawPlanned === null)) {
-          entryIds = allIds;
+          entryIds = shuffle ? shuffled(allIds) : allIds;
         } else {
           const requested = rawPlanned === 20 ? 20 : 10;
           const notLearned: string[] = [];
@@ -225,12 +243,19 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
             if (Number(row.learned) === 0) notLearned.push(row.id);
             else learned.push(row.id);
           }
-          // Prefer entries not yet LEARNED; random order within each group;
-          // top up with learned entries when the pool is bigger than requested.
-          entryIds = [...shuffled(notLearned), ...shuffled(learned)].slice(
+          // Pick a random subset, preferring entries not yet LEARNED and topping
+          // up with learned entries. Shuffle only changes the saved order: with
+          // shuffle off the chosen entries stay in source order.
+          const selected = [...shuffled(notLearned), ...shuffled(learned)].slice(
             0,
             Math.min(requested, allIds.length),
           );
+          if (shuffle) {
+            entryIds = selected;
+          } else {
+            const chosen = new Set(selected);
+            entryIds = allIds.filter((id) => chosen.has(id));
+          }
         }
         if (entryIds.length === 0) {
           throw new ApiError(409, 'EMPTY_SCOPE', 'No entries are available in this scope.');

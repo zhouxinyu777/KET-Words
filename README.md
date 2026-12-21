@@ -1,10 +1,12 @@
 # KET Words
 
-A focused **A2 Key (KET) vocabulary trainer** in a dark, Qwerty Learner–inspired interface, backed by MySQL accounts. Three independent libraries (Unit Words, Topic Words, Roots & Affixes), 76 groups and 2,843 entries; every answer, learned state, mistake and test session is stored server-side for the signed-in user.
+A focused **A2 Key (KET) vocabulary trainer** in a dark or light, Qwerty Learner–inspired interface, backed by MySQL accounts. Three independent libraries (Unit Words, Topic Words, Roots & Affixes), 76 groups and 2,843 entries; every answer, learned state, mistake and test session is stored server-side for the signed-in user.
 
 ![KET Words home page](docs/screenshots/home.png)
 
 > **v2 at a glance** — accounts + MySQL persistence, a dark Qwerty-style UI, `PREVIOUS`/`NEXT` on every question, `10 / 20 / All` for group tests, bright correct-answer feedback with auto-advance, wrong-answer hold with `OK`, LEARNED after two correct answers in a row, a Mistakes page with re-test, a per-user en-zh auto-play switch, and **no day streak** (today's goal stays as a soft stat). No `localStorage` progress.
+>
+> **v3 additions** — a **Shuffle** switch (**On by default**) for every test, a reserved **feedback slot** directly under the prompt so showing feedback never shifts the page, a 30-day **daily progress curve** on Progress, a Qwerty-style **light theme**, and a **Background sound** switch that mutes feedback chimes while word pronunciation keeps playing. Only theme and background-sound preferences are stored in the browser; progress stays server-backed.
 
 ## What it does
 
@@ -12,14 +14,15 @@ A focused **A2 Key (KET) vocabulary trainer** in a dark, Qwerty Learner–inspir
 - **Three libraries, 76 groups, 2,843 entries** — Unit Words (30 units, 1,486 entries), Topic Words (43 topics, 1,253 entries), Roots & Affixes (prefixes / roots / suffixes, 3 groups, 104 entries).
 - **Four test styles** — Meaning match (`en-zh`), Word recall (`zh-en`), Spelling (`spelling`) and a balanced Mixed challenge. Questions are built from the session's server-selected `entryIds`.
 - **Test sizes** — group tests (unit, topic, root group) offer **10 / 20 / All**; `All` means every entry in that group. Whole-library tests keep **10 / 20** only. When a group is smaller than requested the count is capped (e.g. Prefixes 20 → 19, "Learning a Language" 10 → 6).
+- **Shuffle switch** — every test builder (library/group launcher and Mistakes re-test) has a **Shuffle** switch, **On by default**. It sends `shuffle: true/false` with the session request; the server randomizes the saved question order when true and uses deterministic order when false, without changing which entries are selected.
 - **PREVIOUS / NEXT on every question** — `PREVIOUS` is disabled on the first question; `NEXT` stays disabled until the current question is answered, so nothing is skipped. Revisiting an answered question shows its recorded feedback read-only: no second answer is posted, re-scored, or re-timed.
-- **Feedback** — a correct answer shows a check sign and "Correct!", plays a bright three-note Web Audio chime, then auto-advances after about 800 ms. A wrong answer shows a cross sign, "Not quite." and the correct answer/meaning, plays no success chime, and waits for **OK** or **NEXT**.
+- **Feedback** — the feedback panel lives in a fixed-height slot directly **under the prompt** (below the POS / instruction line) and above the answer options, with enough room reserved before answering that showing or hiding feedback never moves the answers, navigation, or page. A correct answer shows a check sign and "Correct!", plays a bright three-note Web Audio chime, then auto-advances after about 800 ms. A wrong answer shows a cross sign, "Not quite." and the correct answer/meaning, plays no success chime, and waits for **OK** or **NEXT**.
 - **LEARNED** — answering the same entry correctly **twice in a row** marks it LEARNED. A wrong answer resets the streak, clears LEARNED and (re)activates the entry in the Mistakes notebook; the next two consecutive correct answers clear it again.
 - **Mistakes** — a Mistakes page lists active mistakes (wrong-answered entries not currently learned), newest first, with how often each was missed. "Re-test all mistakes" runs every active mistake once (in any mode); resolved mistakes drop off the list.
 - **Combo** — the quiz metrics show Correct, Accuracy, **Combo** (consecutive correct answers in the round, reset by a wrong answer), Today's goal and Learned.
-- **Pronunciation and audio** — a manual audio button speaks the English prompt with the browser's British-English `SpeechSynthesis` (`en-GB`, rate 0.85). For en-zh and mixed tests a toolbar switch **Auto-play word audio** speaks each new en-zh prompt once; it is stored per user (`autoPlayAudio`) and mirrored in the account menu. zh-en and spelling prompts never auto-speak. Chimes use the Web Audio API — no recorded audio assets.
-- **Progress from the server** — per-entry New / Learning / Learned state, Explored, Learned and Accuracy counts, accuracy by mode, today's answered/correct totals against a soft daily goal of 10, and recent completed tests. **Day streak was removed** from Home and Progress, and there is no daily-practice gate: a brand-new account can start a test immediately.
-- **Dark, responsive UI** — Qwerty Learner–style tokens, dark toolbar navigation, centered test stage, five-column metrics strip, fixed mobile bottom navigation, keyboard-friendly controls and reduced-motion support. System fonts only; no external font requests.
+- **Pronunciation and audio** — a manual audio button speaks the English prompt with the browser's British-English `SpeechSynthesis` (`en-GB`, rate 0.85). For en-zh and mixed tests a toolbar switch **Auto-play word audio** speaks each new en-zh prompt once; it is stored per user (`autoPlayAudio`) and mirrored in the account menu. zh-en and spelling prompts never auto-speak. A separate **Background** / **Background sound** switch (quiz toolbar and account menu) mutes the feedback chime only — word audio still plays. Chimes use the Web Audio API — no recorded audio assets.
+- **Progress from the server** — per-entry New / Learning / Learned state, Explored, Learned and Accuracy counts, accuracy by mode, a **Daily progress** chart (last 30 days of answered and correct totals from the user's own daily stats), today's answered/correct totals against a soft daily goal of 10, and recent completed tests. **Day streak was removed** from Home and Progress, and there is no daily-practice gate: a brand-new account can start a test immediately.
+- **Dark and light, responsive UI** — Qwerty Learner–style tokens in a dark default theme and a near-white light theme (sun/moon toggle in the app, quiz, auth and loading top bars), centered test stage, five-column metrics strip, fixed mobile bottom navigation, keyboard-friendly controls and reduced-motion support. System fonts only; no external font requests. The theme choice is remembered in the browser; the light palette follows the Qwerty light reference.
 
 | Login | Register |
 |---|---|
@@ -41,7 +44,7 @@ Express 5 server — server/src (TypeScript, Node 26)
 MySQL 8.4 — vocabulary, users, auth sessions, progress, mistakes, stats, test sessions
 ```
 
-- **Frontend** (`src/`) — React 19, Vite 8, React Router 7 (`HashRouter`), TypeScript, Lucide icons. `src/lib/api.ts` is the typed client for the JSON API; `AuthContext` restores the user from `GET /api/auth/me`; `AuthedApp` loads the library catalogue, all vocabulary, progress and active mistakes before rendering the protected pages. The vocabulary is **not** bundled at runtime — `src/data/generated.ts` exists only as the seed/build input and for tests. There is no `localStorage`/`sessionStorage` progress.
+- **Frontend** (`src/`) — React 19, Vite 8, React Router 7 (`HashRouter`), TypeScript, Lucide icons. `src/lib/api.ts` is the typed client for the JSON API; `AuthContext` restores the user from `GET /api/auth/me`; `AuthedApp` loads the library catalogue, all vocabulary, progress and active mistakes before rendering the protected pages. The vocabulary is **not** bundled at runtime — `src/data/generated.ts` exists only as the seed/build input and for tests. There is no `localStorage`/`sessionStorage` progress; only device-level theme and background-sound preferences are stored locally by `PreferencesContext`.
 - **Backend** (`server/`) — Express 5 + mysql2, organised into `routes/` (`health`, `libraries`, `auth`, `answers`, `progress`, `mistakes`, `sessions`), `auth/`, `answers/evaluate.ts`, `db/` (pool, migrator, seed, value helpers), `http/` (uniform errors + validation) and `sessions/view.ts`. It serves `/api/*` and, in production, the built `dist/` frontend with an SPA fallback. Default port **3001**, bound to `127.0.0.1` unless `HOST` changes.
 - **Database** — `server/migrations/001_initial_schema.sql`: 12 tables with foreign keys, indexes and check constraints. See [Database](#database).
 - **Contract** — the complete endpoint/rule reference is [docs/API.md](docs/API.md) (the same contract as [server/API.md](server/API.md)). Design decisions are in [docs/DESIGN.md](docs/DESIGN.md).
@@ -175,7 +178,7 @@ Open <http://127.0.0.1:3001>. The Express server serves the built frontend and A
 | `pnpm preview` | Serve the built frontend with Vite (proxies `/api` to 3001) |
 | `pnpm typecheck` | Frontend TypeScript project checks |
 | `pnpm typecheck:server` | Backend TypeScript checks |
-| `pnpm test` | Frontend Vitest suite (7 files / 58 tests) |
+| `pnpm test` | Frontend Vitest suite (8 files / 69 tests) |
 | `pnpm test:watch` | Vitest in watch mode |
 
 ## Database
@@ -230,24 +233,24 @@ Starting a test calls `POST /api/sessions`; the server resolves the planned entr
 
 | Scope | Offered sizes | Server behaviour |
 |---|---|---|
-| Whole library (`units` / `topics` / `roots`) | `10` or `20` only | Picks from all library entries. `plannedCount` = min(requested, pool size) |
-| Group (unit, topic, root group) | `10`, `20`, `All` | `All` = every entry in the group, in source order. `10`/`20` are capped to the group size (Prefixes 20 → 19; "Learning a Language" 10 → 6) |
-| Mistakes re-test | All active mistakes | Every active mistake, newest mistake first; `409 NO_MISTAKES` if there are none |
+| Whole library (`units` / `topics` / `roots`) | `10` or `20` only | Picks from all library entries. `plannedCount` = min(requested, pool size). Saved order is source order when `shuffle` is false and randomized when true |
+| Group (unit, topic, root group) | `10`, `20`, `All` | `All` = every entry in the group; `10`/`20` are capped to the group size (Prefixes 20 → 19; "Learning a Language" 10 → 6). Saved order is source order when `shuffle` is false and randomized when true |
+| Mistakes re-test | All active mistakes | Every active mistake; newest-first when `shuffle` is false, randomized when true; `409 NO_MISTAKES` if there are none |
 
-For 10/20 selections the server prefers entries that are not yet LEARNED, in random order, and only fills from learned entries when the pool is too small. The resolved count is stored/returned as `plannedCount` (the length of `entryIds`), not the requested number. Whole-library "All" is rejected with `400 VALIDATION_ERROR`.
+The session request accepts an optional boolean `shuffle` (default `false` for the API). The server prefers entries that are not yet LEARNED for 10/20, picks randomly within the learned/unlearned groups, and only fills from learned entries when the pool is too small. `shuffle` never changes the selected set — only its saved order. `entryIds` are already in question order, so the app renders them as returned. The app's launchers send `shuffle` explicitly and default it to **On**; the whole-library "All" count is rejected with `400 VALIDATION_ERROR`. The resolved count is stored/returned as `plannedCount` (the length of `entryIds`), not the requested number.
 
 Each answer is posted once with the session id. Only entries in the session's `entryIds` are accepted (`400 ENTRY_NOT_IN_SESSION`), a repeated `(sessionId, entryId)` returns `409 ALREADY_ANSWERED` with **no** state changes, and a completed session rejects further answers (`409 SESSION_NOT_ACTIVE`). `POST /api/sessions/:id/complete` marks the session completed; its `correct`/`total` come from the tracked answers. Sessions belong to one user: any other user gets `404 SESSION_NOT_FOUND`.
 
 ### Quiz flow
 
-1. **Start** — from a library or group page (or Mistakes). The launcher shows 10 / 20 (and All for groups) plus the mode and resolved question count. The quiz requests a session and uses the returned `entryIds` as its question order.
-2. **Question** — meaning match shows the term + audio button and four Chinese gloss options (2×2 on desktop, stacked on mobile); word recall shows the gloss and four English options; spelling shows the clue + letter-shape hint and an input. A five-column metric strip shows **Correct, Accuracy, Combo, Today's goal, Learned**.
+1. **Start** — from a library or group page (or Mistakes). The launcher shows 10 / 20 (and All for groups), the mode, a **Shuffle** switch (On by default), and the resolved question count. The quiz requests a session with that shuffle choice and uses the returned `entryIds` as its question order.
+2. **Question** — meaning match shows the term + audio button and four Chinese gloss options (2×2 on desktop, stacked on mobile); word recall shows the gloss and four English options; spelling shows the clue + letter-shape hint and an input. The prompt is followed by a fixed-height feedback slot and then the answers, so feedback appears in the upper part of the stage. A five-column metric strip shows **Correct, Accuracy, Combo, Today's goal, Learned**.
 3. **PREVIOUS / NEXT** — both controls appear on every question. `PREVIOUS` is disabled on Q1. `NEXT` is disabled until the current question has been answered; the round finishes only after every question is answered. Going back to an answered question shows its recorded feedback read-only — the answer is not posted again and auto-advance is not re-armed. Manual `NEXT`/`PREVIOUS` during the brief correct-answer delay cancels the pending auto-advance.
-4. **Correct answer** — check sign + "Correct!" in the live feedback region, the success chime (three triangle-wave notes at 880 / 1174.66 / 1567.98 Hz with gain envelopes), then auto-advance after ~800 ms (last question → complete session → results). If the entry just reached two consecutive correct answers, a **LEARNED** badge appears.
-5. **Wrong answer** — cross sign + "Not quite." + the correct answer/meaning, no chime and no auto-advance. The learner advances with **OK** or **NEXT**. The wrong answer was immediately recorded on the server as a mistake.
+4. **Correct answer** — check sign + "Correct!" in the feedback slot, the success chime (three triangle-wave notes at 880 / 1174.66 / 1567.98 Hz with gain envelopes) unless background sounds are muted, then auto-advance after ~800 ms (last question → complete session → results). If the entry just reached two consecutive correct answers, a **LEARNED** badge appears.
+5. **Wrong answer** — cross sign + "Not quite." + the correct answer/meaning in the feedback slot, no chime and no auto-advance. The learner advances with **OK** or **NEXT**. The wrong answer was immediately recorded on the server as a mistake.
 6. **Results** — score ring and accuracy, a "Worth another look" list of missed entries, Try again / Back to group / Review mistakes actions. The session is completed on the server and appears in Progress.
 7. **Combo** — counts consecutive correct answers within the round: `x1`, `x2`, …; a wrong answer resets it to `x0` and a new round starts at `x0`.
-8. **Audio** — the toolbar's manual audio button speaks the English word/morpheme (`SpeechSynthesis`, `en-GB`, rate 0.85; `/` is read as "or"). The **Auto-play word audio** switch appears for `en-zh` and `mixed` sessions and in the account menu; toggling it sends `PATCH /api/auth/settings { autoPlayAudio }`, so the preference follows the user across devices/reloads. When on, each newly displayed en-zh prompt (including en-zh questions inside a mixed round and root-group morphemes) is spoken once; zh-en/spelling are never auto-spoken and revisiting a question does not re-speak it. If speech synthesis or Web Audio is unavailable, the quiz, feedback and auto-advance keep working.
+8. **Audio** — the toolbar's manual audio button speaks the English word/morpheme (`SpeechSynthesis`, `en-GB`, rate 0.85; `/` is read as "or"). The **Auto-play word audio** switch appears for `en-zh` and `mixed` sessions and in the account menu; toggling it sends `PATCH /api/auth/settings { autoPlayAudio }`, so the preference follows the user across devices/reloads. When on, each newly displayed en-zh prompt (including en-zh questions inside a mixed round and root-group morphemes) is spoken once; zh-en/spelling are never auto-spoken and revisiting a question does not re-speak it. A **Background** switch in the quiz toolbar (and **Background sound** in the account menu) mutes only the feedback chime; word audio is unaffected. It is a device preference stored in `localStorage`, along with the light/dark theme. If speech synthesis or Web Audio is unavailable, the quiz, feedback and auto-advance keep working.
 
 ### Accounts, sessions and privacy
 
@@ -255,7 +258,7 @@ Each answer is posted once with the session id. Only entries in the session's `e
 - `POST /api/auth/login` accepts `{ identifier, password }` where `identifier` is the username or email; wrong credentials always return the same `401 INVALID_CREDENTIALS` message.
 - The session is an **HS256 JWT** in an **HttpOnly, SameSite=Lax** cookie (`Path=/`, `Max-Age` from `SESSION_TTL_HOURS`, `Secure` when enabled). The JWT carries `{ sub, sid }` and is only accepted while the matching `auth_sessions` row exists and has not expired. `POST /api/auth/logout` deletes that row and clears the cookie, so replaying the old cookie returns `401`. `POST /api/auth/change-password` keeps the current session and revokes the user's other sessions; the old password stops working.
 - `GET /api/auth/me` restores the signed-in user; `PATCH /api/auth/settings` persists `autoPlayAudio`. Any `401` on a user-owned request drops the client to the unauthenticated state. Password hashes never leave the server, and every user-owned record is scoped to the authenticated user.
-- Password hashing is bcrypt only (never plaintext). The client never stores credentials or progress in browser storage.
+- Password hashing is bcrypt only (never plaintext). The client never stores credentials or progress in browser storage; only the device-level theme and background-sound preferences are kept in `localStorage`.
 
 ## API overview
 
@@ -279,7 +282,7 @@ The full reference — payloads, validation rules, error codes and examples — 
 | `POST /api/answers` | cookie | Submit one answer (`entryId`, `mode`, `answer`, optional `sessionId`); server evaluates it and updates all progress atomically |
 | `GET /api/progress` | cookie | Per-entry progress, summary counts, today, accuracy by mode, daily stats, recent completed sessions |
 | `GET /api/mistakes` | cookie | Active mistakes with entry details and mistake counts |
-| `POST /api/sessions` | cookie | Start a test (`scopeType`, `libraryId`/`groupId`, `mode`, `plannedCount`); returns planned `entryIds` |
+| `POST /api/sessions` | cookie | Start a test (`scopeType`, `libraryId`/`groupId`, `mode`, `plannedCount`, optional `shuffle`); returns planned `entryIds` in question order |
 | `GET /api/sessions` | cookie | List the caller's sessions (`status=all|active|completed`, `limit=1..50`) |
 | `POST /api/sessions/:id/complete` | cookie | Complete a session; final `correct`/`total` come from tracked answers |
 
@@ -313,7 +316,7 @@ The book lists contain **no phonetics or example sentences**, so the app does no
 
 ## Screenshots
 
-All screenshots below are the final QA captures (built production bundle served by the backend, fresh test database) copied from `qa/artifacts/screenshots/` on 2026-12-20.
+All screenshots below are captures of the built production bundle served by the backend against the isolated QA test database on 2026-12-21. The gallery shows the default dark theme; light-theme views follow, and additional captures (login/register light, mobile light) are in [`docs/screenshots/`](docs/screenshots/).
 
 | Meaning match | Correct feedback (auto-advances) | Wrong feedback (waits for OK / NEXT) |
 |---|---|---|
@@ -331,6 +334,16 @@ All screenshots below are the final QA captures (built production bundle served 
 |---|---|---|
 | ![Mobile home](docs/screenshots/mobile-home.png) | ![Mobile quiz](docs/screenshots/mobile-quiz.png) | ![Mobile progress](docs/screenshots/mobile-progress.png) |
 
+### Light theme and v3 additions
+
+| Home (light) | Progress with daily curve (light) | Feedback in the upper reserved slot (light) |
+|---|---|---|
+| ![Home light](docs/screenshots/home-light.png) | ![Progress light](docs/screenshots/progress-light.png) | ![Wrong feedback light](docs/screenshots/quiz-feedback-wrong-light.png) |
+
+| Test builder with Shuffle (light) | Login (light) | Mobile progress (light) |
+|---|---|---|
+| ![Launcher light](docs/screenshots/launcher-light.png) | ![Login light](docs/screenshots/login-light.png) | ![Mobile progress light](docs/screenshots/mobile-progress-light.png) |
+
 ## Project structure
 
 ```text
@@ -342,17 +355,20 @@ src/                             React frontend (runtime reads only the API)
   lib/
     api.ts                       Typed fetch client, ApiError, all endpoints
     quiz.ts, gloss.ts            Question building + answer/synonym helpers
+    dailyChart.ts                Zero-filled 30-day series, axis/path helpers for the Progress chart
     audio.ts, speech.ts          Web Audio success chime; SpeechSynthesis voice
     progress.ts, stats.ts, date.ts, modes.ts, banks.ts, vocab.ts, authForm.ts, redirect.ts
   context/
     AuthContext.tsx              Session restore via /api/auth/me, login/register/logout, autoPlayAudio
+    PreferencesContext.tsx       Device-level theme + background-sound preferences (localStorage)
     AuthedApp.tsx                Loads libraries, vocabulary, progress, mistakes; loading/error states
     VocabContext.tsx             API-loaded vocabulary store
     ProgressContext.tsx          Server-backed progress + mistakes snapshot
-  components/                    Layout, RouteGuards, TestLauncher, AccountMenu, AppStateScreen, SessionList, …
+  components/                    Layout, RouteGuards, TestLauncher, AccountMenu, ThemeToggle, ToggleSwitch,
+                                 DailyProgressChart, AppStateScreen, SessionList, AudioButton, …
   pages/                         Login, Register, Home, Bank, Group, Quiz, Mistakes, Progress
   data/generated.ts              Generated dataset (seed + tests only; not imported at runtime)
-  styles.css                     Qwerty design tokens + all component/page styles
+  styles.css                     Qwerty dark/light tokens + all component/page styles
 server/
   src/
     index.ts, app.ts             Entry point + Express app (API, static dist, SPA fallback)
@@ -381,13 +397,13 @@ qa/                              Independent QA harness, API tests, browser E2E,
 
 ```bash
 pnpm typecheck          # frontend TypeScript checks
-pnpm test               # Vitest: 7 files / 58 tests
+pnpm test               # Vitest: 8 files / 69 tests
 pnpm typecheck:server   # backend TypeScript checks
 pnpm build              # tsc -b + vite build
 pnpm build:server       # tsc -p tsconfig.server.json
 ```
 
-The 58 Vitest tests cover the generated dataset (counts, unique ids, groups, variants), the quiz engine (normalisation, distractors, synonym safety, question building), progress/statistics helpers, the typed API client, the Web Audio chime, and the auth-first rendered app (login/register, API-backed quiz round + session completion, PREVIOUS/NEXT gating and read-only revisit, correct auto-advance, wrong hold/OK, Combo, audio switch, mistakes, all counts, and no day-streak copy). Tests use a mocked API; no database or server is needed.
+The 69 Vitest tests cover the generated dataset (counts, unique ids, groups, variants), the quiz engine (normalisation, distractors, synonym safety, question building), progress/statistics helpers, the 30-day daily-chart helpers, the typed API client, the Web Audio chime, and the auth-first rendered app (login/register, API-backed quiz round + session completion, PREVIOUS/NEXT gating and read-only revisit, correct auto-advance, wrong hold/OK, Combo, audio switch, mistakes, all counts, no day-streak copy, the fixed feedback slot above the answers, Shuffle switches and `shuffle=0`, dark/light persistence, the background-sound chime mute, and the daily progress chart). Tests use a mocked API; no database or server is needed.
 
 ### Independent QA suite (`qa/`)
 
@@ -410,21 +426,22 @@ On this Windows machine `node` is not always on the default shell PATH; `qa\qa.c
 | `.\qa\qa.cmd db-reset` | Drop/recreate + migrate + seed + counts for `ket_words_test` (`--reseed` keeps the DB and only re-runs migrate + seed) |
 | `.\qa\qa.cmd smoke` | Smoke-test an already running QA backend on 3101 |
 | `.\qa\qa.cmd start-backend` | Start a QA backend on 3101 (until Ctrl+C) |
-| `.\qa\qa.cmd api-tests` | API/DB acceptance suite: resets the test DB, starts the backend on 3101, runs 47 `node:test` tests, stops the backend, confirms `ket_words` unchanged |
+| `.\qa\qa.cmd api-tests` | API/DB acceptance suite: resets the test DB, starts the backend on 3101, runs 48 `node:test` tests (including shuffle order/validation), stops the backend, confirms `ket_words` unchanged |
 | `.\qa\qa.cmd e2e` | Browser/visual suite: requires a fresh `pnpm build` (and `pnpm --dir qa install` once); auto-starts/stops the QA backend on 3101, runs 38 cases → 53 runs at 1440×960 and 390×844 in headless system Chrome, captures screenshots under `qa/artifacts/screenshots/` |
 
 QA uses `qa/.env.test` (gitignored; copy from `qa/.env.test.example`, set `QA_DB_PASSWORD`) and only accepts database names matching `ket_words_test*` and ports 3100–3199. Flags go directly after the command (e.g. `.\qa\qa.cmd e2e --filter NAV`).
 
-### Verification evidence (2026-12-20)
+### Verification evidence (2026-12-21)
 
 | Suite | Result | Report / artifacts |
 |---|---|---|
-| Frontend Vitest | **7 files / 58 tests passed** (`pnpm test`) | run `pnpm test` |
+| Frontend Vitest | **8 files / 69 tests passed** (`pnpm test`) | run `pnpm test` |
 | Frontend/backend type checks + builds | `pnpm typecheck`, `pnpm typecheck:server`, `pnpm build`, `pnpm build:server` all exit 0 | — |
 | QA harness (t6) | 28/28 guard assertions; 8/8 smoke checks; migrate + seed idempotent; counts 3 libraries / 76 groups (30/43/3) / 2,843 entries (1486/1253/104); `ket_words` unchanged | [qa/reports/harness-t6.md](qa/reports/harness-t6.md) |
-| QA API/DB acceptance (t7) | **47/47 tests passed**, 0 backend defects — data/counts/FKs, idempotent seed preserving users, auth/logout revocation/forgery rejection, user isolation, evaluation variants/synonyms, LEARNED/mistake rules, 10/20/All resolution, session ownership/completion, progress aggregation, no day-streak fields | [qa/reports/api.md](qa/reports/api.md), `qa/artifacts/api-tests-final.log` |
-| QA browser/visual acceptance (t8) | **53/53 runs passed, 673/673 checks, 0 product defects, 86 screenshots** at 1440×960 and 390×844 — all 10 requirements R1–R10 (Qwerty UI, MySQL/API persistence across reloads and fresh contexts, accounts/guards, server sessions/answers, PREVIOUS/NEXT, 10/20/All and caps, correct chime + auto-advance 845–871 ms / wrong hold with OK/NEXT, LEARNED on the second consecutive correct, auto-play switch persistence + speech, no day-streak wording on Home/Progress/Quiz, accessibility, no overflow/console errors) | [qa/reports/e2e.md](qa/reports/e2e.md), `qa/artifacts/e2e-summary.json`, `qa/artifacts/screenshots/` |
-| Traceability | Requirements R1–R10, 19 edge cases, 78 detailed cases mapped to tests | [qa/traceability/requirements-matrix.md](qa/traceability/requirements-matrix.md), [qa/traceability/acceptance-test-plan.md](qa/traceability/acceptance-test-plan.md) |
+| QA API/DB acceptance (t7 + v3 shuffle case) | **48/48 tests passed**, 0 backend defects — data/counts/FKs, idempotent seed preserving users, auth/logout revocation/forgery rejection, user isolation, evaluation variants/synonyms, LEARNED/mistake rules, 10/20/All resolution, session ownership/completion, progress aggregation, no day-streak fields, and v3 shuffle ordering/validation | [qa/reports/api.md](qa/reports/api.md), `qa/artifacts/api-tests-final.log` |
+| QA browser/visual acceptance (t8, updated for v3) | **53/53 runs passed, 673/673 checks, 0 product defects, 86 screenshots** at 1440×960 and 390×844 — v2 requirements R1–R10 (Qwerty UI, MySQL/API persistence across reloads and fresh contexts, accounts/guards, server sessions/answers, PREVIOUS/NEXT, 10/20/All and caps, correct chime + auto-advance / wrong hold with OK/NEXT, LEARNED on the second consecutive correct, auto-play switch persistence + speech, no day-streak wording, accessibility, no overflow/console errors) with QA selectors/bodies aligned to the v3 shuffle and UI-preference rules | [qa/reports/e2e.md](qa/reports/e2e.md), `qa/artifacts/e2e-summary.json`, `qa/artifacts/screenshots/` |
+| v3 integration browser checks | **34/34 checks passed** in headless system Chrome against the built bundle — feedback slot geometry at 1440×960 and 390×844 (answers and nav stay at the same y; page height unchanged), Shuffle default and `shuffle=0` session body, light palette + reload persistence, 30-day daily-chart totals/curves, background-sound toggle persistence, no horizontal overflow, no console/page errors | run during integration (captured in [docs/screenshots/](docs/screenshots/)) |
+| Traceability | Requirements R1–R10 (v2), 19 edge cases, 78 detailed cases mapped to tests; v3 additions covered by the additional Vitest, API and integration browser checks above | [qa/traceability/requirements-matrix.md](qa/traceability/requirements-matrix.md), [qa/traceability/acceptance-test-plan.md](qa/traceability/acceptance-test-plan.md) |
 
 The QA suite found no backend or frontend defects in the final runs; QA fixed only its own test harness during authoring (documented in the reports).
 
@@ -437,12 +454,12 @@ The QA suite found no backend or frontend defects in the final runs; QA fixed on
 
 ## Known limitations
 
-- **Browser speech and audio only.** Pronunciation uses `SpeechSynthesis` (voice availability/quality varies by OS and browser; `en-GB` is requested) and the success chime uses Web Audio; no recorded audio assets exist. Browsers may require a user gesture before audio starts, and unsupported environments degrade gracefully (manual button disabled, no chime, quiz still works). Auto-play covers en-zh (and en-zh questions in mixed); zh-en/spelling never auto-speak.
-- **Public registration.** Anyone who can reach the server can create an account. There is no email verification, password-reset flow, account deletion, admin UI, or profile editing (username/email are fixed; password change is API-only, and the auto-play switch is the only editable setting in the UI). There is no login rate limiting or lockout — put a rate-limiting proxy in front of a public deployment.
+- **Browser speech and audio only.** Pronunciation uses `SpeechSynthesis` (voice availability/quality varies by OS and browser; `en-GB` is requested) and the success chime uses Web Audio; no recorded audio assets exist. Browsers may require a user gesture before audio starts, and unsupported environments degrade gracefully (manual button disabled, no chime, quiz still works). Auto-play covers en-zh (and en-zh questions in mixed); zh-en/spelling never auto-speak. The **Background** switch mutes feedback chimes only — it never mutes word pronunciation. Theme and background-sound preferences are device-level (`localStorage`), not synced to the account; auto-play is the server-persisted audio setting.
+- **Public registration.** Anyone who can reach the server can create an account. There is no email verification, password-reset flow, account deletion, admin UI, or profile editing (username/email are fixed; password change is API-only, and the auto-play switch is the only editable server-side setting in the UI). There is no login rate limiting or lockout — put a rate-limiting proxy in front of a public deployment.
 - **No day streak / no daily requirement.** Day-streak tracking was deliberately removed from the UI, API and schema. Today's answered/correct totals against a soft goal of 10 remain; daily boundaries are UTC, so "today" can roll over at an unexpected local hour. There is no practice-day or daily-practice gate.
 - **Accounts and sessions are single-server.** Sessions live in MySQL (`auth_sessions`); logging out revokes immediately, and changing the password keeps the current session but revokes the others. There are no refresh tokens, "remember me" options, or cross-origin/CORS support (the client assumes same-origin `/api`).
-- **Progress management.** There is no reset-progress, per-library reset, export/import or historical charting; mistakes re-tests cover all active mistakes (optionally by library via the API), and completed tests are shown as recent sessions (latest 20).
-- **Selection is not spaced repetition.** 10/20 sessions prefer entries not yet learned in random order (then learned entries); there is no due-date scheduling. `All` on a group returns every entry in source order.
+- **Progress management.** There is no reset-progress, per-library reset, or export/import. The new Daily progress chart shows the last 30 days of the user's answered/correct totals (from `dailyStats`, across all libraries); there is no longer-range or per-library historical chart. Mistakes re-tests cover all active mistakes (optionally by library via the API), and completed tests are shown as recent sessions (latest 20).
+- **Selection is not spaced repetition.** 10/20 sessions prefer entries not yet learned, picked at random, then learned entries; there is no due-date scheduling. `All` on a group selects every entry. Shuffle defaults to On in the UI, so question order is randomized for normal tests; the API keeps `shuffle` off by default for deterministic callers.
 - **Content.** No phonetics or example sentences are invented; the supplied lists contain none. The dataset counts are pinned by the seed verification. Answers for en-zh compare glosses/clues and same-library synonym entries; a hand-typed alternative Chinese wording not present in the dataset is not accepted.
 - **QA tooling on Windows.** `qa\qa.cmd` is a Windows batch launcher (the Node scripts themselves are portable when `node` is on PATH); the browser suite uses the system Chrome and `playwright-core`, not bundled browsers. QA screenshots/artifacts under `qa/artifacts/` are generated, and `.qa/` design previews are reference material only — neither is a runtime dependency.
 

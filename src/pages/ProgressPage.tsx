@@ -13,6 +13,7 @@ import {
   getCollectionStats,
   getModeAccuracies,
 } from '../lib/stats';
+import { DailyProgressChart } from '../components/DailyProgressChart';
 import { Gloss } from '../components/Gloss';
 import { StreakPips } from '../components/ProgressUi';
 import { LearnedSummary } from '../components/LearnedSummary';
@@ -80,6 +81,17 @@ export function ProgressPage() {
         />
         <Metric value={formatCount(collection.learnedCount)} label="Learned" />
         <Metric value={formatCount(progress.summary.testsCompleted)} label="Tests" />
+      </section>
+
+      <section className="dash-card daily-chart-card" aria-labelledby="daily-progress-heading">
+        <div className="dash-head">
+          <h2 id="daily-progress-heading">Daily progress</h2>
+          <span className="dash-head-meta">Last 30 days · all libraries</span>
+        </div>
+        <DailyProgressChart
+          dailyStats={progress.dailyStats}
+          endDate={progress.summary.today.date}
+        />
       </section>
 
       <div className="progress-grid">

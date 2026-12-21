@@ -143,9 +143,9 @@ export const cases = [
       await waitQuestion(page, 1);
       t.check('re-test runs all active mistakes: "Question 1 of 2"', (await questionInfo(page)).text === 'Question 1 of 2', (await questionInfo(page)).text);
       t.check('quiz toolbar labels the scope "Mistakes re-test"', ((await page.locator('.quiz-toolbar').innerText()) || '').includes('Mistakes re-test'), ((await page.locator('.quiz-toolbar').innerText()) || '').replace(/\s+/g, ' ').slice(0, 80));
-      t.check('session POST = {scopeType:"mistakes", mode:"en-zh", plannedCount:"all"}', sameJson(posts.sessions.at(-1), { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' }), JSON.stringify(posts.sessions.at(-1)));
+      t.check('session POST = {scopeType:"mistakes", mode:"en-zh", plannedCount:"all", shuffle:true}', sameJson(posts.sessions.at(-1), { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all', shuffle: true }), JSON.stringify(posts.sessions.at(-1)));
       const s1 = await latestActiveSession(page);
-      t.check('mistakes session: scopeType mistakes, plannedCount 2, entryIds = active mistakes newest-first', s1?.scopeType === 'mistakes' && s1.plannedCount === 2 && JSON.stringify(s1.entryIds) === JSON.stringify(expectedOrder), JSON.stringify({ scope: s1?.scopeType, planned: s1?.plannedCount, ids: s1?.entryIds }));
+      t.check('mistakes session: scopeType mistakes, plannedCount 2, entryIds = both active mistakes (shuffled)', s1?.scopeType === 'mistakes' && s1.plannedCount === 2 && JSON.stringify([...s1.entryIds].sort()) === JSON.stringify([...expectedOrder].sort()), JSON.stringify({ scope: s1?.scopeType, planned: s1?.plannedCount, ids: s1?.entryIds }));
       await t.shot('retest-question');
 
       // Re-test 1: both mistakes answered correctly once -> still active, no LEARNED yet; results.
@@ -169,7 +169,7 @@ export const cases = [
       await waitQuizLoaded(page);
       await waitQuestion(page, 1);
       const s2 = await latestActiveSession(page);
-      t.check('second re-test still runs both active mistakes (newest first)', s2?.plannedCount === 2 && JSON.stringify(s2.entryIds) === JSON.stringify(expectedOrder), JSON.stringify(s2?.entryIds));
+      t.check('second re-test still runs both active mistakes (shuffled)', s2?.plannedCount === 2 && JSON.stringify([...s2.entryIds].sort()) === JSON.stringify([...expectedOrder].sort()), JSON.stringify(s2?.entryIds));
       const fb2 = await submitAnswer(page, entryQ1, true);
       t.check('second consecutive correct in the re-test shows the LEARNED badge', fb2.feedback.title === 'Correct!' && fb2.feedback.learned && fb2.feedback.learnedText === 'LEARNED', JSON.stringify({ title: fb2.feedback.title, learned: fb2.feedback.learned }));
       await t.shot('learned-badge');

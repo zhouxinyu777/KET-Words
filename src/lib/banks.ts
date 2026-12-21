@@ -80,16 +80,23 @@ export function groupPath(bank: BankId, groupId: string): string {
   return `/${bank}/${groupId}`;
 }
 
+/** Shuffle is on by default; only the off state needs an explicit URL marker. */
+function withShuffleParam(path: string, shuffle: boolean): string {
+  if (shuffle) return path;
+  return `${path}${path.includes('?') ? '&' : '?'}shuffle=0`;
+}
+
 export function testPath(
   bank: BankId,
   scopeId: string,
   mode: SessionMode,
   count: RequestedCount,
+  shuffle = true,
 ): string {
-  return `/test/${bank}/${scopeId}/${mode}?count=${count}`;
+  return withShuffleParam(`/test/${bank}/${scopeId}/${mode}?count=${count}`, shuffle);
 }
 
 /** Route for a re-test of all active mistakes (server picks every active mistake). */
-export function mistakesTestPath(mode: SessionMode): string {
-  return `/test/mistakes/all/${mode}`;
+export function mistakesTestPath(mode: SessionMode, shuffle = true): string {
+  return withShuffleParam(`/test/mistakes/all/${mode}`, shuffle);
 }

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { BankId, Entry, PracticeMode, SessionMode, SessionRecord } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -50,6 +51,7 @@ import { Gloss } from '../components/Gloss';
 import { Metric } from '../components/Metric';
 import { ProgressBar } from '../components/ProgressUi';
 import { SkipLink } from '../components/SkipLink';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 /** A correct answer shows its sign + chime, then advances after this delay. */
 const AUTO_ADVANCE_MS = 800;
@@ -67,6 +69,11 @@ interface AutoPlayControl {
   error?: string;
 }
 
+interface BackgroundSoundControl {
+  enabled: boolean;
+  onToggle: () => void;
+}
+
 interface QuizFrameProps {
   toneBank: BankId;
   scopeLabel: string;
@@ -75,6 +82,7 @@ interface QuizFrameProps {
   exitLabel: string;
   audioEntry?: Entry;
   autoPlay?: AutoPlayControl | null;
+  backgroundSound?: BackgroundSoundControl | null;
   children: ReactNode;
 }
 
@@ -87,6 +95,7 @@ function QuizFrame({
   exitLabel,
   audioEntry,
   autoPlay,
+  backgroundSound,
   children,
 }: QuizFrameProps) {
   return (
@@ -122,6 +131,25 @@ function QuizFrame({
               </span>
             </label>
           )}
+          {backgroundSound && (
+            <label
+              className="quiz-autoplay"
+              title="Mute background sounds (feedback chimes); word audio still plays"
+            >
+              <span className="quiz-autoplay__label">Background</span>
+              <input
+                type="checkbox"
+                className="switch-input"
+                aria-label="Background sounds"
+                checked={backgroundSound.enabled}
+                onChange={backgroundSound.onToggle}
+              />
+              <span className="switch-track" aria-hidden="true">
+                <span className="switch-thumb" />
+              </span>
+            </label>
+          )}
+          <ThemeToggle plain />
           <Link
             className="btn-muted"
             to={exitPath}
@@ -150,6 +178,8 @@ interface QuizSessionProps {
   scopeId: string;
   mode: SessionMode;
   requestedCount: RequestedCount;
+  /** Randomize the planned question order (the test's Shuffle switch). */
+  shuffle: boolean;
 }
 
 interface QuizStart {
@@ -167,7 +197,7 @@ type StartState =
  * planned `entryIds` in question order. Group scopes can request all entries;
  * mistakes re-tests always ask for every active mistake.
  */
-function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) {
+function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessionProps) {
   const isMistakes = bank === null || scopeId === 'mistakes';
   const meta = bank ? BANK_META[bank] : null;
   const { store } = useVocab();
@@ -191,20 +221,21 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
 
   useEffect(() => {
     let cancelled = false;
-    const key = `${bank ?? 'mistakes'}|${scopeId}|${mode}|${requestedCount}|${attempt}`;
+    const key = `${bank ?? 'mistakes'}|${scopeId}|${mode}|${requestedCount}|${shuffle}|${attempt}`;
     const cache = requestsRef.current;
     let request = cache.get(key);
 
     if (!request) {
       let input: CreateSessionInput;
       if (isMistakes) {
-        input = { scopeType: 'mistakes', mode, plannedCount: 'all' };
+        input = { scopeType: 'mistakes', mode, plannedCount: 'all', shuffle };
       } else if (scopeId === 'all') {
         input = {
           scopeType: 'library',
           libraryId: bank as BankId,
           mode,
           plannedCount: requestedCount === 'all' ? 10 : requestedCount,
+          shuffle,
         };
       } else {
         input = {
@@ -213,6 +244,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
           groupId: scopeId,
           mode,
           plannedCount: requestedCount,
+          shuffle,
         };
       }
 
@@ -257,6 +289,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount }: QuizSessionProps) 
     scopeId,
     mode,
     requestedCount,
+    shuffle,
     isMistakes,
     store,
     scopeEntries,
@@ -366,6 +399,7 @@ function QuizRound({
   const { store } = useVocab();
   const { progress, refreshProgress } = useProgress();
   const { user, updateAutoPlayAudio, expireSession } = useAuth();
+  const { backgroundSound, toggleBackgroundSound } = usePreferences();
 
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<AnswerMap>({});
@@ -513,7 +547,8 @@ function QuizRound({
       };
       setAnswers((previous) => ({ ...previous, [index]: record }));
       if (result.correct) {
-        playSuccessChime();
+        // The background-sound switch mutes feedback chimes only; word audio is separate.
+        if (backgroundSound) playSuccessChime();
         setAutoAdvanceIndex(index);
       } else {
         setAutoAdvanceIndex(null);
@@ -637,6 +672,7 @@ function QuizRound({
         !finished && question.mode === 'en-zh' && entry.bank !== 'roots' ? entry : undefined
       }
       autoPlay={autoPlayControl}
+      backgroundSound={{ enabled: backgroundSound, onToggle: toggleBackgroundSound }}
     >
       {finished ? (
         <section className="results-card dash-card" aria-labelledby="results-title">
@@ -763,6 +799,76 @@ function QuizRound({
               </>
             )}
 
+            {/*
+              Feedback lives directly below the prompt and above the answers. The
+              slot is always rendered at a fixed height so showing/hiding feedback
+              never moves the answers, navigation, or page.
+            */}
+            <div className={`feedback-slot${current ? ' has-feedback' : ''}`}>
+              {current && (
+                <div
+                  className={`feedback feedback--${current.correct ? 'correct' : 'incorrect'}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="feedback__body">
+                    <span className="feedback__icon" aria-hidden="true">
+                      {current.correct ? <CircleCheck size={22} /> : <CircleX size={22} />}
+                    </span>
+                    <div className="feedback__text">
+                      <div className="feedback__headline">
+                        <p className="feedback__title">
+                          {current.correct ? 'Correct!' : 'Not quite.'}
+                        </p>
+                        {current.progress.learned && (
+                          <span
+                            className="learned-badge"
+                            title="Two correct answers in a row — marked as learned"
+                          >
+                            LEARNED
+                          </span>
+                        )}
+                      </div>
+                      <p className="feedback__answer">
+                        {!current.correct && (
+                          <span>
+                            {question.mode === 'en-zh' ? 'Correct meaning: ' : 'Correct answer: '}
+                          </span>
+                        )}
+                        {question.mode === 'en-zh' ? (
+                          <Gloss pos={entry.pos} clue={entry.clue} />
+                        ) : (
+                          <strong className="feedback__term">{entry.term}</strong>
+                        )}
+                      </p>
+                      {question.mode !== 'en-zh' && (
+                        <p className="feedback__gloss">
+                          <Gloss pos={entry.pos} clue={entry.clue} />
+                        </p>
+                      )}
+                      {!current.correct && question.mode === 'spelling' && current.selected && (
+                        <p className="feedback__yours">
+                          You wrote: <span>{current.selected}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {!current.correct && (
+                    <button
+                      ref={okRef}
+                      type="button"
+                      className="btn-primary feedback__ok"
+                      onClick={() => void handleNext()}
+                      disabled={completing}
+                    >
+                      OK
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
             {isSpelling ? (
               <>
                 <p className="spelling-hint" id="spelling-hint">
@@ -850,69 +956,6 @@ function QuizRound({
               </div>
             )}
 
-            {current && (
-              <div
-                className={`feedback feedback--${current.correct ? 'correct' : 'incorrect'}`}
-                role="status"
-                aria-live="polite"
-              >
-                <div className="feedback__body">
-                  <span className="feedback__icon" aria-hidden="true">
-                    {current.correct ? <CircleCheck size={22} /> : <CircleX size={22} />}
-                  </span>
-                  <div className="feedback__text">
-                    <div className="feedback__headline">
-                      <p className="feedback__title">
-                        {current.correct ? 'Correct!' : 'Not quite.'}
-                      </p>
-                      {current.progress.learned && (
-                        <span
-                          className="learned-badge"
-                          title="Two correct answers in a row — marked as learned"
-                        >
-                          LEARNED
-                        </span>
-                      )}
-                    </div>
-                    <p className="feedback__answer">
-                      {!current.correct && (
-                        <span>
-                          {question.mode === 'en-zh' ? 'Correct meaning: ' : 'Correct answer: '}
-                        </span>
-                      )}
-                      {question.mode === 'en-zh' ? (
-                        <Gloss pos={entry.pos} clue={entry.clue} />
-                      ) : (
-                        <strong className="feedback__term">{entry.term}</strong>
-                      )}
-                    </p>
-                    {question.mode !== 'en-zh' && (
-                      <p className="feedback__gloss">
-                        <Gloss pos={entry.pos} clue={entry.clue} />
-                      </p>
-                    )}
-                    {!current.correct && question.mode === 'spelling' && current.selected && (
-                      <p className="feedback__yours">
-                        You wrote: <span>{current.selected}</span>
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {!current.correct && (
-                  <button
-                    ref={okRef}
-                    type="button"
-                    className="btn-primary feedback__ok"
-                    onClick={() => void handleNext()}
-                    disabled={completing}
-                  >
-                    OK
-                  </button>
-                )}
-              </div>
-            )}
-
             {actionError && (
               <p className="inline-alert" role="alert">
                 {actionError}
@@ -980,6 +1023,8 @@ export function QuizPage() {
   const rawBank = params.bank ?? '';
   const mode = isSessionMode(params.mode) ? params.mode : null;
   const scopeId = params.scopeId ?? '';
+  // Shuffle is on by default for every test; only ?shuffle=0 turns it off.
+  const shuffle = searchParams.get('shuffle') !== '0';
 
   if (!mode) return <Navigate to="/" replace />;
 
@@ -988,11 +1033,12 @@ export function QuizPage() {
     if (scopeId !== 'all') return <Navigate to="/mistakes" replace />;
     return (
       <QuizSession
-        key={`mistakes:${mode}`}
+        key={`mistakes:${mode}:${shuffle}`}
         bank={null}
         scopeId="mistakes"
         mode={mode}
         requestedCount="all"
+        shuffle={shuffle}
       />
     );
   }
@@ -1013,11 +1059,12 @@ export function QuizPage() {
 
   return (
     <QuizSession
-      key={`${bank}:${scopeId}:${mode}:${requestedCount}`}
+      key={`${bank}:${scopeId}:${mode}:${requestedCount}:${shuffle}`}
       bank={bank}
       scopeId={scopeId}
       mode={mode}
       requestedCount={requestedCount}
+      shuffle={shuffle}
     />
   );
 }

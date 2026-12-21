@@ -12,6 +12,7 @@ import { AudioButton } from '../components/AudioButton';
 import { ModeIcon } from '../components/BankIcon';
 import { Gloss } from '../components/Gloss';
 import { StreakPips } from '../components/ProgressUi';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 
 /**
  * Review page for active mistakes (wrong-answered entries that are not yet
@@ -23,6 +24,8 @@ export function MistakesPage() {
   const { store } = useVocab();
   const { mistakes } = useProgress();
   const [mode, setMode] = useState<SessionMode>('mixed');
+  // Every test shuffles by default; the switch is carried into the re-test URL.
+  const [shuffle, setShuffle] = useState(true);
   const count = mistakes.length;
 
   return (
@@ -71,6 +74,15 @@ export function MistakesPage() {
                 ))}
               </div>
             </div>
+            <div className="choice-group mistakes-options" role="group" aria-label="Word order">
+              <p className="choice-group__label">Word order</p>
+              <ToggleSwitch
+                label="Shuffle words"
+                hint="Randomise the order of questions in this re-test"
+                checked={shuffle}
+                onChange={setShuffle}
+              />
+            </div>
             <div className="mistakes-retest__footer">
               <p>
                 <strong>
@@ -78,7 +90,7 @@ export function MistakesPage() {
                 </strong>
                 <span> · {MODE_INFO[mode].name} · re-tests all active mistakes</span>
               </p>
-              <Link className="btn-primary" to={mistakesTestPath(mode)}>
+              <Link className="btn-primary" to={mistakesTestPath(mode, shuffle)}>
                 Re-test all mistakes <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>

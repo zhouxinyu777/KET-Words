@@ -1,7 +1,7 @@
 # t7 — Independent backend/API verification report
 
 Task: t7 [qa2] — Independent backend/API verification against MySQL.
-Owner: qa-engineer. Date: 2026-12-20 (UTC). Verdict: **PASS — 47/47 tests, 0 backend defects**.
+Owner: qa-engineer. Date: 2026-12-20 (UTC). Verdict: **PASS — 47/47 t7 tests + 1 v3 shuffle test = 48/48, 0 backend defects**. See the v3 addendum at the end for the 2026-12-21 rerun.
 
 - Backend under test: `server/` at t1+t2 complete, contract `server/API.md` (started via
   the root `server` script = `node server/src/index.ts` on Node 26, native TS).
@@ -41,7 +41,7 @@ $ .\qa\qa.cmd api-tests
 - Runner checks around the suite: `ket_words` snapshot (existence + per-table row counts)
   before/after → **unchanged**; QA backend on `127.0.0.1:3101` started/stopped cleanly;
   user Vite on 5173 was never contacted.
-- Node test runner exit code 0; 8 test files run serially (`--test-concurrency=1`).
+- Node test runner exit code 0; 8 test files run serially (`--test-concurrency=1`) in the t7 run; the v3 addendum adds a ninth file (`shuffle.test.mjs`).
 
 ## Case results (t7 scope)
 
@@ -168,3 +168,9 @@ Defects: **none** in the backend. No unresolved defect; nothing retested after a
   ANS-01, ANS-02, ANS-06, ANS-07, COMBO-01, AUDIO-01, AUDIO-03, AUDIO-04, AUDIO-06,
   STREAK-01, STREAK-02, STREAK-05, AUTH-11, and the UI parts of COUNT-07, PROG-02,
   AUDIO-02, AUDIO-05, STREAK-04.
+
+## v3 addendum (2026-12-21)
+
+- `server/src/routes/sessions.ts` now accepts an optional boolean `shuffle` (default false) on `POST /api/sessions`. When true the saved `entryIds` order is randomized; when false it stays deterministic (source order for library/group, newest-first for mistakes); the selected set is unchanged. `server/API.md` and `docs/API.md` document the field.
+- New test file `qa/tests/shuffle.test.mjs` (`SHUFFLE-01`) covers explicit false/omitted order, shuffled All ordering (same set), source order for a 20-entry library selection, mistakes re-test ordering, and strict boolean validation.
+- Final command `.\qa\qa.cmd api-tests` exit 0: **9 test files, tests 48 / pass 48 / fail 0**, backend stopped, `ket_words unchanged: OK`; updated log at `qa/artifacts/api-tests-final.log`. `ket_words_test` is left as the runner leaves it; reset with `.\qa\qa.cmd db-reset` before further QA.

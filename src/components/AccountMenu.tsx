@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { getErrorMessage } from '../lib/api';
 
 /**
@@ -9,6 +10,7 @@ import { getErrorMessage } from '../lib/api';
  */
 export function AccountMenu() {
   const { user, logout, updateAutoPlayAudio } = useAuth();
+  const { backgroundSound, toggleBackgroundSound } = usePreferences();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'toggle' | 'logout' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +107,24 @@ export function AccountMenu() {
               checked={user.autoPlayAudio}
               disabled={busy !== null}
               onChange={() => void handleToggleAutoPlay()}
+            />
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+          </label>
+
+          <label className="account-switch">
+            <span className="account-switch__copy">
+              <span className="account-switch__label">Background sound</span>
+              <span className="account-switch__hint">
+                Feedback chimes; word audio still plays
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              className="switch-input"
+              checked={backgroundSound}
+              onChange={() => toggleBackgroundSound()}
             />
             <span className="switch-track" aria-hidden="true">
               <span className="switch-thumb" />

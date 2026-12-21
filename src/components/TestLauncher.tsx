@@ -6,6 +6,7 @@ import type { BankId, Entry, SessionMode } from '../types';
 import { testPath } from '../lib/banks';
 import { MODE_INFO, getModeDescription, type RequestedCount } from '../lib/modes';
 import { ModeIcon } from './BankIcon';
+import { ToggleSwitch } from './ToggleSwitch';
 
 interface TestLauncherProps {
   bank: BankId;
@@ -30,6 +31,8 @@ export function TestLauncher({ bank, scopeId, scopeEntries, title, intro }: Test
   const headingId = useId();
   const [mode, setMode] = useState<SessionMode>('mixed');
   const [requestedCount, setRequestedCount] = useState<RequestedCount>(10);
+  // Shuffle is the default for every test; it only changes question order.
+  const [shuffle, setShuffle] = useState(true);
 
   const available = scopeEntries.length;
   const allowsAll = scopeId !== 'all';
@@ -120,6 +123,17 @@ export function TestLauncher({ bank, scopeId, scopeEntries, title, intro }: Test
             </p>
           )}
         </div>
+
+        <div className="choice-group" role="group" aria-label="Word order">
+          <p className="choice-group__label">Word order</p>
+          <ToggleSwitch
+            className="launcher__shuffle"
+            label="Shuffle words"
+            hint="Randomise the order of questions in this test"
+            checked={shuffle}
+            onChange={setShuffle}
+          />
+        </div>
       </div>
 
       <div className="launcher__footer">
@@ -130,7 +144,7 @@ export function TestLauncher({ bank, scopeId, scopeEntries, title, intro }: Test
             · {MODE_INFO[mode].name} · {available} available
           </span>
         </p>
-        <Link className="btn-primary" to={testPath(bank, scopeId, mode, requestedCount)}>
+        <Link className="btn-primary" to={testPath(bank, scopeId, mode, requestedCount, shuffle)}>
           Start test <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </div>

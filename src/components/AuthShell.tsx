@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
 import { SkipLink } from './SkipLink';
+import { ThemeToggle } from './ThemeToggle';
 
 interface AuthShellProps {
   title: string;
@@ -17,6 +18,7 @@ export function AuthShell({ title, lead, children, footer }: AuthShellProps) {
       <header className="auth-topbar">
         {/* Account screens are a dead end until signed in: no link back into the app. */}
         <Brand to={null} />
+        <ThemeToggle />
       </header>
 
       <main id="main-content" tabIndex={-1} className="auth-main">

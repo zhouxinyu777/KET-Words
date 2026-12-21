@@ -321,13 +321,22 @@ A session records a planned test and the answers submitted with its id. Its
 ### POST `/api/sessions`
 
 Requires auth. Body fields: `scopeType`, `mode`, `plannedCount` (required),
-`libraryId`, `groupId`. Unknown fields -> `400 VALIDATION_ERROR`.
+`libraryId`, `groupId`, and optional `shuffle` (boolean, default `false`).
+Unknown fields -> `400 VALIDATION_ERROR`.
 
 | `scopeType` | `libraryId` | `groupId` | `mode` | `plannedCount` | Pool / behavior |
 |---|---|---|---|---|---|
-| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10` or `20` only; `"all"`, `null`, missing -> 400 | all entries of the library; prefers entries not yet learned, random within learned/unlearned, fills from learned if needed; size = min(requested, pool size) |
-| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20 use the same learned-deprioritised selection; All returns every entry in source order; size = min(requested, group size) or full group size |
-| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/10/20/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`), newest mistake first; empty -> `409 NO_MISTAKES` |
+| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10` or `20` only; `"all"`, `null`, missing -> 400 | all entries of the library; prefers entries not yet learned, picks randomly within learned/unlearned, fills from learned if needed; size = min(requested, pool size); saved order is source order when `shuffle` is false and randomized when true |
+| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20 use the same learned-deprioritised selection; All selects every entry; saved order is source order when `shuffle` is false and randomized when true; size = min(requested, group size) or full group size |
+| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/10/20/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
+
+- `shuffle` (optional boolean): when `true`, the saved question order is
+  randomized; when omitted or `false`, the order is deterministic (source
+  order for library/group, newest-first for mistakes). Shuffle only changes the
+  order, never which entries are selected. `entryIds` are already in question
+  order, so the client renders them as returned. The app sends `shuffle`
+  explicitly and defaults it to **On** in the UI.
+- Non-boolean `shuffle` values -> `400 VALIDATION_ERROR`.
 
 - Unknown library -> `404 LIBRARY_NOT_FOUND`; unknown group -> `404 GROUP_NOT_FOUND`.
 - Success: `201 { "session": Session }` with `status: "active"`, `correct: 0`, `total: 0`, `completedAt: null`.
@@ -362,7 +371,7 @@ Requires auth. No body required.
 1. `POST /api/auth/register` or `/api/auth/login` (cookie stored by the browser; `credentials: 'same-origin'` or `'include'` for the Vite proxy origin).
 2. `GET /api/auth/me` to restore the user and `autoPlayAudio`; unauth -> show login/register.
 3. `GET /api/libraries` and `GET /api/libraries/:id` to load vocabulary; `GET /api/progress` / `GET /api/mistakes` for state.
-4. Start a test with `POST /api/sessions`; build questions for the returned `entryIds` in that order.
+4. Start a test with `POST /api/sessions` (optionally with `shuffle: true`); build questions for the returned `entryIds` in that order — the server has already applied the shuffle.
 5. For each answered question call `POST /api/answers` once with `{ entryId, mode, answer, sessionId }`; use the response (`correct`, `progress.learned`, `progress.correctStreak`, `mistakeActive`) for feedback.
 6. `POST /api/sessions/:id/complete` after the last question, then refresh `GET /api/progress` (or update from responses).
 

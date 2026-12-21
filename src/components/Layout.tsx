@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { AccountMenu } from './AccountMenu';
 import { Brand } from './Brand';
 import { SkipLink } from './SkipLink';
+import { ThemeToggle } from './ThemeToggle';
 
 interface NavItem {
   to: string;
@@ -51,6 +52,7 @@ export function Layout() {
               Start test
             </Link>
           </nav>
+          <ThemeToggle />
           <AccountMenu />
         </div>
       </header>

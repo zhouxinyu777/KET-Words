@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './App';
 import { AuthProvider } from './context/AuthContext';
+import { PreferencesProvider } from './context/PreferencesContext';
 import { GENERATED_VOCAB } from './data/generated';
 import { getGloss } from './lib/gloss';
 import type { BankModeStats, Entry, SessionRecord } from './types';
@@ -13,14 +14,25 @@ const speechMocks = vi.hoisted(() => ({
   speakWord: vi.fn(),
 }));
 
+const audioMocks = vi.hoisted(() => ({
+  playSuccessChime: vi.fn(() => 'played' as const),
+}));
+
 vi.mock('./lib/speech', () => ({
   canSpeak: speechMocks.canSpeak,
   speakWord: speechMocks.speakWord,
 }));
 
+vi.mock('./lib/audio', () => ({
+  playSuccessChime: audioMocks.playSuccessChime,
+}));
+
 beforeEach(() => {
   speechMocks.canSpeak.mockReturnValue(true);
   speechMocks.speakWord.mockClear();
+  audioMocks.playSuccessChime.mockClear();
+  window.localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });
 
 function spokenForm(term: string): string {
@@ -70,9 +82,11 @@ function renderApp(path: string) {
   const user = userEvent.setup();
   const result = render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <PreferencesProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </PreferencesProvider>
     </MemoryRouter>,
   );
   return { user, ...result };
@@ -264,6 +278,8 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByText('about')).toBeInTheDocument();
     expect(screen.getByText('apple')).toBeInTheDocument();
     expect(screen.getByText('Learning progress')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Daily progress' })).toBeInTheDocument();
+    expect(screen.getByText(/No answers in the last 30 days yet/)).toBeInTheDocument();
     expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/mastered|mastery/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reset all progress/i })).not.toBeInTheDocument();
@@ -304,6 +320,7 @@ describe('KET Words auth-first app', () => {
       groupId: 'unit-01',
       mode: 'en-zh',
       plannedCount: 10,
+      shuffle: true,
     });
 
     for (let index = 0; index < session.entryIds.length; index += 1) {
@@ -617,7 +634,7 @@ describe('KET Words auth-first app', () => {
 
   it('shows the LEARNED badge when the server reports a second consecutive correct answer', async () => {
     const entryId = 'units:unit-01:able';
-    const { api, user } = setup('/test/units/unit-01/en-zh?count=10', {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=10&shuffle=0', {
       user: makeUser(),
       entries: { [entryId]: progressEntry(1, 1, 0, 1) },
     });
@@ -683,6 +700,7 @@ describe('KET Words auth-first app', () => {
       scopeType: 'mistakes',
       mode: 'spelling',
       plannedCount: 'all',
+      shuffle: true,
     });
     expect([...(api.sessions.at(-1)?.entryIds ?? [])].sort()).toEqual([
       'topics:topic-01:apple',
@@ -719,6 +737,7 @@ describe('KET Words auth-first app', () => {
       groupId: 'topic-14',
       mode: 'en-zh',
       plannedCount: 'all',
+      shuffle: true,
     });
     const session = all.api.sessions[0];
     expect(session?.plannedCount).toBe(6);
@@ -787,6 +806,7 @@ describe('KET Words auth-first app', () => {
       libraryId: 'units',
       mode: 'en-zh',
       plannedCount: 10,
+      shuffle: true,
     });
   });
 
@@ -902,5 +922,157 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     expect(screen.getByText('Question 1 of 10')).toBeInTheDocument();
+  });
+
+  it('reserves the feedback slot above the answers before and after answering', async () => {
+    const { api, user } = setup('/test/units/unit-01/zh-en?count=10', { user: makeUser() });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+
+    const answers = screen.getByRole('group', { name: 'Answer choices' });
+    const slot = answers.previousElementSibling as HTMLElement;
+    expect(slot).toHaveClass('feedback-slot');
+    expect(slot).toBeEmptyDOMElement();
+
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    await user.click(correctZhenOptionFor(getGeneratedEntry(session.entryIds[0] ?? '')));
+
+    const feedback = await screen.findByRole('status');
+    expect(feedback).toHaveTextContent('Correct!');
+    expect(slot).toContainElement(feedback);
+    expect(answers.previousElementSibling).toBe(slot);
+  });
+
+  it('offers Shuffle on by default for a test and honors shuffle=0', async () => {
+    const launcher = setup('/topics/topic-14', { user: makeUser() });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Learning a Language' }),
+    ).toBeInTheDocument();
+
+    const shuffle = screen.getByRole('switch', { name: 'Shuffle words' });
+    expect(shuffle).toBeChecked();
+    const startLink = () =>
+      screen
+        .getAllByRole('link', { name: /Start test/ })
+        .find((link) => link.getAttribute('href')?.startsWith('/test/topics/topic-14/'));
+    expect(startLink()).toHaveAttribute('href', '/test/topics/topic-14/mixed?count=10');
+
+    await launcher.user.click(shuffle);
+    expect(shuffle).not.toBeChecked();
+    expect(startLink()).toHaveAttribute(
+      'href',
+      '/test/topics/topic-14/mixed?count=10&shuffle=0',
+    );
+    launcher.unmount();
+
+    const off = setup('/test/topics/topic-14/mixed?count=10&shuffle=0', { user: makeUser() });
+    expect(await screen.findByText('Question 1 of 6')).toBeInTheDocument();
+    const createCall = off.api.calls.find(
+      (call) => call.method === 'POST' && call.path === '/api/sessions',
+    );
+    expect(createCall?.body).toMatchObject({
+      scopeType: 'group',
+      libraryId: 'topics',
+      groupId: 'topic-14',
+      mode: 'mixed',
+      plannedCount: 10,
+      shuffle: false,
+    });
+  });
+
+  it('offers Shuffle for mistakes re-tests', async () => {
+    const { user } = setup('/mistakes', {
+      user: makeUser(),
+      mistakes: ['units:unit-01:about'],
+    });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Mistakes' }),
+    ).toBeInTheDocument();
+
+    const shuffle = screen.getByRole('switch', { name: 'Shuffle words' });
+    expect(shuffle).toBeChecked();
+    await user.click(shuffle);
+    expect(screen.getByRole('link', { name: /Re-test all mistakes/ })).toHaveAttribute(
+      'href',
+      '/test/mistakes/all/mixed?shuffle=0',
+    );
+  });
+
+  it('switches between the dark and light themes and remembers the choice', async () => {
+    const first = setup('/', { user: makeUser() });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' }),
+    ).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    await first.user.click(screen.getByRole('button', { name: 'Switch to light mode' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(window.localStorage.getItem('ket-words:theme')).toBe('light');
+    first.unmount();
+
+    renderApp('/');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' }),
+    ).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    await first.user.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('ket-words:theme')).toBe('dark');
+  });
+
+  it('mutes background chimes with the sound switch while word audio still plays', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=10', {
+      user: makeUser({ autoPlayAudio: true }),
+    });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    await waitFor(() => expect(speechMocks.speakWord).toHaveBeenCalledTimes(1));
+
+    const sound = screen.getByRole('checkbox', { name: 'Background sounds' });
+    expect(sound).toBeChecked();
+    await user.click(sound);
+    expect(sound).not.toBeChecked();
+    expect(window.localStorage.getItem('ket-words:background-sound')).toBe('0');
+
+    await user.click(correctOptionFor(getGeneratedEntry(session.entryIds[0] ?? '')));
+    expect(await screen.findByText('Correct!')).toBeInTheDocument();
+    expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Question 2 of 10')).toBeInTheDocument();
+    await waitFor(() => expect(speechMocks.speakWord).toHaveBeenCalledTimes(2));
+
+    await user.click(sound);
+    expect(sound).toBeChecked();
+    await user.click(correctOptionFor(getGeneratedEntry(session.entryIds[1] ?? '')));
+    expect(await screen.findByText('Correct!')).toBeInTheDocument();
+    expect(audioMocks.playSuccessChime).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the per-user daily progress curve with answered and correct totals', async () => {
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const yesterday = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+    setup('/progress', {
+      user: makeUser(),
+      dailyStats: [
+        { date: yesterday, answered: 5, correct: 4 },
+        { date: today, answered: 7, correct: 6 },
+      ],
+    });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Progress' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Daily progress' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Daily progress for the last 30 days: 12 answers, 10 correct.',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('12 answers in 30 days')).toBeInTheDocument();
+    expect(screen.queryByText(/No answers in the last 30 days yet/)).not.toBeInTheDocument();
   });
 });

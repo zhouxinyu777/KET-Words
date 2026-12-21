@@ -237,6 +237,19 @@ function isSessionMode(value: unknown): value is SessionMode {
   return value === 'mixed' || isPracticeMode(value);
 }
 
+function shuffleIds(ids: readonly string[]): string[] {
+  const copy = [...ids];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(Math.random() * (index + 1));
+    const current = copy[index];
+    const other = copy[target];
+    if (current === undefined || other === undefined) continue;
+    copy[index] = other;
+    copy[target] = current;
+  }
+  return copy;
+}
+
 /**
  * In-memory stand-in for the MySQL/Express backend, wired into `fetch` so
  * component tests exercise the real API client, AuthProvider, route guards,
@@ -533,6 +546,7 @@ export class MockApi {
     const libraryId = body.libraryId;
     const groupId = body.groupId;
     const planned = body.plannedCount;
+    const shuffle = body.shuffle === true;
     if (!isSessionMode(mode)) {
       return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
         { field: 'mode', message: 'mode must be one of en-zh, zh-en, spelling, or mixed.' },
@@ -607,6 +621,7 @@ export class MockApi {
     if (entryIds.length === 0) {
       return errorResponse(409, 'EMPTY_SCOPE', 'No entries are available in this scope.');
     }
+    if (shuffle) entryIds = shuffleIds(entryIds);
 
     const now = new Date().toISOString();
     const session: SessionRecord = {

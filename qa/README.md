@@ -2,6 +2,8 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **v3 addendum (2026-12-21):** the API suite is now **48 tests** (adds `SHUFFLE-01` for the optional `shuffle` session field) and the browser suite remains **53 runs / 673 checks** after aligning its selectors and POST-body assertions with the v3 Shuffle default, the second account-menu switch and the scoped `PreferencesContext` UI-preference storage. The five v3 features (feedback slot, Shuffle, daily curve, light theme, background-sound switch) also have dedicated frontend Vitest and integration browser coverage described in the root README; the original ten requirements and case IDs below remain the traceability baseline.
+
 - **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 10
   requirements + 19 edge cases mapped to case IDs.
 - **[traceability/acceptance-test-plan.md](traceability/acceptance-test-plan.md)** — the

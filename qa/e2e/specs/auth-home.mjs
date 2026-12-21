@@ -306,10 +306,13 @@ export const cases = [
         if (/\.qa[/\\]|['"`]\.qa['"`]/.test(text)) qaRefs.push(rel);
         // Strip comments before checking for browser-storage usage (comments may mention it).
         const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-        if (rel.startsWith('src/') && !/\.test\.(ts|tsx)$/.test(rel) && /\b(localStorage|sessionStorage)\b/.test(code)) localStoreRefs.push(rel);
+        // v3: PreferencesContext stores device-level theme/background-sound UI
+        // preferences only; progress/auth remain server-backed.
+        const allowsUiPrefs = rel === 'src/context/PreferencesContext.tsx';
+        if (rel.startsWith('src/') && !/\.test\.(ts|tsx)$/.test(rel) && !allowsUiPrefs && /\b(localStorage|sessionStorage)\b/.test(code)) localStoreRefs.push(rel);
       }
       t.check('no .qa references in src/, public/, index.html or dist/ bundle', qaRefs.length === 0, qaRefs.join(', '));
-      t.check('no localStorage/sessionStorage calls in runtime frontend sources', localStoreRefs.length === 0, localStoreRefs.join(', '));
+      t.check('no localStorage/sessionStorage calls in runtime frontend sources (except PreferencesContext UI prefs)', localStoreRefs.length === 0, localStoreRefs.join(', '));
       t.check('dist/index.html and a built JS bundle exist', fs.existsSync(path.join(ROOT_DIR, 'dist', 'index.html')) && fs.readdirSync(path.join(ROOT_DIR, 'dist', 'assets')).some((n) => n.endsWith('.js')));
 
       // Runtime: served by the QA backend (same origin), all assets from the app origin.
@@ -408,7 +411,7 @@ export const cases = [
       const panel = await openAccountMenu(page, creds.username);
       const panelText = (await panel.innerText()).replace(/\s+/g, ' ');
       t.check('account panel shows username and email', panelText.includes(creds.username) && panelText.includes(creds.email), panelText.slice(0, 100));
-      t.check('account panel has the Auto-play audio switch', (await panel.locator('input[type="checkbox"]').count()) === 1 && (await panel.getByRole('checkbox', { name: /Auto-play audio/i }).count()) === 1);
+      t.check('account panel has the Auto-play audio and Background sound switches', (await panel.locator('input[type="checkbox"]').count()) === 2 && (await panel.getByRole('checkbox', { name: /Auto-play audio/i }).count()) === 1 && (await panel.getByRole('checkbox', { name: /Background sound/i }).count()) === 1);
       await panel.getByRole('button', { name: 'Sign out', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Welcome back.' }).waitFor({ timeout: 15_000 });
       t.check('Sign out returns to the login screen', (await page.evaluate(() => location.hash)).startsWith('#/login'), await page.evaluate(() => location.hash));

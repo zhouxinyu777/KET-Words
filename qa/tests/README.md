@@ -6,7 +6,7 @@ Node built-in test runner (`node:test`) + `node:assert/strict`. No npm dependenc
 
 - Files: `qa/tests/<area>.test.mjs` (e.g. `data.test.mjs`, `auth.test.mjs`,
   `answers-learned.test.mjs`, `mistakes.test.mjs`, `sessions-progress.test.mjs`,
-  `audio-settings.test.mjs`, `streak.test.mjs`, `robustness.test.mjs`).
+  `audio-settings.test.mjs`, `streak.test.mjs`, `robustness.test.mjs`, `shuffle.test.mjs`).
 - Every test name starts with the plan case ID in brackets, e.g.
   `test('[AUTH-01] register creates a user, sets cookie, returns safe user JSON', ...)`,
   so `run-api-tests.mjs --filter "^\\[AUTH-"` and the traceability matrix line up.
@@ -23,7 +23,7 @@ Node built-in test runner (`node:test`) + `node:assert/strict`. No npm dependenc
   port, runs all files serially (`--test-concurrency=1`), stops the backend, and checks
   that `ket_words` was untouched.
 
-## Files → plan areas (implemented in t7, 47 tests, all passing)
+## Files → plan areas (47 t7 tests + 1 v3 shuffle test = 48, all passing)
 
 | File | Cases |
 |---|---|
@@ -36,6 +36,7 @@ Node built-in test runner (`node:test`) + `node:assert/strict`. No npm dependenc
 | `audio-settings.test.mjs` | AUDIO-02, AUDIO-05 API side (autoPlayAudio persistence/validation and per-user isolation) |
 | `streak.test.mjs` | STREAK-03 (no day-streak keys in any response; only `user_entry_progress.correct_streak` column), STREAK-04 API side (no daily-practice gate; fresh user with 0 today can start/complete) |
 | `robustness.test.mjs` | API-01 (malformed JSON, non-object bodies, 413, unknown fields, wrong types, unknown routes/methods, malformed URL, SQLi-shaped inputs, no leakage, no-store, nothing written) |
+| `shuffle.test.mjs` | v3 SHUFFLE-01 (optional `shuffle` boolean accepts true/false, defaults false; randomizes saved order for All/library/mistakes without changing the selected set; strict boolean validation) |
 
 Browser-only parts of cases (UI-*, NAV-*, COUNT-01…04, ANS-01/02/06/07, COMBO-01,
 AUDIO-01/03/04/06, STREAK-01/02/04-copy/05, AUTH-11, UI portions of COUNT-07/PROG-02/

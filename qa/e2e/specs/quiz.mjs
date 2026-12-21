@@ -121,7 +121,7 @@ export const cases = [
       const prefixIds = libRoots.body.entries.filter((e) => e.groupId === 'prefixes').map((e) => e.id);
       const session1 = await latestActiveSession(page);
       t.check('prefixes All session: plannedCount 19 and entryIds = every prefix entry', session1?.plannedCount === 19 && session1.entryIds.length === 19 && JSON.stringify([...session1.entryIds].sort()) === JSON.stringify([...prefixIds].sort()), JSON.stringify({ planned: session1?.plannedCount, n: session1?.entryIds.length }));
-      t.check('prefixes All POST body has scopeType group + plannedCount all', sameJson(posts.sessions.at(-1), { scopeType: 'group', libraryId: 'roots', groupId: 'prefixes', mode: 'en-zh', plannedCount: 'all' }), JSON.stringify(posts.sessions.at(-1)));
+      t.check('prefixes All POST body has scopeType group + plannedCount all + shuffle on', sameJson(posts.sessions.at(-1), { scopeType: 'group', libraryId: 'roots', groupId: 'prefixes', mode: 'en-zh', plannedCount: 'all', shuffle: true }), JSON.stringify(posts.sessions.at(-1)));
       await t.shot('prefixes-all-question');
       await exitQuiz(page);
 

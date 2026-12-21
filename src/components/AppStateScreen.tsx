@@ -1,6 +1,7 @@
 import { CircleAlert, LoaderCircle } from 'lucide-react';
 import { Brand } from './Brand';
 import { SkipLink } from './SkipLink';
+import { ThemeToggle } from './ThemeToggle';
 
 interface AppStateScreenProps {
   variant: 'loading' | 'error';
@@ -20,6 +21,7 @@ export function AppStateScreen({ variant, title, message, onRetry }: AppStateScr
       <SkipLink />
       <header className="auth-topbar">
         <Brand to={null} />
+        <ThemeToggle />
       </header>
       <main id="main-content" tabIndex={-1} className="state-main">
         <section

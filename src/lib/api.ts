@@ -74,6 +74,8 @@ export interface CreateSessionInput {
   groupId?: string;
   mode: SessionMode;
   plannedCount: PlannedCount;
+  /** Randomize the saved question order. The UI defaults this to true. */
+  shuffle?: boolean;
 }
 
 export interface AnswerInput {
@@ -290,6 +292,7 @@ export const api = {
     };
     if (input.libraryId !== undefined) body.libraryId = input.libraryId;
     if (input.groupId !== undefined) body.groupId = input.groupId;
+    if (input.shuffle !== undefined) body.shuffle = input.shuffle;
     const data = await request<{ session: SessionRecord }>('/api/sessions', {
       method: 'POST',
       body,
