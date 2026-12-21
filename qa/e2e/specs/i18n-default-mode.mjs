@@ -543,9 +543,9 @@ export const cases = [
       const quizText = await bodyText(page);
       const quizInfo = await langInfo(page);
       t.check(
-        'quiz (中文): counter 第 1 / 10 题, prompt hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar',
+        'quiz (中文): counter 第 1 / 10 题, no prompt meta/hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar',
         (await questionText(page)) === '第 1 / 10 题' &&
-          ((await page.locator('.prompt-hint').innerText()) || '').trim() === '选择正确的中文释义。' &&
+          (await page.locator('.prompt-meta, .prompt-hint, .pos-tag').count()) === 0 &&
           ((await page.locator('.prompt-word').innerText()) || '').trim() === entries[0].term &&
           (await page.locator('.quiz-toolbar').getAttribute('aria-label')) === '测试控制栏' &&
           ((await page.locator('.quiz-toolbar').innerText()) || '').includes('英译中') &&
@@ -623,16 +623,16 @@ export const cases = [
       await waitQuestionPrefix(page, 'Question 3 of ', { timeout: 6000 });
       const enQuiz = {
         counter: await questionText(page),
-        hint: ((await page.locator('.prompt-hint').innerText()) || '').trim(),
+        promptMetaCount: await page.locator('.prompt-meta, .prompt-hint, .pos-tag').count(),
         toolbar: await page.locator('.quiz-toolbar').getAttribute('aria-label'),
         metrics: (await metrics(page)).pairs.map((p) => p.label),
         prev: await page.getByRole('button', { name: 'Previous', exact: true }).count(),
         next: await page.getByRole('button', { name: 'Next', exact: true }).count(),
       };
       t.check(
-        'quiz: live EN switch keeps the round at question 3 and translates counter/hint/toolbar/nav/metrics',
+        'quiz: live EN switch keeps the round at question 3 and translates counter/toolbar/nav/metrics (no prompt meta)',
         (await noReloadHeld(page)) && enQuiz.counter === 'Question 3 of 10' &&
-          enQuiz.hint === 'Choose the correct Chinese meaning.' && enQuiz.toolbar === 'Test controls' &&
+          enQuiz.promptMetaCount === 0 && enQuiz.toolbar === 'Test controls' &&
           enQuiz.prev === 1 && enQuiz.next === 1 &&
           JSON.stringify(enQuiz.metrics) === JSON.stringify(['Correct', 'Accuracy', 'Combo', 'Learned']),
         JSON.stringify(enQuiz),
@@ -641,7 +641,7 @@ export const cases = [
       await waitQuestionPrefix(page, '第 3 / 10 题', { timeout: 6000 });
       t.check(
         'quiz: live 中文 switch returns to Chinese at the same question',
-        (await questionText(page)) === '第 3 / 10 题' && ((await page.locator('.prompt-hint').innerText()) || '').trim() === '选择正确的中文释义。',
+        (await questionText(page)) === '第 3 / 10 题' && (await page.locator('.prompt-meta, .prompt-hint, .pos-tag').count()) === 0,
       );
 
       // Failed PATCH /api/auth/settings on the auto-play switch: Chinese error, switch stays off,
@@ -692,7 +692,7 @@ export const cases = [
       session = await latestActiveSession(page);
       const sEntry = byId.get(session.entryIds[0]);
       const spellingUi = {
-        hint: ((await page.locator('.prompt-hint').innerText()) || '').trim(),
+        promptMetaCount: await page.locator('.prompt-meta, .prompt-hint, .pos-tag').count(),
         hintLabel: ((await page.locator('.spelling-hint__label').innerText()) || '').trim(),
         check: ((await page.locator('.spelling-form button[type="submit"]').innerText()) || '').trim(),
         placeholder: await page.locator('#spelling-answer').getAttribute('placeholder'),
@@ -700,8 +700,8 @@ export const cases = [
         autoPlaySwitch: await page.locator('.quiz-autoplay input[aria-label="自动播放单词发音"]').count(),
       };
       t.check(
-        'spelling quiz (中文): hint/字母提示/检查答案/input label+placeholder are Chinese; no auto-play switch; toggle visible',
-        spellingUi.hint === '根据提示输入对应的英文单词。' && spellingUi.hintLabel === '字母提示' &&
+        'spelling quiz (中文): no prompt meta/hint; 字母提示/检查答案/input label+placeholder are Chinese; no auto-play switch; toggle visible',
+        spellingUi.promptMetaCount === 0 && spellingUi.hintLabel === '字母提示' &&
           spellingUi.check === '检查答案' && spellingUi.placeholder === '输入英文单词或词素...' &&
           spellingUi.label === '输入你的拼写答案' && spellingUi.autoPlaySwitch === 0 &&
           (await page.locator('.quiz-toolbar .language-switch:visible').count()) === 1,

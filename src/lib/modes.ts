@@ -43,12 +43,4 @@ export function getModeDescription(
   return messages.modeCopy.description[mode](noun);
 }
 
-/** Prompt helper shown under each question. */
-export function getModeInstruction(
-  mode: PracticeMode,
-  bank: BankId,
-  messages: Messages = en,
-): string {
-  const noun = messages.modeCopy.noun(bank);
-  return messages.modeCopy.instruction[mode](noun);
-}
+

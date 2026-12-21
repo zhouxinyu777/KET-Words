@@ -1,4 +1,4 @@
-import type { BankId, EntryStatus, PracticeMode, SessionMode } from '../types';
+import type { BankId, EntryStatus, SessionMode } from '../types';
 import type { Messages } from './en';
 
 const FIELD_LABELS: Record<string, string> = {
@@ -233,11 +233,6 @@ export const zh: Messages = {
       spelling: (noun: string) => `根据中文提示输入英文${noun}。`,
       mixed: (_noun: string) => '均衡混合英译中、中译英和拼写题。',
     } satisfies Record<SessionMode, (noun: string) => string>,
-    instruction: {
-      'en-zh': (_noun: string) => '选择正确的中文释义。',
-      'zh-en': (noun: string) => `哪个英文${noun}与这个释义相符？`,
-      spelling: (noun: string) => `根据提示输入对应的英文${noun}。`,
-    } satisfies Record<PracticeMode, (noun: string) => string>,
   },
   learn: {
     all: '全部',

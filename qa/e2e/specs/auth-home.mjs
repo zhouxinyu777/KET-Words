@@ -224,7 +224,7 @@ export const cases = [
       t.check('question mode is en-zh (Meaning match)', (await detectMode(page)) === 'en-zh');
       const quizMetrics = await metrics(page);
       t.check('quiz metrics panel = Correct, Accuracy, Combo, Learned (no daily-goal metric)', JSON.stringify(quizMetrics.pairs.map((p) => p.label)) === JSON.stringify(['Correct', 'Accuracy', 'Combo', 'Learned']), JSON.stringify(quizMetrics.pairs));
-      t.check('metrics start at 0 correct, Combo x0', quizMetrics.map.Correct === '0' && quizMetrics.map.Combo === 'x0', JSON.stringify(quizMetrics.map));
+      t.check('metrics start at 0 correct, Combo x0; no prompt meta/hint and no reserved feedback slot', quizMetrics.map.Correct === '0' && quizMetrics.map.Combo === 'x0' && (await page.locator('.prompt-meta, .prompt-hint, .pos-tag, .feedback-slot').count()) === 0, JSON.stringify(quizMetrics.map));
       t.check('auto-play word audio switch is visible in the quiz toolbar', await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isVisible());
       const quizText = await bodyText(page);
       t.check('quiz page has no day-streak wording', !DAY_STREAK_RE.test(quizText));

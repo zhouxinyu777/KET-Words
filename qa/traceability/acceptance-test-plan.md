@@ -35,6 +35,10 @@ back to this plan.
   (880 / 1174.66 / 1567.98 Hz); wrong = "Not quite." + "Correct meaning:"/"Correct answer:"
   + correct term/gloss + an extra `OK` button (no OK on correct). LEARNED badge text
   "LEARNED" appears only when the server returns `progress.learned === true`.
+- **Quiz prompt & feedback layout:** the quiz prompt has no `.prompt-meta` / `.prompt-hint`
+  / `.pos-tag` line. Correct/wrong feedback renders as a fixed floating `.feedback` card
+  (`position: fixed`, no `.feedback-slot`, no reserved space); the card background is
+  click-through so NEXT stays usable, while its OK button accepts clicks.
 - **Auth shell note:** the login/register card reuses `.dash-card`; "no app content"
   checks use app-specific markers (`.hero`, `.library-card`, `.group-card`, `.answers`,
   `.quiz-stage`, `.progress-head`, …).
@@ -206,6 +210,7 @@ success `#34d399`, danger `#fb7185`; system UI sans + mono. Screenshots go to
   page, choose All + Meaning match, start the test. 3. Screenshot the question at
   1440×960 and 390×844. 4. Assert: quiz toolbar with scope label, mode label, audio play
   control, auto-play switch, Exit; question counter "Question 1 of 6"; prompt word;
+  no `.prompt-meta` / `.prompt-hint` / `.pos-tag` and no reserved `.feedback-slot`;
   four answers; round progress bar; PREVIOUS/NEXT controls; metrics panel with Correct,
   Accuracy, Combo, Learned (initial Correct 0, Combo x0). 5. Answer Q1
   correctly: "Correct!" + check icon + `.answer.is-correct` + the LEARNED badge
@@ -710,9 +715,10 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   without any further input. 4. Repeat for one zh-en multiple-choice and one spelling
   correct answer.
 - Expected: success sign appears immediately (≤ ~300 ms); success sound is triggered via
-  Web Audio (bright chime, distinct from error sound if any); the next question appears
-  automatically after the feedback delay (PASS band 0.4–2.5 s, recorded), exactly one
-  step; counter increments; no extra input; `[ANS-01]` timing record in report.
+  Web Audio (bright chime, distinct from error sound if any); feedback is a fixed floating
+  card with no reserved `.feedback-slot`; the next question appears automatically after
+  the feedback delay (PASS band 0.4–2.5 s, recorded), exactly one step; counter increments;
+  no extra input; `[ANS-01]` timing record in report.
 - Evidence: screenshots of success state (desktop+mobile), timing log, audio event log.
 
 ### ANS-02 — Wrong answer: error sign + correct answer, waits for OK/NEXT (R7)
@@ -722,7 +728,9 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   sign/indicator and the correct answer text are shown. 4. Press OK (or NEXT) and assert
   advance.
 - Expected: error sign visible + the correct answer clearly displayed (e.g. the correct
-  Chinese meaning with POS, or the correct English term/spelling); question does NOT
+  Chinese meaning with POS, or the correct English term/spelling); feedback is a fixed
+  floating card with no reserved `.feedback-slot`, and NEXT remains clickable through the
+  card background while OK is clickable in the card; question does NOT
   auto-advance within 2.5 s; both "OK" and "NEXT" (if both exist) advance; no chime that
   would be mistaken for success (record sound behavior).
 - Evidence: screenshots + timing log (no advance until input).
@@ -1255,7 +1263,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   题目数量 group with 10/20 only, Chinese mode choices, selected 英译中, en-zh link.
   5. Group page: 全部单元 back link, 本单元包含…, 题目类型/题目数量/题目顺序 groups,
   打乱顺序, status chips 未学习/已学会; 全部 → `?count=all` + 本组全部词条 hint; 20 →
-  `20 道题`. 6. en-zh quiz: counter 第 1 / 10 题, hint 选择正确的中文释义。,
+  `20 道题`. 6. en-zh quiz: counter 第 1 / 10 题, no prompt-meta/prompt-hint/pos-tag,
   toolbar 测试控制栏 + 英译中 + switch 语言 + 退出, answers group 答案选项, nav group
   题目导航 with 上一题/下一题 (disabled at Q1/unanswered), auto-play checkbox aria
   自动播放单词发音 + label 自动朗读 + 背景音效 + 朗读 <term> audio button, metrics
@@ -1263,13 +1271,13 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   Correct answer → 回答正确！, success icon, no 确定, auto-advances to 第 2 / 10 题.
   Wrong answer → 答错了。, 正确释义：<gloss>, error icon, 确定; no auto-advance after
   1.3 s; 确定 advances to 第 3 / 10 题. 7. Live EN on Q3 (no reload; counter
-  Question 3 of 10, hint Choose the correct Chinese meaning., toolbar Test controls,
+  Question 3 of 10, no prompt-meta/prompt-hint/pos-tag, toolbar Test controls,
   Previous/Next, English metrics) and live back to 中文 at Q3. 8. Failed
   `PATCH /api/auth/settings` (500 DATABASE_UNAVAILABLE) on the auto-play switch →
   toolbar alert 数据库暂时无法连接，请稍后重试。, switch stays off + enabled; switching EN
   shows `Database unavailable.` and back shows the Chinese text (raw error re-translates
   live). 9. Exit 退出 returns to `#/units/unit-01` with 全部单元. 10. Spelling quiz:
-      hint 根据提示输入对应的英文单词。, 字母提示, 检查答案, input label 输入你的拼写答案,
+      no prompt-meta/prompt-hint/pos-tag, 字母提示, 检查答案, input label 输入你的拼写答案,
       placeholder 输入英文单词或词素..., no auto-play switch, switch visible; wrong
       `zzzzqqq` → 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定; live EN switch
       re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: /

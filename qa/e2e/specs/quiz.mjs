@@ -470,7 +470,7 @@ export const cases = [
         await submitAnswer(page, entries[0], true);
         const feedbackAt = Date.now();
         const fb = await feedbackState(page);
-        t.check(`${mode}: correct feedback "Correct!" appears quickly (${feedbackAt - t0}ms)`, fb.title === 'Correct!' && feedbackAt - t0 <= 800, `${fb.title} in ${feedbackAt - t0}ms`);
+        t.check(`${mode}: correct feedback "Correct!" appears quickly in a floating status (${feedbackAt - t0}ms)`, fb.title === 'Correct!' && fb.position === 'fixed' && fb.slotCount === 0 && feedbackAt - t0 <= 800, `${fb.title} ${fb.position} in ${feedbackAt - t0}ms`);
         t.check(`${mode}: sign is visible (success icon + is-correct option / correct input)`, (await page.locator('.feedback--correct .feedback__icon svg').count()) === 1 && ((await page.locator('.answers .answer.is-correct').count()) === 1 || (await page.locator('#spelling-answer').count()) === 1), 'icon/mark');
         if (mode === 'en-zh' && t.viewportName === 'desktop') await t.shot('correct-feedback');
         await page.waitForFunction(() => (window.__qa?.audio?.oscillators ?? 0) >= 3, null, { timeout: 3000 });
@@ -510,7 +510,7 @@ export const cases = [
       const before = await qaState(page);
       await submitAnswer(page, entries[0], false);
       const fb = await feedbackState(page);
-      t.check('wrong feedback title is "Not quite."', fb.title === 'Not quite.', fb.title);
+      t.check('wrong feedback title is "Not quite." in a floating status', fb.title === 'Not quite.' && fb.position === 'fixed' && fb.slotCount === 0, `${fb.title} ${fb.position}`);
       t.check('wrong feedback is an error state with a sign (feedback--incorrect + icon)', (await page.locator('.feedback--incorrect .feedback__icon svg').count()) === 1 && (await page.locator('.answers .answer.is-wrong').count()) === 1, 'icon + is-wrong');
       t.check('wrong feedback shows the correct answer/meaning', /Correct meaning:/.test(fb.text) && fb.text.includes(entries[0].clue), fb.text.slice(0, 110));
       t.check('wrong answer shows no LEARNED badge', !fb.learned);

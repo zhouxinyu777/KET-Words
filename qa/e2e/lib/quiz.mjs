@@ -160,7 +160,9 @@ export async function feedbackState(page) {
   const hasOk = (await okButton.count()) === 1;
   const feedbackRole = await page.locator('.feedback').getAttribute('role');
   const feedbackLive = await page.locator('.feedback').getAttribute('aria-live');
-  return { present: true, title, text, learned, learnedText, hasOk, feedbackRole, feedbackLive };
+  const position = await page.locator('.feedback').evaluate((el) => getComputedStyle(el).position);
+  const slotCount = await page.locator('.feedback-slot').count();
+  return { present: true, title, text, learned, learnedText, hasOk, feedbackRole, feedbackLive, position, slotCount };
 }
 
 function stripSpaces(value) {

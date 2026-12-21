@@ -36,7 +36,6 @@ import { playSuccessChime } from '../lib/audio';
 import { bankPath, groupPath, isBankId } from '../lib/banks';
 import { buildQuizQuestions, letterShape, type QuizOption, type QuizQuestion } from '../lib/quiz';
 import {
-  getModeInstruction,
   isSessionMode,
   parseSessionCount,
   type RequestedCount,
@@ -796,40 +795,19 @@ function QuizRound({
                     />
                   )}
                 </div>
-                <div className="prompt-meta">
-                  {entry.pos.length > 0 && (
-                    <span className="pos-tag">{entry.pos.join('/')}.</span>
-                  )}
-                  <span className="prompt-hint">
-                    {getModeInstruction(question.mode, entry.bank, m)}
-                  </span>
-                </div>
               </>
             ) : (
-              <>
-                <div className="prompt-gloss-block">
-                  <Gloss pos={entry.pos} clue={entry.clue} className="prompt-gloss" />
-                </div>
-                <div className="prompt-meta">
-                  <span className="prompt-hint">
-                    {getModeInstruction(question.mode, entry.bank, m)}
-                  </span>
-                </div>
-              </>
+              <div className="prompt-gloss-block">
+                <Gloss pos={entry.pos} clue={entry.clue} className="prompt-gloss" />
+              </div>
             )}
 
-            {/*
-              Feedback lives directly below the prompt and above the answers. The
-              slot is always rendered at a fixed height so showing/hiding feedback
-              never moves the answers, navigation, or page.
-            */}
-            <div className={`feedback-slot${current ? ' has-feedback' : ''}`}>
-              {current && (
-                <div
-                  className={`feedback feedback--${current.correct ? 'correct' : 'incorrect'}`}
-                  role="status"
-                  aria-live="polite"
-                >
+            {current && (
+              <div
+                className={`feedback feedback--${current.correct ? 'correct' : 'incorrect'}`}
+                role="status"
+                aria-live="polite"
+              >
                   <div className="feedback__body">
                     <span className="feedback__icon" aria-hidden="true">
                       {current.correct ? <CircleCheck size={22} /> : <CircleX size={22} />}
@@ -889,7 +867,6 @@ function QuizRound({
                   )}
                 </div>
               )}
-            </div>
 
             {isSpelling ? (
               <>

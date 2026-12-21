@@ -875,7 +875,7 @@ describe('KET Words auth-first app', () => {
     for (let index = 0; index < session.entryIds.length; index += 1) {
       const entry = getGeneratedEntry(session.entryIds[index] ?? '');
       expect(screen.getByText(`Question ${index + 1} of 6`)).toBeInTheDocument();
-      const isEnZh = screen.queryByText('Choose the correct Chinese meaning.') !== null;
+      const isEnZh = document.querySelector('.prompt-word') !== null;
       const isSpelling = screen.queryByLabelText('Your spelling answer') !== null;
 
       if (isEnZh) {
@@ -926,14 +926,14 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByText('Question 1 of 10')).toBeInTheDocument();
   });
 
-  it('reserves the feedback slot above the answers before and after answering', async () => {
+  it('shows correct/wrong feedback as a floating status without a reserved slot or prompt meta', async () => {
     const { api, user } = setup('/test/units/unit-01/zh-en?count=10', { user: makeUser() });
     expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
 
+    expect(document.querySelector('.feedback')).toBeNull();
+    expect(document.querySelector('.feedback-slot')).toBeNull();
+    expect(document.querySelector('.prompt-meta, .prompt-hint, .pos-tag')).toBeNull();
     const answers = screen.getByRole('group', { name: 'Answer choices' });
-    const slot = answers.previousElementSibling as HTMLElement;
-    expect(slot).toHaveClass('feedback-slot');
-    expect(slot).toBeEmptyDOMElement();
 
     const session = api.sessions[0];
     if (!session) throw new Error('session missing');
@@ -941,8 +941,9 @@ describe('KET Words auth-first app', () => {
 
     const feedback = await screen.findByRole('status');
     expect(feedback).toHaveTextContent('Correct!');
-    expect(slot).toContainElement(feedback);
-    expect(answers.previousElementSibling).toBe(slot);
+    expect(feedback).toHaveClass('feedback', 'feedback--correct');
+    expect(document.querySelector('.feedback-slot')).toBeNull();
+    expect(answers).toBeInTheDocument();
   });
 
   it('offers Shuffle on by default for a test and honors shuffle=0', async () => {

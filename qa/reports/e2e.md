@@ -213,7 +213,7 @@ switch) and 7 (account default test mode, default `en-zh`) in the browser.
 ### Final full run
 
 ```
-$ .\qa\qa.cmd e2e        (built dist index-CpiTyd0c.css / index-qnhQMOrR.js, QA backend 127.0.0.1:3101, DB ket_words_test)
+$ .\qa\qa.cmd e2e        (built dist index-D_FVEgaA.css / index-ChpqViz-.js, QA backend 127.0.0.1:3101, DB ket_words_test)
 [e2e] 61/61 runs passed · 911 checks (0 failed) · 120 screenshots
 [e2e] stopped the QA backend started by this run
 [e2e] protected ket_words unchanged: OK
@@ -252,7 +252,7 @@ $ .\qa\qa.cmd e2e        (built dist index-CpiTyd0c.css / index-qnhQMOrR.js, QA 
    follow-up):** `.topbar-actions .account-name { display: none }` for
    921–1159px (avatar + chevron keep the account-menu button, full name stays in the open
    panel, name returns at ≥1160px) so a max-length (32-char) username fits. **Re-verified
-   after rebuild (index-CpiTyd0c.css / index-qnhQMOrR.js):** probe at 390 and
+   after rebuild (index-D_FVEgaA.css / index-ChpqViz-.js):** probe at 390 and
    900/920/921/940/960/980/1000/1024/1080/1100/1160/1200/1280/1440 with a 32-char
    username → `scrollWidth == innerWidth`, 0 overflow offenders; UI-08 passes desktop 35
    + mobile 32 checks; final full run 61/61.
@@ -286,8 +286,10 @@ see `qa/reports/api.md` v4 addendum (51/51 tests). Consolidated report:
 
 ## Final integration rerun (post-review copy fix)
 
-The reviewer's only visible-copy advisory (duplicated `中` in the Chinese results sentence) was fixed in `src/i18n/zh.ts` with a pinning assertion in `src/i18n/i18n.test.tsx`. After `pnpm typecheck`, `pnpm test` (10 files, 98 tests) and `pnpm build`, the full `.\qa\qa.cmd e2e` was rerun against the final bundle `index-CpiTyd0c.css` / `index-qnhQMOrR.js`: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`. The tracked `qa/artifacts/e2e-summary.json`, logs and screenshots reflect this final run; `e2e-summary-t14-final.json` remains the archived t14 snapshot.
+The reviewer's only visible-copy advisory (duplicated `中` in the Chinese results sentence) was fixed in `src/i18n/zh.ts` with a pinning assertion in `src/i18n/i18n.test.tsx`. After `pnpm typecheck`, `pnpm test` (10 files, 98 tests) and `pnpm build`, the full `.\qa\qa.cmd e2e` was rerun against the final bundle `index-D_FVEgaA.css` / `index-ChpqViz-.js`: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`. The tracked `qa/artifacts/e2e-summary.json`, logs and screenshots reflect this final run; `e2e-summary-t14-final.json` remains the archived t14 snapshot.
 
-A follow-up localization fix moved library titles/descriptions into the i18n `banks` dictionary; UI-10 now verifies the Chinese Home cards and library-page title/description, and the suite was rerun on the rebuilt bundle `index-CpiTyd0c.css` / `index-qnhQMOrR.js` with the same **61/61 runs, 911 checks and 120 screenshots**.
+A follow-up localization fix moved library titles/descriptions into the i18n `banks` dictionary; UI-10 now verifies the Chinese Home cards and library-page title/description, and the suite was rerun on the rebuilt bundle `index-D_FVEgaA.css` / `index-ChpqViz-.js` with the same **61/61 runs, 911 checks and 120 screenshots**.
 
-The final follow-up removed the **Today's goal / 今日目标** metric and the `dailyGoal` API field. QA assertions now expect Home = Explored/Learned/Accuracy and Quiz = Correct/Accuracy/Combo/Learned; the full suite was rerun against the final bundle `index-CpiTyd0c.css` / `index-qnhQMOrR.js`: **61/61 runs, 911/911 checks, 120 screenshots**, and `protected ket_words unchanged: OK`.
+The final follow-up removed the **Today's goal / 今日目标** metric and the `dailyGoal` API field. QA assertions now expect Home = Explored/Learned/Accuracy and Quiz = Correct/Accuracy/Combo/Learned; the full suite was rerun against the final bundle `index-D_FVEgaA.css` / `index-ChpqViz-.js`: **61/61 runs, 911/911 checks, 120 screenshots**, and `protected ket_words unchanged: OK`.
+
+Compact quiz follow-up: all `.prompt-meta` / `.prompt-hint` / `.pos-tag` blocks were removed from the quiz prompt, and correct/wrong feedback is now a fixed floating `.feedback` card with no `.feedback-slot`; the card background is click-through so NEXT stays usable while its OK button accepts clicks. QA assertions cover no prompt meta/hints, computed `position: fixed`, missing `.feedback-slot`, and NEXT clickability on mobile. The full suite was rerun: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`.

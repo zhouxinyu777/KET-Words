@@ -1,4 +1,4 @@
-import type { BankId, EntryStatus, PracticeMode, SessionMode } from '../types';
+import type { BankId, EntryStatus, SessionMode } from '../types';
 
 export type Language = 'en' | 'zh';
 
@@ -229,11 +229,6 @@ export const en = {
       spelling: (noun: string) => `Use the Chinese clue to type the English ${noun}.`,
       mixed: (_noun: string) => 'A balanced mix of meaning, recall, and spelling questions.',
     } satisfies Record<SessionMode, (noun: string) => string>,
-    instruction: {
-      'en-zh': (_noun: string) => 'Choose the correct Chinese meaning.',
-      'zh-en': (noun: string) => `Which English ${noun} matches this meaning?`,
-      spelling: (noun: string) => `Type the English ${noun} that matches this clue.`,
-    } satisfies Record<PracticeMode, (noun: string) => string>,
   },
   learn: {
     all: 'All',

@@ -357,7 +357,8 @@ describe('global language switch', () => {
     });
 
     expect(await screen.findByText('第 1 / 10 题')).toBeInTheDocument();
-    expect(screen.getByText('选择正确的中文释义。')).toBeInTheDocument();
+    expect(screen.queryByText('选择正确的中文释义。')).not.toBeInTheDocument();
+    expect(document.querySelector('.prompt-meta, .prompt-hint, .pos-tag')).toBeNull();
     expect(screen.getByRole('group', { name: '答案选项' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '语言' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '上一题' })).toBeDisabled();
@@ -386,7 +387,8 @@ describe('global language switch', () => {
     // Switching inside the quiz toolbar updates the live feedback too.
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Question 1 of 10')).toBeInTheDocument();
-    expect(screen.getByText('Choose the correct Chinese meaning.')).toBeInTheDocument();
+    expect(screen.queryByText('Choose the correct Chinese meaning.')).not.toBeInTheDocument();
+    expect(document.querySelector('.prompt-meta, .prompt-hint, .pos-tag')).toBeNull();
     expect(screen.getByText('Not quite.')).toBeInTheDocument();
     expect(screen.getByText('Correct meaning:')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'OK' })).toBeInTheDocument();
