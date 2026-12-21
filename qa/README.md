@@ -6,6 +6,24 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **v4 addendum (2026-12-21, t14):** the traceability matrix/plan now cover **R11** (global English / Chinese language switch, browser-only: UI-09/UI-10) and **R12** (account default test mode en-zh/zh-en/spelling/mixed, default en-zh: DATA-09, AUTH-13, AUTH-14, UI-11, UI-12) alongside R1–R10 (`qa\qa.cmd plan` → 12/12 requirements, 85 cases, 21 edge cases). `qa/tests/default-mode.test.mjs` adds the three API/DB cases; `qa/e2e/specs/i18n-default-mode.mjs` adds the four browser cases (each at 1440×960 and 390×844) and is registered in the runner. `run-api-tests` now runs 10 test files; the API suite is **51 tests** and the browser suite is **61 runs**. Traceability: `qa/reports/v4-language-default-mode.md` + the v4 addenda in `qa/reports/api.md`, `qa/reports/e2e.md`. No test ever touches `ket_words`, ports 3001/3002, or the user Vite on 5173.
 >
+> **v5 addendum (2026-12-21, t18 — Word Garden, R13):** the traceability matrix/plan now
+> cover **R13** (Word Garden motivation effects: explore garland, full-bloom backdrop,
+> 10-answer combo celebration) alongside R1–R12 (`qa\qa.cmd plan` → 13/13 requirements,
+> 89 cases, 23 edge cases). `qa/e2e/specs/garden.mjs` adds **GARDEN-01…GARDEN-04** (6
+> browser runs: GARDEN-01/02 at 1440×960 and 390×844, GARDEN-03/04 at desktop) and is
+> registered in the runner; the browser suite is now **46 cases → 67 runs**. These are
+> frontend-only effects verified through the browser + the existing unit tests
+> (`src/lib/garden.test.ts`, `audio.test.ts`, `App.test.tsx`); no API/DB test was added.
+> Evidence: `qa/reports/word-garden.md`, the v5 addendum in `qa/reports/e2e.md`,
+> `qa/artifacts/e2e-summary.json`, and screenshots `garden-*`. Final t18 runs: typecheck 0,
+> `pnpm test` 11 files / 115 tests, build 0 (index-BEUU6Tsx.css 82.60 kB /
+> index-aHWnWiLm.js 391.70 kB), API suite 51/51, full browser suite **67/67 runs ·
+> 1060/1060 checks · 150 screenshots** (GARDEN 6 runs / 149 checks / 30 screenshots),
+> `ket_words` unchanged. Reset before the final browser run: `.\qa\qa.cmd db-reset`
+> (`ket_words_test` recreated + migrated + seeded; `ket_words` untouched). QA still
+> touches only `ket_words_test` and QA ports; the runner snapshots `ket_words`
+> before/after every run.
+>
 > **Compact quiz follow-up (2026-12-21):** the quiz prompt's POS/instruction meta line was removed (no `.prompt-meta`, `.prompt-hint`, `.pos-tag`), and correct/wrong feedback is now a fixed floating `.feedback` card (no `.feedback-slot` reserved height; click-through background, clickable OK button). Unit tests, QA traceability, UI-02/UI-03/UI-10 and ANS-01/ANS-02 assertions, and screenshots were updated to match; the browser suite remains **61 runs / 911 checks**.
 
 - **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 10

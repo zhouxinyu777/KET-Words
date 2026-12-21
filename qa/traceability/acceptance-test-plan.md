@@ -1343,3 +1343,125 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   modes work, overrides remain per-test, and the value survives reload, re-login and a
   new session.
 - Evidence: check log, request bodies, API `/me` reads, screenshots `ui-12-*`.
+
+## P. v5 additions — Word Garden motivation effects (R13)
+
+Implemented frontend-only in t17 (`src/lib/garden.ts`, `src/components/GardenGarland.tsx`,
+`src/pages/BankPage.tsx`, `src/pages/QuizPage.tsx`, `src/lib/audio.ts`, `src/styles.css`,
+i18n copy). Verified independently by QA in t18 through the browser suite only
+(`qa/e2e/specs/garden.mjs`): no API/schema/scoring change was made, so no new API/DB case
+is required. Fresh users are seeded through the real `POST /api/answers` endpoint
+(progress-only, no session) or through the quiz UI. All runs use `ket_words_test`; the
+main `ket_words` database is snapshotted before/after and must not change. Evidence:
+`qa/reports/word-garden.md`, `qa/reports/e2e.md` v5 addendum,
+`qa/artifacts/e2e-summary.json`, screenshots `garden-*`.
+
+### GARDEN-01 — Group cards: explore garland at 0% / partial / 100% and full bloom only when every entry is learned; EN/中文, dark/light, reduced motion, aria, no overflow (R13)
+- Type: Browser (desktop 1440×960 + mobile 390×844). Priority: P0.
+- Prepare: fresh user seeded through the answer API — topic-30 all 7 entries correct
+  twice (7/7 learned → full bloom); topic-34 all 8 correct once (8/8 explored, 0 learned);
+  topic-35 8 entries correct twice + 1 correct once (9/9 explored, 8/9 learned); topic-14
+  3 of 6 correct once (3/6 = 50%); topic-41 untouched (0/7).
+- Steps: 1. Open the Topics library. 2. Assert 43 cards, one explore-garland
+  `role=progressbar` per card, garland states 3 complete / 1 growing / 39 dormant, and the
+  **only** `.group-card-bloom` layer and `.group-card.is-full-bloom` card belong to
+  topic-30. 3. 0%: topic-41 dormant — ring hidden, dashed track visible, 0 grown
+  leaves/blossoms, `aria-valuenow=0`, `aria-valuemax=7`, `aria-valuetext="0%"`, garland
+  aria `Measurements: 0 of 7 entries explored`, card label 0 learned / 0 of 7 explored.
+  4. Partial: topic-14 growing — `--garden-progress` 50, 5 of 10 leaves grown, no
+  blossoms, ring visible, aria `Learning a Language: 3 of 6 entries explored`, card label
+  3 of 6 explored / 0 learned. 5. 100% explored without bloom: topic-34 (8/8 explored,
+  0 learned) and topic-35 (9/9 explored, 8/9 learned) — complete ring + 2 gold blossoms,
+  10 grown leaves, no bloom layer/card, no "Full bloom" claim in the card aria. 6. Full
+  bloom: topic-30 — 100% ring, 10 leaves, 2 blossoms, `.group-card-bloom` halo
+  (absolute, 8px beyond the card on every side, behind the card in z-order,
+  pointer-events none, 6s `garden-bloom-breathe`), `.is-full-bloom` card (isolation
+  isolate, overflow hidden), card aria includes "Full bloom: every entry learned",
+  "7 learned", "7 of 7 explored". 7. Labels: headings/count/meta not clipped and inside
+  the card (only the sample line is intentionally ellipsized); the garland rect equals
+  the card rect; garland never steals pointer events; no horizontal page overflow.
+  8. Filter each group through the search box and screenshot each state. 9. 中文: card
+  aria/meta and garland aria labels localize (满园花开：全部词条已学会, 已学会 7 个,
+  已探索 7 / 7 个, `Days of the Week：已探索 7 / 7 个词条` …), states and the single bloom
+  are unchanged, non-bloom groups never claim 满园花开, no overflow. 10. Light theme:
+  same states and single bloom; halo/card backgrounds differ from dark, animation still
+  applied, non-bloom groups still have no bloom, no overflow. 11. Reduced motion (fresh
+  context, `prefers-reduced-motion: reduce`): the bloom layer remains with
+  `animation-name: none`, opacity 0.94, wrapper transform none and transition ~0,
+  aria unchanged, no overflow.
+- Expected: the garland maps explored (`seen > 0`) / total; full bloom appears only for
+  a non-empty group with `learnedCount === totalEntries`; EN/中文 + dark/light +
+  reduced-motion all coherent; no overflow or clipped labels at either viewport.
+  Screenshots: `garden-01-{topics-garden,topics-garden-zh,topics-garden-light,
+  full-bloom-dark,full-bloom-zh,full-bloom-light,full-bloom-reduced,partial-50,
+  complete-no-bloom,almost-complete-no-bloom,zero-dormant}-{desktop,mobile}.png`.
+- Evidence: check log, `qa/reports/word-garden.md`, screenshots.
+
+### GARDEN-02 — 10-answer combo celebration: trigger only at the 10th consecutive correct, once per round, auto-advance hold, no layout shift, NEXT hit-testable, no retrigger on revisit or language switch (R13)
+- Type: Browser (desktop 1440×960 + mobile 390×844). Priority: P0.
+- Steps: 1. Start a 20-question en-zh round from topic-07 (House and Home; shuffle on).
+  2. Answer Q1–Q9 correctly with manual NEXT: `.combo-celebration` count 0 after each;
+  Combo metric x9. 3. Answer Q10 correctly: exactly one `.combo-celebration` appears with
+  role=status, aria-live=polite, aria-atomic=true, aria-label "Combo milestone: 10 correct
+  answers in a row", title "10 in a row!", body "Ten correct answers in a row. Keep
+  blooming!", 14 petals (aria-hidden); fixed position, pointer-events none, inside the
+  viewport. 4. Layout neutrality: rects of `.quiz-toolbar`, `.question-mark`,
+  `.prompt-row`, `.answers`, `.quiz-progress-wrap`, `.quiz-nav`, `.metrics-panel`,
+  `.quiz-stage` plus `scrollHeight`/`scrollWidth` are identical before the answer and
+  while the celebration is visible; NEXT is enabled and the top hit target
+  (`elementFromPoint`); success feedback still shown as the floating card; Combo x10;
+  no horizontal overflow. 5. Hold: still on Q10 with the celebration visible 1s after it
+  appeared; wait for auto-advance to Q11 — hold (celebration → Q11) must be 1300–2600ms
+  (design 1600ms), then the celebration clears. 6. Language switch to 中文 after the
+  milestone: stays on Q11 and does not re-show the celebration; back to EN. 7. Revisit
+  with Previous to Q10: no celebration and no resumed auto-advance after 1.1s; Next back
+  to Q11. 8. Q11–Q19 correct: no celebration at any step; Q20 correct (combo x20): no
+  celebration; Next → results (20/20) with no celebration.
+- Expected: trigger exactly at the 10th consecutive correct, once per round; auto-advance
+  held then proceeds; no layout shift; NEXT usable; no retrigger on revisit/language
+  switch. Screenshots: `garden-02-combo-10-celebration-{desktop,mobile}.png`,
+  `garden-02-results-*`.
+- Evidence: check log, timing info in `e2e-summary.json` (`auto-advance timing`),
+  `qa/reports/word-garden.md`.
+
+### GARDEN-03 — Celebration is non-blocking (NEXT during the hold, OK after a wrong answer) and sound follows the Background sound switch (R13)
+- Type: Browser (desktop 1440×960). Priority: P0.
+- Steps: 1. Start a 20-question en-zh round from topic-07; answer Q1–Q9 correctly. 2. On
+  Q10 (Background sound switch present and checked): answer correctly; audio delta is 6
+  oscillators across 2 new contexts — 3 triangle chime notes 880 / 1174.66 / 1567.98 Hz
+  plus 3 sine applause sparkles 1046.5 / 1318.51 / 1567.98 Hz (synthesized, no assets).
+  3. While the celebration is visible switch to 中文: title 连对 10 题！, body 连续答对 10
+  题，满园花开，继续保持！, aria-label 连击里程碑：连续答对 10 题, same DOM node (no
+  remount), still 14 petals, role=status. 4. Click 下一题 immediately while the
+  celebration is visible: advances to Q11 in <900ms, i.e. without waiting for the
+  1600ms hold; celebration cleared. 5. Answer Q11 wrong: 答错了。 + 确定 shown, the 确定
+  button is enabled and the top hit target, no celebration overlay remains; clicking it
+  advances to Q12. 6. Fresh context: toggle Background sound off — unchecked and
+  `ket-words:background-sound=0`; reload keeps it off; start a 10-question round, answer
+  all 10 correctly — the celebration still shows with full copy/petals, but zero new
+  audio contexts/oscillators/gains (chime + applause muted); the celebration still holds
+  and auto-advances to 10/10 results.
+- Expected: NEXT/OK remain usable during/after the celebration; the chime and applause
+  follow the sound switch; the switch persists per device. Screenshots:
+  `garden-03-combo-10-sound-on-desktop.png`, `garden-03-combo-10-sound-off-desktop.png`.
+- Evidence: check log, audio instrumentation in `e2e-summary.json`, `qa/reports/word-garden.md`.
+
+### GARDEN-04 — Reduced-motion + Chinese + light-theme celebration: static ribbon/petals, localized copy/aria, light palette, auto-advance to results (R13)
+- Type: Browser (desktop 1440×960; context has `prefers-reduced-motion: reduce`).
+  Priority: P1.
+- Steps: 1. Start a 10-question en-zh round from topic-07; answer Q1–Q9 correctly; at
+  Q10 switch to 中文. 2. Answer Q10 correctly: celebration appears with 连对 10 题！ /
+  连续答对 10 题，满园花开，继续保持！ / aria 连击里程碑：连续答对 10 题, role=status,
+  aria-live=polite, aria-atomic=true, 14 petals. 3. Reduced motion: `.combo-celebration__ribbon`
+  and `.combo-petal` animation-name none; the first petal stays visible (opacity 0.85)
+  with a static transform (still burst); the ribbon remains fixed, pointer-events none,
+  inside the viewport. 4. Toggle the theme to light while the celebration is visible:
+  same DOM node stays on screen; title color rgb(120, 53, 15) (#78350f), ribbon
+  background switches to the light gradient (differs from dark); animations still none;
+  no horizontal overflow. 5. Screenshot; wait for results — the celebration still holds
+  ≥1.3s then auto-advances to the 10/10 results card with no celebration left.
+- Expected: reduced-motion fallback is a still, readable announcement; Chinese copy/aria
+  and the light palette apply; auto-advance to results still works. Screenshots:
+  `garden-04-combo-10-zh-light-reduced-desktop.png`,
+  `garden-04-results-zh-desktop.png`.
+- Evidence: check log, `qa/reports/word-garden.md`.

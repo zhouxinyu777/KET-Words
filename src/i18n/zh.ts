@@ -101,8 +101,11 @@ export const zh: Messages = {
     browseEyebrow: '浏览词库',
     groupProgressAria: (title: string, learned: number, total: number) =>
       `${title}：已学会 ${learned} / ${total} 个`,
+    groupGarlandAria: (title: string, explored: string, total: string) =>
+      `${title}：已探索 ${explored} / ${total} 个词条`,
     groupLearned: (learned: string) => `已学会 ${learned} 个`,
     groupExplored: (practised: string, total: string) => `已探索 ${practised} / ${total} 个`,
+    groupFullBloom: '满园花开：全部词条已学会',
   },
   groupPage: {
     testTitle: (title: string) => `测试 ${title}`,
@@ -325,6 +328,9 @@ export const zh: Messages = {
     metricAccuracy: '正确率',
     metricCombo: '连击',
     metricLearned: '已学会',
+    comboCelebrationTitle: '连对 10 题！',
+    comboCelebrationBody: '连续答对 10 题，满园花开，继续保持！',
+    comboCelebrationAria: '连击里程碑：连续答对 10 题',
     scoreRingAria: (accuracy: number) => `得分：${accuracy}%`,
     resultsCompleteEyebrow: (scopeLabel: string) => `测试完成 · ${scopeLabel}`,
     resultsAnswered: {

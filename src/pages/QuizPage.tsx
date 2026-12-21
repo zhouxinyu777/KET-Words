@@ -17,6 +17,7 @@ import {
   CircleX,
   LoaderCircle,
   RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type { BankId, Entry, PracticeMode, SessionMode, SessionRecord } from '../types';
@@ -25,15 +26,16 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useI18n } from '../i18n/I18nContext';
+import { useI18n, type Messages } from '../i18n/I18nContext';
 import {
   api,
   isApiError,
   type AnswerResult,
   type CreateSessionInput,
 } from '../lib/api';
-import { playSuccessChime } from '../lib/audio';
+import { playComboApplause, playSuccessChime } from '../lib/audio';
 import { bankPath, groupPath, isBankId } from '../lib/banks';
+import { shouldCelebrateCombo } from '../lib/garden';
 import { buildQuizQuestions, letterShape, type QuizOption, type QuizQuestion } from '../lib/quiz';
 import {
   isSessionMode,
@@ -54,6 +56,10 @@ import { ThemeToggle } from '../components/ThemeToggle';
 
 /** A correct answer shows its sign + chime, then advances after this delay. */
 const AUTO_ADVANCE_MS = 800;
+/** The 10-combo celebration holds the auto-advance briefly so it can be enjoyed. */
+const COMBO_CELEBRATION_ADVANCE_MS = 1600;
+/** The floating praise ribbon clears after this long (or sooner on navigation). */
+const COMBO_CELEBRATION_MS = 2600;
 
 function scrollToTop() {
   if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -169,6 +175,67 @@ function QuizFrame({
       <main id="main-content" tabIndex={-1} className="quiz-main">
         {children}
       </main>
+    </div>
+  );
+}
+
+const COMBO_PETALS = Array.from({ length: 14 }, (_, index) => {
+  const angle = (index / 14) * Math.PI * 2 + 0.2;
+  const distance = 104 + (index % 3) * 26;
+  return {
+    x: Math.round(Math.cos(angle) * distance),
+    y: Math.round(Math.sin(angle) * distance * 0.58),
+    // A tighter radius for the reduced-motion still burst.
+    staticX: Math.round(Math.cos(angle) * distance * 0.55),
+    staticY: Math.round(Math.sin(angle) * distance * 0.58 * 0.55),
+    rotate: Math.round((angle * 180) / Math.PI + 90),
+    delay: (index % 4) * 45,
+    tone: index % 3,
+  };
+});
+
+/**
+ * Non-blocking 10-answer combo praise: a floating ribbon plus a petal burst.
+ * The wrapper ignores pointer events, so NEXT / OK and the answers stay usable
+ * underneath, and nothing here changes the quiz layout. Reduced-motion styles
+ * keep the ribbon and show the petals as a still burst instead of animating.
+ */
+function ComboCelebration({ m }: { m: Messages }) {
+  return (
+    <div
+      className="combo-celebration"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      aria-label={m.quiz.comboCelebrationAria}
+    >
+      <div className="combo-celebration__petals" aria-hidden="true">
+        {COMBO_PETALS.map((petal, index) => (
+          <span
+            key={index}
+            className={`combo-petal combo-petal--${petal.tone}`}
+            style={
+              {
+                '--petal-x': `${petal.x}px`,
+                '--petal-y': `${petal.y}px`,
+                '--petal-static-x': `${petal.staticX}px`,
+                '--petal-static-y': `${petal.staticY}px`,
+                '--petal-rotate': `${petal.rotate}deg`,
+                '--petal-delay': `${petal.delay}ms`,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
+      <div className="combo-celebration__ribbon">
+        <span className="combo-celebration__spark" aria-hidden="true">
+          <Sparkles size={20} />
+        </span>
+        <div className="combo-celebration__copy">
+          <p className="combo-celebration__title">{m.quiz.comboCelebrationTitle}</p>
+          <p className="combo-celebration__body">{m.quiz.comboCelebrationBody}</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -421,9 +488,15 @@ function QuizRound({
   const [audioError, setAudioError] = useState<unknown | null>(null);
   const [savingAudio, setSavingAudio] = useState(false);
   const [autoAdvanceIndex, setAutoAdvanceIndex] = useState<number | null>(null);
+  // `index` is the question whose answer earned the 10-combo celebration.
+  const [celebration, setCelebration] = useState<{ index: number; id: number } | null>(null);
 
   const pendingRef = useRef(false);
   const finishingRef = useRef(false);
+  // Combo-10 cadence is once per round, tracked across revisits/language switches.
+  const bestComboRef = useRef(0);
+  const celebratedRef = useRef(false);
+  const celebrationIdRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const okRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -514,25 +587,44 @@ function QuizRound({
     }
   }, [finished, index, question, entry, current, autoPlayEnabled]);
 
+  // The praise ribbon lives just long enough to be read, then clears itself.
+  useEffect(() => {
+    if (!celebration) return;
+    const timer = window.setTimeout(() => setCelebration(null), COMBO_CELEBRATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [celebration]);
+
   // Correct answers auto-advance after a short delay (last question -> results).
-  // Any manual navigation clears autoAdvanceIndex first, which cancels this timer.
+  // The 10-combo celebration holds that advance a little longer. Any manual
+  // navigation clears autoAdvanceIndex first, which cancels this timer.
   useEffect(() => {
     if (finished || autoAdvanceIndex === null) return;
     if (autoAdvanceIndex !== index) return;
     if (!answers[index]?.correct) return;
     if (submitting || completing) return;
 
+    const celebrating = celebration?.index === index;
     const timer = window.setTimeout(() => {
       setAutoAdvanceIndex(null);
+      setCelebration(null);
       if (index >= questions.length - 1) {
         void finishRound();
       } else {
         setIndex(index + 1);
       }
-    }, AUTO_ADVANCE_MS);
+    }, celebrating ? COMBO_CELEBRATION_ADVANCE_MS : AUTO_ADVANCE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAdvanceIndex, index, finished, answers, submitting, completing, questions.length]);
+  }, [
+    autoAdvanceIndex,
+    index,
+    finished,
+    answers,
+    submitting,
+    completing,
+    questions.length,
+    celebration,
+  ]);
 
   async function submitAnswer(response: string) {
     if (finished || pendingRef.current) return;
@@ -558,13 +650,29 @@ function QuizRound({
         mistakeActive: result.mistakeActive,
       };
       setAnswers((previous) => ({ ...previous, [index]: record }));
+      const nextCombo = result.correct ? combo + 1 : 0;
       if (result.correct) {
         // The background-sound switch mutes feedback chimes only; word audio is separate.
         if (backgroundSound) playSuccessChime();
         setAutoAdvanceIndex(index);
+        if (
+          shouldCelebrateCombo({
+            combo: nextCombo,
+            bestCombo: bestComboRef.current,
+            alreadyCelebrated: celebratedRef.current,
+          })
+        ) {
+          // Once per round: mark it before any state update so a revisit or a
+          // language switch re-render can never trigger a second celebration.
+          celebratedRef.current = true;
+          celebrationIdRef.current += 1;
+          setCelebration({ index, id: celebrationIdRef.current });
+          if (backgroundSound) playComboApplause();
+        }
       } else {
         setAutoAdvanceIndex(null);
       }
+      bestComboRef.current = Math.max(bestComboRef.current, nextCombo);
       // Reconcile progress/mistakes in the background; feedback never waits on it.
       void refreshProgress().catch(() => undefined);
     } catch (error) {
@@ -600,6 +708,7 @@ function QuizRound({
   function handlePrevious() {
     if (finished || busy || pendingRef.current || index === 0) return;
     setAutoAdvanceIndex(null);
+    setCelebration(null);
     setActionError(null);
     setIndex(index - 1);
   }
@@ -608,6 +717,7 @@ function QuizRound({
     if (finishingRef.current || finished) return;
     finishingRef.current = true;
     setAutoAdvanceIndex(null);
+    setCelebration(null);
     setCompleting(true);
     setActionError(null);
     try {
@@ -638,6 +748,7 @@ function QuizRound({
     // NEXT only advances once the current question has been answered.
     if (!answers[index]) return;
     setAutoAdvanceIndex(null);
+    setCelebration(null);
     setActionError(null);
     if (index >= questions.length - 1) {
       void finishRound();
@@ -1012,6 +1123,8 @@ function QuizRound({
             <Metric value={`x${combo}`} label={m.quiz.metricCombo} />
             <Metric value={formatCount(overview.learnedCount)} label={m.quiz.metricLearned} />
           </section>
+
+          {celebration && <ComboCelebration key={celebration.id} m={m} />}
         </>
       )}
     </QuizFrame>

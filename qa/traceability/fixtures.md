@@ -231,6 +231,62 @@ streak is the per-entry `correct_streak` (surfaced as `correctStreak`). `user_da
   (translated through the `banks` dictionary in Chinese mode); group titles and
   vocabulary remain stored API content.
 
+## v5 Word Garden fixtures (browser QA, t18)
+
+Word Garden is frontend-only (no API/schema change). GARDEN-01/02 derive every state
+from **fresh users seeded through the real answer API** (`POST /api/answers`, no
+`sessionId` → progress-only) or answer directly in the quiz; no row is written to
+`ket_words`.
+
+Groups used (counts verified against `generated.ts`): `topic-30` Days of the Week /
+一周七天 (7), `topic-34` Opinions and Suggestions / 意见与建议 (8), `topic-35` Greetings and
+Interjections / 招呼与感叹词 (9), `topic-14` Learning a Language / 学习一种语言 (6),
+`topic-41` Measurements / 度量 (7), and `topic-07` House and Home / 家居与住房 (87; the
+20-question and 10-question en-zh combo rounds).
+
+| Group | Seeded answers (en-zh, correct) | explored | learned | Garland state | Leaves grown | Blossoms | Full bloom |
+|---|---|---|---|---|---|---|---|
+| `topic-30` | all 7 entries ×2 | 7/7 (100%) | 7/7 | `complete` | 10/10 | 2 | **yes** (`.group-card-bloom` + `.is-full-bloom`) |
+| `topic-34` | all 8 ×1 | 8/8 (100%) | 0/8 | `complete` | 10/10 | 2 | no |
+| `topic-35` | 8 entries ×2, last one ×1 | 9/9 (100%) | 8/9 | `complete` | 10/10 | 2 | no |
+| `topic-14` | first 3 of 6 ×1 | 3/6 (50%) | 0/6 | `growing` | 5/10 | 0 | no |
+| `topic-41` | none | 0/7 (0%) | 0/7 | `dormant` | 0/10 | 0 | no |
+
+Expected Topics page (43 cards): 3 `complete`, 1 `growing`, 39 `dormant`; exactly **one**
+`.group-card-bloom` layer and **one** `.group-card.is-full-bloom` card, owned by
+`topic-30`.
+
+Mapping facts asserted in `GARDEN-01`: explored = entries with `seen_count > 0`
+(`practised`); `percent = round(explored / total * 1000) / 10`; state `dormant` when
+`explored <= 0`, `complete` when `explored >= total`, else `growing`; leaf thresholds
+`[2, 11, 21, 33, 44, 55, 67, 78, 89, 96]` → 0%, 50%, 100% give 0, 5, 10 grown leaves;
+blossoms render only in `complete`; `fullBloom = totalEntries > 0 && learnedCount ===
+totalEntries`.
+
+Aria/label fixtures: garland `role=progressbar`, `aria-valuemin=0`, `aria-valuemax=total`,
+`aria-valuenow=explored`, `aria-valuetext="<percent>%"`, `aria-label` EN
+`<title>: <explored> of <total> entries explored` / ZH `<title>：已探索 <explored> /
+<total> 个词条`. Card link aria-label EN
+`<title> · <titleZh> · <n> entries · <learned> learned · <explored> of <total> explored`
+plus ` · Full bloom: every entry learned` only for full bloom; ZH uses `n 个词条`,
+`已学会 n 个`, `已探索 n / total 个`, `满园花开：全部词条已学会`.
+
+Combo celebration fixtures (GARDEN-02/03/04): a `topic-07` en-zh round (20 questions for
+GARDEN-02/03, 10 for the off-reduced GARDEN-04 round; shuffle on, entry order from the
+session `entryIds`). No celebration after Q1–Q9; exactly one `.combo-celebration` after
+the 10th consecutive correct; auto-advance hold ≈1600 ms from celebration appearance to
+the next question (accepted band 1300–2600 ms; still on Q10 one second after it
+appeared); no celebration for Q11+ or after a wrong answer; copy EN `10 in a row!` /
+`Ten correct answers in a row. Keep blooming!` / aria `Combo milestone: 10 correct
+answers in a row`; ZH `连对 10 题！` / `连续答对 10 题，满园花开，继续保持！` / aria
+`连击里程碑：连续答对 10 题`; 14 decorative petals (`aria-hidden="true"`). Audio with
+the **Background sound** switch on: 3 triangle chime notes (880 / 1174.66 / 1567.98 Hz)
+plus the 3-note sine applause fallback (1046.5 / 1318.51 / 1567.98 Hz; the QA fake
+`AudioContext` has no buffer/filter) = 6 oscillators / 2 contexts; switch off: 0 new
+contexts/oscillators/gains. The switch aria-label is `Background sounds` (EN) / `背景音效`
+(ZH) and persists in `localStorage["ket-words:background-sound"]` (`"1"`/`"0"`).
+Screenshots: `qa/artifacts/screenshots/garden-{01,02,03,04}-*`.
+
 ## Reset procedure
 
 ```

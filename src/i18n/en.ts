@@ -88,8 +88,11 @@ export const en = {
     browseEyebrow: 'Browse the library',
     groupProgressAria: (title: string, learned: number, total: number) =>
       `${title}: ${learned} of ${total} learned`,
+    groupGarlandAria: (title: string, explored: string, total: string) =>
+      `${title}: ${explored} of ${total} entries explored`,
     groupLearned: (learned: string) => `${learned} learned`,
     groupExplored: (practised: string, total: string) => `${practised} of ${total} explored`,
+    groupFullBloom: 'Full bloom: every entry learned',
   },
   groupPage: {
     testTitle: (title: string) => `Test ${title}`,
@@ -323,6 +326,9 @@ export const en = {
     metricAccuracy: 'Accuracy',
     metricCombo: 'Combo',
     metricLearned: 'Learned',
+    comboCelebrationTitle: '10 in a row!',
+    comboCelebrationBody: 'Ten correct answers in a row. Keep blooming!',
+    comboCelebrationAria: 'Combo milestone: 10 correct answers in a row',
     scoreRingAria: (accuracy: number) => `Score: ${accuracy} percent`,
     resultsCompleteEyebrow: (scopeLabel: string) => `Test complete · ${scopeLabel}`,
     resultsAnswered: {

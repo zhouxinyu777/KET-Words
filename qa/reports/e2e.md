@@ -293,3 +293,55 @@ A follow-up localization fix moved library titles/descriptions into the i18n `ba
 The final follow-up removed the **Today's goal / 今日目标** metric and the `dailyGoal` API field. QA assertions now expect Home = Explored/Learned/Accuracy and Quiz = Correct/Accuracy/Combo/Learned; the full suite was rerun against the final bundle `index-D_FVEgaA.css` / `index-ChpqViz-.js`: **61/61 runs, 911/911 checks, 120 screenshots**, and `protected ket_words unchanged: OK`.
 
 Compact quiz follow-up: all `.prompt-meta` / `.prompt-hint` / `.pos-tag` blocks were removed from the quiz prompt, and correct/wrong feedback is now a fixed floating `.feedback` card with no `.feedback-slot`; the card background is click-through so NEXT stays usable while its OK button accepts clicks. QA assertions cover no prompt meta/hints, computed `position: fixed`, missing `.feedback-slot`, and NEXT clickability on mobile. The full suite was rerun: **61/61 runs, 911/911 checks, 120 screenshots**, `protected ket_words unchanged: OK`.
+
+## v5 addendum (2026-12-21, t18) — Word Garden motivation effects (R13)
+
+Task t18 [qa-v6] independently verified the t17 **frontend-only** Word Garden work:
+explore garland on group cards, full-bloom backdrop, and the 10-answer combo celebration.
+No API/schema/scoring change was made; QA changed only `qa/**`. Full report with the
+measurements, seed matrix and defect notes:
+[`word-garden.md`](./word-garden.md).
+
+### Final full run
+
+```
+$ pnpm typecheck -> exit 0 · pnpm test -> 11 files / 115 tests pass · pnpm build -> exit 0 (2290 modules)
+  dist index-BEUU6Tsx.css 82.60 kB + index-aHWnWiLm.js 391.70 kB
+$ .\qa\qa.cmd api-tests -> 51/51 tests, ket_words unchanged: OK (isolated ket_words_test reset)
+$ .\qa\qa.cmd db-reset  -> RESET PASS (ket_words_test ready; ket_words untouched)
+$ .\qa\qa.cmd e2e       (QA backend 127.0.0.1:3101, DB ket_words_test)
+[e2e] 67/67 runs passed · 1060 checks (0 failed) · 150 screenshots
+[e2e] stopped the QA backend started by this run
+[e2e] protected ket_words unchanged: OK
+```
+
+- Window `2026-12-21T15:54:02Z` → `2026-12-21T15:58:47Z` (~4 min 45 s); **0**
+  unexpected console errors, **0** page errors, **0** unexpected failed API responses,
+  **0** exceptions; 102 expected filtered messages; `ket_words` unchanged; port 5173
+  untouched; the runner stopped the QA backend it started on 3101.
+- Suite size: 42 cases / 61 runs → **46 cases / 67 runs** (GARDEN-01/02 at 1440×960 and
+  390×844; GARDEN-03/04 at 1440×960). All 61 pre-existing runs were re-run unchanged and
+  pass; 149 checks and 30 screenshots are new (1060 checks = 911 + 149; 150 screenshots =
+  120 + 30).
+- Logs/artifacts: `qa/artifacts/logs/e2e-t18-final.log`, `qa/artifacts/logs/garden-*.log`,
+  `qa/artifacts/e2e-summary.json` (final) and
+  `qa/artifacts/e2e-summary-t18-final.json` (archived copy), screenshots `garden-*`.
+- `.\qa\qa.cmd plan` → 13/13 requirements, 89 cases, E01–E23; PLAN CHECK PASS.
+
+### New case results (all PASS)
+
+| Case | Runs | Checks | Screenshots | Coverage summary |
+|---|---|---|---|---|
+| GARDEN-01 | desktop + mobile | 39 + 39 | 11 + 11 | Explore garland at 0% / partial / 100% (dormant 0/7, growing 3/6 = 50 % with 5/10 leaves, complete 8/8 & 9/9 & 7/7 with 10 leaves + 2 blossoms); full-bloom layer/card only for topic-30 (7/7 learned) — none for 8/8-explored/0-learned or 9/9-explored/8-learned; EN/中文 aria; dark/light tokens; reduced motion (`animation-name: none`, opacity 0.94, wrapper transform none); labels not clipped; no page overflow |
+| GARDEN-02 | desktop + mobile | 23 + 23 | 2 + 2 | No celebration on Q1–Q9; exactly one at the 10th correct (role=status, aria-live=polite, 14 petals, fixed pointer-events none); no layout shift (8 rects + scroll size identical); NEXT enabled + top hit target; hold 1592 ms (desktop) / 1591 ms (mobile) celebration→Q11 vs design 1600 ms; no retrigger at Q11+, on language switch at Q11, on revisiting Q10, or at Q20 (Combo x20); 20/20 results without celebration |
+| GARDEN-03 | desktop | 16 | 2 | Sound ON: 6 oscillators / 2 new contexts (3 triangle chime 880/1174.66/1567.98 + 3 sine applause 1046.5/1318.51/1567.98); 中文 copy/aria live without remount; NEXT during the hold: clicked 214 ms after the celebration → Q11 in 30 ms; wrong answer after the combo shows 答错了。 + hit-testable 确定, advances to Q12; sound OFF: switch stores `ket-words:background-sound=0`, survives reload, 0 new audio contexts/oscillators while the celebration still shows and reaches 10/10 results |
+| GARDEN-04 | desktop (reduced motion) | 9 | 2 | Reduced motion + 中文: 连对 10 题！ / 连续答对 10 题，满园花开，继续保持！ / aria 连击里程碑：连续答对 10 题; ribbon + petal `animation-name: none`, petal static at opacity 0.85; light theme while the same celebration node stays: title rgb(120, 53, 15), light ribbon gradient, still no animation; no overflow; auto-advance reaches 10/10 results |
+
+### Product defects
+
+**None in R13.** QA-side assumptions corrected while writing the spec (not product
+defects): the full-bloom card's decorative pseudo-elements legitimately exceed the card's
+content box (`scrollWidth > clientWidth`), so labels are checked individually; reduced
+motion's global 0.01 ms transition rule computes as `1e-05s`; the title color settles
+~100 ms after the theme flip, so the check waits for the final `rgb(120, 53, 15)`. No
+pre-existing test needed a change for the garden work.

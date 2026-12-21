@@ -10,9 +10,10 @@ import type { GroupInfo } from '../lib/vocab';
 import { groupPath } from '../lib/banks';
 import { formatCount, getAnswerSummary, getCollectionStats } from '../lib/stats';
 import { BankIcon } from '../components/BankIcon';
+import { GardenGarland } from '../components/GardenGarland';
 import { LearnedSummary } from '../components/LearnedSummary';
-import { ProgressBar } from '../components/ProgressUi';
 import { TestLauncher } from '../components/TestLauncher';
+import { getGardenProgress } from '../lib/garden';
 
 function GroupCard({
   bank,
@@ -26,62 +27,75 @@ function GroupCard({
   m: Messages;
 }) {
   const stats = getCollectionStats(group.entries, progress);
+  const garden = getGardenProgress(stats);
   const sampleTerms = group.entries
     .slice(0, 4)
     .map((entry) => entry.term)
     .join(' · ');
+  const ariaLabel = [
+    `${group.title}${group.titleZh ? ` · ${group.titleZh}` : ''}`,
+    m.common.entriesCount(formatCount(stats.totalEntries)),
+    m.bankPage.groupLearned(formatCount(stats.learnedCount)),
+    m.bankPage.groupExplored(formatCount(garden.explored), formatCount(garden.total)),
+    ...(garden.fullBloom ? [m.bankPage.groupFullBloom] : []),
+  ].join(' · ');
 
   return (
-    <Link
-      className="group-card dash-card"
-      to={groupPath(bank, group.id)}
-      aria-label={`${group.title}${group.titleZh ? `, ${group.titleZh}` : ''}: ${m.common.entriesCount(
-        formatCount(group.entries.length),
-      )}`}
+    <div
+      className={`group-card-wrap${garden.fullBloom ? ' is-full-bloom' : ''}`}
+      data-garden-state={garden.state}
     >
-      <div className="group-card__top">
-        <span className="group-card__index">{String(group.order).padStart(2, '0')}</span>
-        <span className="group-card__count">
-          {m.common.entriesCount(formatCount(group.entries.length))}
-        </span>
-      </div>
+      {garden.fullBloom && <span className="group-card-bloom" aria-hidden="true" />}
 
-      <div className="group-card__heading">
-        <h3>{group.title}</h3>
-        {group.titleZh && (
-          <span className="group-card__zh" lang="zh-Hans">
-            {group.titleZh}
-          </span>
-        )}
-      </div>
-
-      <p className="group-card__sample">{sampleTerms}</p>
-
-      <div className="group-card__progress">
-        <ProgressBar
-          value={stats.learnedCount}
-          max={Math.max(1, stats.totalEntries)}
-          label={m.bankPage.groupProgressAria(
-            group.title,
-            stats.learnedCount,
-            stats.totalEntries,
-          )}
-        />
-        <div className="group-card__meta">
-          <span>{m.bankPage.groupLearned(formatCount(stats.learnedCount))}</span>
-          <span>
-            {m.bankPage.groupExplored(
-              formatCount(stats.practised),
-              formatCount(group.entries.length),
-            )}
+      <Link
+        className={`group-card dash-card${garden.fullBloom ? ' is-full-bloom' : ''}`}
+        to={groupPath(bank, group.id)}
+        aria-label={ariaLabel}
+      >
+        <div className="group-card__top">
+          <span className="group-card__index">{String(group.order).padStart(2, '0')}</span>
+          <span className="group-card__count">
+            {m.common.entriesCount(formatCount(group.entries.length))}
           </span>
         </div>
-      </div>
 
-      <span className="group-card__arrow" aria-hidden="true">
-        <ArrowUpRight size={17} />
-      </span>
-    </Link>
+        <div className="group-card__heading">
+          <h3>{group.title}</h3>
+          {group.titleZh && (
+            <span className="group-card__zh" lang="zh-Hans">
+              {group.titleZh}
+            </span>
+          )}
+        </div>
+
+        <p className="group-card__sample">{sampleTerms}</p>
+
+        <div className="group-card__progress">
+          <div className="group-card__meta">
+            <span>{m.bankPage.groupLearned(formatCount(stats.learnedCount))}</span>
+            <span>
+              {m.bankPage.groupExplored(
+                formatCount(garden.explored),
+                formatCount(garden.total),
+              )}
+            </span>
+          </div>
+        </div>
+
+        <span className="group-card__arrow" aria-hidden="true">
+          <ArrowUpRight size={17} />
+        </span>
+      </Link>
+
+      <GardenGarland
+        progress={garden}
+        label={m.bankPage.groupGarlandAria(
+          group.title,
+          formatCount(garden.explored),
+          formatCount(garden.total),
+        )}
+      />
+    </div>
   );
 }
 

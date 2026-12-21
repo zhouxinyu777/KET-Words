@@ -1,9 +1,25 @@
-# qa/e2e — browser & visual acceptance suite (t8; v4 additions in t14)
+# qa/e2e — browser & visual acceptance suite (t8; v4 additions in t14; v5 additions in t18)
 
 Headless-Chrome end-to-end checks for the built KET Words app served by the QA backend
 on **127.0.0.1:3101** with the isolated `ket_words_test` database. Desktop viewport
 **1440×960**, mobile **390×844**; a 921/920 breakpoint spot check runs in UI-08.
 Never uses the user's Vite server on 5173, never touches `ket_words`.
+
+> **v5 addendum (2026-12-21, t18 — Word Garden, R13):** `specs/garden.mjs` adds **GARDEN-01**
+> (explore garland at 0% / partial / 100% + full bloom only when every entry of a non-empty
+> group is learned; EN/中文, dark/light, reduced motion, aria, no overflow), **GARDEN-02**
+> (10-answer combo: trigger only at the 10th consecutive correct, once per round, ~1600ms
+> auto-advance hold, no layout shift, NEXT hit-testable, no retrigger on revisit or
+> language switch), **GARDEN-03** (NEXT during the hold, OK after a wrong answer, chime +
+> applause follow the Background sound switch, device persistence) and **GARDEN-04**
+> (reduced-motion static ribbon/petals, Chinese copy/aria, light palette, auto-advance to
+> results). GARDEN-01/02 run at both viewports, GARDEN-03/04 at desktop. The suite is now
+> **46 cases → 67 runs**; results are in `../reports/word-garden.md`, the v5 addendum of
+> `../reports/e2e.md`, and `../artifacts/e2e-summary.json`. All GARDEN users are fresh and
+> seeded through the real answer API (or the quiz UI); `ket_words` stays untouched.
+> **Final t18 full run: 67/67 runs, 1060/1060 checks, 150 screenshots** (GARDEN alone:
+> 6 runs, 149 checks, 30 screenshots; logs `../artifacts/logs/e2e-t18-final.log`,
+> `garden-iter3.log`).
 
 > **v4 addendum (2026-12-21, t14):** `specs/i18n-default-mode.mjs` adds **UI-09** (language
 > switch on login/register + loading/boot-error states, Chinese validation/API errors,
@@ -71,6 +87,7 @@ never kills unknown processes); it only stops the backend it started itself. A f
 | `specs/learned-mistakes-audio.mjs` | MISTAKE-04/05, AUDIO-01…06 |
 | `specs/sweep.mjs` | UI-08 route/console/overflow sweep, PROG-02 UI persistence |
 | `specs/i18n-default-mode.mjs` | UI-09, UI-10 (EN/中文 language switch), UI-11, UI-12 (account default test mode) |
+| `specs/garden.mjs` | GARDEN-01…GARDEN-04 — Word Garden explore garland, full-bloom gating, 10-combo celebration (t18) |
 
 Each case runs in a **fresh browser context** (and, unless `auth: false`, with a fresh
 user registered through the real `POST /api/auth/register`; the session cookie is injected
@@ -132,10 +149,25 @@ within **2.5 s**; the suite then presses OK/NEXT.
 | Mistakes page | h1 "Mistakes"; `.mistakes-count` "N active mistake(s)"; `.mistake-row` ×N with `.mistake-row__count` ("Missed once" / "Missed N times") newest first; `.mistakes-modes .mode-choice`; link `Re-test all mistakes` → `#/test/mistakes/all/<mode>`; empty panels "No active mistakes…" and no re-test link; direct empty re-test → `.quiz-state[role=alert]` h1 "We couldn't start this test." + "There are no active mistakes to review." + `Try again` + `Back to Mistakes` (Chinese: 错题 / 重测全部错题 / 无法开始本次测试。/ 目前没有待复习的错题。/ 重试 / 返回错题) |
 | Language switch (v4) | `.language-switch` (`role=group`, aria-label `Language` / `语言`) with buttons `EN` / `中文` (`aria-pressed`); visible on `.auth-topbar`, `.state-shell`, `.topbar`, `.quiz-toolbar`; `localStorage["ket-words:language"]` = `en`/`zh`; `html lang` = `en`/`zh-CN`; titles `<localized> · KET Words`; switching is live (no reload); Chinese quiz: 第 N / M 题, 上一题/下一题, 测试控制栏, 自动播放单词发音, 自动朗读, 回答正确！/ 答错了。, 正确释义：/ 正确答案：/ 你的答案：/ 确定, 检查答案, 题库/进度/错题 Chinese headings |
 | Default test mode (v4) | Account panel `#account-default-mode` (label `Default test mode` / `默认测试模式`) options en-zh/zh-en/spelling/mixed → `PATCH /api/auth/settings {defaultMode}`; `.main-toolbar a.btn-primary` Start test → `#/test/units/all/<mode>?count=10`; launchers/Mistakes re-test follow `user.defaultMode` with an in-memory per-test override; after reload the account default wins again |
+| Word Garden (v5) | Each group card is a `.group-card-wrap[data-garden-state="dormant|growing|complete"]` containing `a.group-card` + a `.garden-garland[role=progressbar]` (aria-label localized, aria-valuemin 0, aria-valuemax total, aria-valuenow explored, aria-valuetext "N%"); 10 `.garden-garland__leaf` nodes (`.is-grown` once the vine passes), 2 `.garden-garland__blossom` only at `complete`, `.garden-garland__ring` conic gradient driven by `--garden-progress`, `.garden-garland__track` dashed. Full bloom: `.group-card-wrap.is-full-bloom` + `.group-card.is-full-bloom` + `.group-card-bloom` halo (absolute, inset -8px, z-index 0 behind the card, pointer-events none, 6s breathe animation), only when total > 0 and learned === total. Combo: `.combo-celebration[role=status][aria-live=polite][aria-atomic=true]` (fixed, pointer-events none) with `.combo-celebration__ribbon`, title "10 in a row!" / "连对 10 题！", 14 `.combo-petal` (aria-hidden); clears on Previous/Next/finish; held 1600ms before the normal auto-advance; reduced motion = no animation, still petals (opacity 0.85). Background sound switch is `input[aria-label="Background sounds"]` in `.quiz-toolbar`, stored in `localStorage["ket-words:background-sound"]` = "1"/"0" |
 | Progress page | h1 "Progress"; `.progress-main .metrics-panel .metric` = Explored, Accuracy, Learned, Tests; `.learned-summary .legend`; `.review-list .review-row` (active mistakes); `.session-row` with `.session-score` (completed tests) |
 | Navigation shells | `.main-toolbar` (desktop, ≥ 921 px, includes Mistakes + Start test); `.mobile-nav` with 6 `.mobile-nav__link` (≤ 920 px); `.account-name` in topbar |
 
-## Cases implemented (42 cases → 61 runs; v4 adds UI-09…UI-12 at both viewports)
+## Cases implemented (46 cases → 67 runs; v5 adds GARDEN-01…GARDEN-04)
+
+- `GARDEN-01` (d,m) group-card explore garland at 0% / partial / 100% + full-bloom gating
+  (7/7 learned vs 8/8 explored-0-learned vs 9/9 explored-8-learned), EN/中文, dark/light,
+  reduced motion, aria labels, no overflow/clipped labels
+- `GARDEN-02` (d,m) 10-combo celebration trigger/cadence: no celebration before the 10th,
+  exactly one at the 10th, auto-advance held ~1600ms then proceeds, no layout shift,
+  NEXT hit-testable, no retrigger on revisit or language switch, once per round
+- `GARDEN-03` (d) NEXT advances immediately during the hold; OK usable after a wrong
+  answer; chime + synthesized applause with Background sound on, both muted off (switch
+  persists across reload), celebration still shows when muted
+- `GARDEN-04` (d) reduced-motion static ribbon/petals, Chinese celebration copy/aria,
+  light palette, no overflow, auto-advance to results
+
+v4 adds UI-09…UI-12 at both viewports:
 
 HARNESS/t7 API+DB cases (`DATA-*`, `AUTH-01..10/12`, `ANS-03..05`, `LEARN-*`, `MISTAKE-01..03`,
 `AUDIO-02/05` API side, `COUNT-05/06`, `SESS-*`, `PROG-01`, `STREAK-03/04` API side, `API-01`)

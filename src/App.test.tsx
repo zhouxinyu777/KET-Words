@@ -17,6 +17,7 @@ const speechMocks = vi.hoisted(() => ({
 
 const audioMocks = vi.hoisted(() => ({
   playSuccessChime: vi.fn(() => 'played' as const),
+  playComboApplause: vi.fn(() => 'played' as const),
 }));
 
 vi.mock('./lib/speech', () => ({
@@ -26,12 +27,14 @@ vi.mock('./lib/speech', () => ({
 
 vi.mock('./lib/audio', () => ({
   playSuccessChime: audioMocks.playSuccessChime,
+  playComboApplause: audioMocks.playComboApplause,
 }));
 
 beforeEach(() => {
   speechMocks.canSpeak.mockReturnValue(true);
   speechMocks.speakWord.mockClear();
   audioMocks.playSuccessChime.mockClear();
+  audioMocks.playComboApplause.mockClear();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
 });
@@ -334,9 +337,20 @@ describe('KET Words auth-first app', () => {
       expect(correctOption).toBeDefined();
       await user.click(correctOption as HTMLElement);
 
-      const feedback = await screen.findByRole('status');
-      expect(feedback).toHaveTextContent('Correct!');
+      // The 10th correct answer also shows the combo celebration status; target
+      // the answer feedback specifically so both live regions may coexist.
+      await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
       expect(screen.getByText(`x${index + 1}`)).toBeInTheDocument();
+
+      if (index === session.entryIds.length - 1) {
+        // The 10th straight correct answer earns the one combo celebration;
+        // NEXT stays usable and finishes the round without waiting for it.
+        expect(document.querySelector('.combo-celebration')).not.toBeNull();
+        expect(screen.getByText('10 in a row!')).toBeInTheDocument();
+        expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+      } else {
+        expect(document.querySelector('.combo-celebration')).toBeNull();
+      }
 
       // NEXT advances after the current question is answered (and cancels the
       // pending auto-advance timer); on the last question it finishes the round.
@@ -1077,5 +1091,197 @@ describe('KET Words auth-first app', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('12 answers in 30 days')).toBeInTheDocument();
     expect(screen.queryByText(/No answers in the last 30 days yet/)).not.toBeInTheDocument();
+  });
+
+  it('grows an explore garland on every group card and blooms only fully learned groups', async () => {
+    const entriesOf = (groupId: string) =>
+      GENERATED_VOCAB.units.entries.filter((entry) => entry.groupId === groupId);
+    const unit1 = entriesOf('unit-01');
+    const unit2 = entriesOf('unit-02');
+    const unit3 = entriesOf('unit-03');
+    const unit4 = entriesOf('unit-04');
+    expect(unit1.length).toBeGreaterThan(0);
+    expect(unit2.length).toBeGreaterThan(1);
+    expect(unit3.length).toBeGreaterThan(0);
+    expect(unit4.length).toBeGreaterThan(0);
+
+    // unit-01: every entry learned -> full bloom.
+    const learned = Object.fromEntries(
+      unit1.map((entry) => [entry.id, progressEntry(2, 2, 0, 2)]),
+    );
+    // unit-02: half the entries seen once -> partial garland, no bloom.
+    const half = Math.floor(unit2.length / 2);
+    const partial = Object.fromEntries(
+      unit2.slice(0, half).map((entry) => [entry.id, progressEntry(1, 1, 0, 1)]),
+    );
+    // unit-04: every entry seen once, none learned -> complete loop, no bloom.
+    const explored = Object.fromEntries(
+      unit4.map((entry) => [entry.id, progressEntry(1, 1, 0, 1)]),
+    );
+
+    const { user } = setup('/units', {
+      user: makeUser(),
+      entries: { ...learned, ...partial, ...explored },
+    });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Unit Words' }),
+    ).toBeInTheDocument();
+
+    // Every group card (not just the ones with progress) carries a garland.
+    const wraps = document.querySelectorAll('.group-card-wrap');
+    expect(wraps).toHaveLength(GENERATED_VOCAB.units.groups.length);
+    expect(document.querySelectorAll('.garden-garland')).toHaveLength(wraps.length);
+
+    const fullCard = screen.getByRole('link', { name: /Unit 01.*Full bloom/ });
+    expect(fullCard).toHaveClass('group-card', 'dash-card', 'is-full-bloom');
+    const fullWrap = fullCard.closest('.group-card-wrap') as HTMLElement;
+    expect(fullWrap).toHaveClass('is-full-bloom');
+    expect(fullWrap.querySelector('.group-card-bloom')).not.toBeNull();
+    const fullGarland = fullWrap.querySelector('.garden-garland') as HTMLElement;
+    expect(fullGarland).toHaveClass('garden-garland', 'garden-garland--complete');
+    expect(fullGarland).toHaveAttribute('role', 'progressbar');
+    expect(fullGarland).toHaveAttribute('aria-valuenow', String(unit1.length));
+    expect(fullGarland).toHaveAttribute('aria-valuemax', String(unit1.length));
+    expect(fullGarland).toHaveAttribute(
+      'aria-label',
+      `Unit 01: ${unit1.length} of ${unit1.length} entries explored`,
+    );
+    expect(fullWrap.querySelectorAll('.garden-garland__leaf.is-grown')).toHaveLength(10);
+    expect(fullWrap.querySelectorAll('.garden-garland__blossom')).toHaveLength(2);
+    expect(within(fullCard).getByText(`${unit1.length} learned`)).toBeInTheDocument();
+    expect(
+      within(fullCard).getByText(`${unit1.length} of ${unit1.length} explored`),
+    ).toBeInTheDocument();
+
+    const partialCard = screen.getByRole('link', { name: /Unit 02/ });
+    const partialWrap = partialCard.closest('.group-card-wrap') as HTMLElement;
+    expect(partialWrap).not.toHaveClass('is-full-bloom');
+    expect(partialWrap.querySelector('.group-card-bloom')).toBeNull();
+    const partialGarland = partialWrap.querySelector('.garden-garland') as HTMLElement;
+    expect(partialGarland).toHaveClass('garden-garland--growing');
+    expect(partialGarland).toHaveAttribute('aria-valuenow', String(half));
+    expect(partialGarland).toHaveAttribute('aria-valuemax', String(unit2.length));
+    expect(partialGarland).toHaveAttribute(
+      'aria-label',
+      `Unit 02: ${half} of ${unit2.length} entries explored`,
+    );
+    const expectedPercent = Math.round((half / unit2.length) * 1000) / 10;
+    expect(partialGarland.style.getPropertyValue('--garden-progress')).toBe(
+      String(expectedPercent),
+    );
+    const grownLeaves = partialWrap.querySelectorAll('.garden-garland__leaf.is-grown').length;
+    expect(grownLeaves).toBeGreaterThan(0);
+    expect(grownLeaves).toBeLessThan(10);
+    expect(partialWrap.querySelectorAll('.garden-garland__blossom')).toHaveLength(0);
+    expect(within(partialCard).getByText('0 learned')).toBeInTheDocument();
+    expect(
+      within(partialCard).getByText(`${half} of ${unit2.length} explored`),
+    ).toBeInTheDocument();
+
+    // 0% explored: quiet dormant track, no leaves, no bloom.
+    const untouchedCard = screen.getByRole('link', { name: /Unit 03/ });
+    const untouchedWrap = untouchedCard.closest('.group-card-wrap') as HTMLElement;
+    expect(untouchedWrap).not.toHaveClass('is-full-bloom');
+    expect(untouchedWrap.querySelector('.group-card-bloom')).toBeNull();
+    const untouchedGarland = untouchedWrap.querySelector('.garden-garland') as HTMLElement;
+    expect(untouchedGarland).toHaveClass('garden-garland--dormant');
+    expect(untouchedGarland).toHaveAttribute('aria-valuenow', '0');
+    expect(untouchedGarland).toHaveAttribute(
+      'aria-label',
+      `Unit 03: 0 of ${unit3.length} entries explored`,
+    );
+    expect(untouchedWrap.querySelectorAll('.garden-garland__leaf.is-grown')).toHaveLength(0);
+
+    // 100% explored is not enough for full bloom until every entry is learned.
+    const exploredCard = screen.getByRole('link', { name: /Unit 04/ });
+    const exploredWrap = exploredCard.closest('.group-card-wrap') as HTMLElement;
+    expect(exploredWrap).not.toHaveClass('is-full-bloom');
+    expect(exploredWrap.querySelector('.group-card-bloom')).toBeNull();
+    expect(exploredWrap.querySelector('.garden-garland')).toHaveClass(
+      'garden-garland--complete',
+    );
+    expect(within(exploredCard).getByText('0 learned')).toBeInTheDocument();
+    expect(
+      within(exploredCard).getByText(`${unit4.length} of ${unit4.length} explored`),
+    ).toBeInTheDocument();
+
+    // Bilingual labels and aria text follow a live language switch.
+    await user.click(screen.getByRole('button', { name: '中文' }));
+    const chineseCard = await screen.findByRole('link', { name: /Unit 01.*满园花开/ });
+    expect(within(chineseCard).getByText(`已学会 ${unit1.length} 个`)).toBeInTheDocument();
+    const chineseGarland = chineseCard
+      .closest('.group-card-wrap')
+      ?.querySelector('.garden-garland') as HTMLElement;
+    expect(chineseGarland).toHaveAttribute(
+      'aria-label',
+      `Unit 01：已探索 ${unit1.length} / ${unit1.length} 个词条`,
+    );
+  });
+
+  it('celebrates the 10-answer combo once per round and never re-triggers on revisit or language switch', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=10&shuffle=0', {
+      user: makeUser(),
+    });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    const entryAt = (index: number) => getGeneratedEntry(session.entryIds[index] ?? '');
+    const next = () => screen.getByRole('button', { name: 'Next' });
+
+    for (let index = 0; index < 9; index += 1) {
+      await user.click(correctOptionFor(entryAt(index)));
+      await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+      expect(document.querySelector('.combo-celebration')).toBeNull();
+      await user.click(next());
+      expect(await screen.findByText(`Question ${index + 2} of 10`)).toBeInTheDocument();
+    }
+
+    await user.click(correctOptionFor(entryAt(9)));
+    expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
+    const celebration = document.querySelector('.combo-celebration') as HTMLElement;
+    expect(celebration).toHaveAttribute('role', 'status');
+    expect(celebration).toHaveAttribute('aria-live', 'polite');
+    expect(celebration).toHaveAttribute('aria-label', 'Combo milestone: 10 correct answers in a row');
+    expect(within(celebration).getByText('Ten correct answers in a row. Keep blooming!')).toBeInTheDocument();
+    expect(celebration.querySelectorAll('.combo-petal')).toHaveLength(14);
+    expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+
+    // Previous dismisses the ribbon; returning to the answered question (and
+    // switching language there) must not re-trigger it.
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(await screen.findByText('Question 9 of 10')).toBeInTheDocument();
+    expect(document.querySelector('.combo-celebration')).toBeNull();
+    await user.click(next());
+    expect(await screen.findByText('Question 10 of 10')).toBeInTheDocument();
+    expect(document.querySelector('.combo-celebration')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '中文' }));
+    expect(document.querySelector('.combo-celebration')).toBeNull();
+    expect(screen.getByText('回答正确！')).toBeInTheDocument();
+    expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the 10-answer combo celebration silent when Background sounds are off', async () => {
+    window.localStorage.setItem('ket-words:background-sound', '0');
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=10&shuffle=0', {
+      user: makeUser(),
+    });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Background sounds' })).not.toBeChecked();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+
+    for (let index = 0; index < 10; index += 1) {
+      await user.click(correctOptionFor(getGeneratedEntry(session.entryIds[index] ?? '')));
+      await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+      if (index < 9) {
+        await user.click(screen.getByRole('button', { name: 'Next' }));
+        expect(await screen.findByText(`Question ${index + 2} of 10`)).toBeInTheDocument();
+      }
+    }
+
+    expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
+    expect(document.querySelector('.combo-celebration')).not.toBeNull();
+    expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
+    expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
   });
 });

@@ -19,8 +19,16 @@ import { cases as quizCases } from './specs/quiz.mjs';
 import { cases as learnedAudioCases } from './specs/learned-mistakes-audio.mjs';
 import { cases as sweepCases } from './specs/sweep.mjs';
 import { cases as i18nDefaultModeCases } from './specs/i18n-default-mode.mjs';
+import { cases as gardenCases } from './specs/garden.mjs';
 
-const ALL_CASES = [...authHomeCases, ...quizCases, ...learnedAudioCases, ...sweepCases, ...i18nDefaultModeCases];
+const ALL_CASES = [
+  ...authHomeCases,
+  ...quizCases,
+  ...learnedAudioCases,
+  ...sweepCases,
+  ...i18nDefaultModeCases,
+  ...gardenCases,
+];
 
 function parseArgs(argv) {
   const args = { filter: null, list: false };

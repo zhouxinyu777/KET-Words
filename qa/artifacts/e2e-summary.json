@@ -11,17 +11,17 @@
       "height": 844
     }
   },
-  "startedAt": "2026-12-21T11:47:30.702Z",
-  "finishedAt": "2026-12-21T11:51:39.284Z",
+  "startedAt": "2026-12-21T15:54:02.364Z",
+  "finishedAt": "2026-12-21T15:58:47.801Z",
   "filter": null,
   "protectedDatabaseUnchanged": true,
   "totals": {
-    "runs": 61,
-    "passed": 61,
+    "runs": 67,
+    "passed": 67,
     "failed": 0,
-    "checks": 911,
+    "checks": 1060,
     "failedChecks": 0,
-    "screenshots": 120
+    "screenshots": 150
   },
   "results": [
     {
@@ -143,8 +143,8 @@
         "qa/artifacts/screenshots/ui-01-home-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:30.886Z",
-      "durationMs": 1806
+      "startedAt": "2026-12-21T15:54:02.551Z",
+      "durationMs": 1721
     },
     {
       "id": "UI-01",
@@ -265,8 +265,8 @@
         "qa/artifacts/screenshots/ui-01-home-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:32.692Z",
-      "durationMs": 1586
+      "startedAt": "2026-12-21T15:54:04.273Z",
+      "durationMs": 1600
     },
     {
       "id": "UI-02",
@@ -297,12 +297,12 @@
         {
           "name": "Home metrics are Explored, Learned, Accuracy (no daily-goal metric)",
           "ok": true,
-          "detail": "[{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
+          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
         },
         {
           "name": "Home metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+          "detail": "ui={\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
         },
         {
           "name": "Home has no day-streak / daily-practice wording",
@@ -375,8 +375,8 @@
         "qa/artifacts/screenshots/ui-02-group-unit-01-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:34.278Z",
-      "durationMs": 1955
+      "startedAt": "2026-12-21T15:54:05.873Z",
+      "durationMs": 2018
     },
     {
       "id": "UI-02",
@@ -407,12 +407,12 @@
         {
           "name": "Home metrics are Explored, Learned, Accuracy (no daily-goal metric)",
           "ok": true,
-          "detail": "[{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
+          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Accuracy\",\"value\":\"75%\"}]"
         },
         {
           "name": "Home metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Explored\":\"2\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
+          "detail": "ui={\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"} api={\"Explored\":\"3\",\"Learned\":\"1\",\"Accuracy\":\"75%\"}"
         },
         {
           "name": "Home has no day-streak / daily-practice wording",
@@ -485,8 +485,8 @@
         "qa/artifacts/screenshots/ui-02-group-unit-01-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:36.233Z",
-      "durationMs": 1685
+      "startedAt": "2026-12-21T15:54:07.892Z",
+      "durationMs": 1730
     },
     {
       "id": "UI-03",
@@ -512,7 +512,7 @@
         {
           "name": "prompt word is shown",
           "ok": true,
-          "detail": "say"
+          "detail": "reading"
         },
         {
           "name": "four answer options are rendered",
@@ -614,8 +614,8 @@
         "qa/artifacts/screenshots/ui-03-learned-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:37.918Z",
-      "durationMs": 1452
+      "startedAt": "2026-12-21T15:54:09.622Z",
+      "durationMs": 1411
     },
     {
       "id": "UI-03",
@@ -641,7 +641,7 @@
         {
           "name": "prompt word is shown",
           "ok": true,
-          "detail": "vocabulary"
+          "detail": "writing"
         },
         {
           "name": "four answer options are rendered",
@@ -743,8 +743,8 @@
         "qa/artifacts/screenshots/ui-03-learned-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:39.370Z",
-      "durationMs": 1281
+      "startedAt": "2026-12-21T15:54:11.033Z",
+      "durationMs": 1259
     },
     {
       "id": "UI-04",
@@ -755,17 +755,17 @@
         {
           "name": "Progress metrics are Explored, Accuracy, Learned, Tests",
           "ok": true,
-          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
+          "detail": "[{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
         },
         {
           "name": "Progress metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
+          "detail": "ui={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
         },
         {
           "name": "learning-progress legend is rendered",
           "ok": true,
-          "detail": "0% learned Learned 1 Learning 2 Not started 2840"
+          "detail": "0% learned Learned 1 Learning 1 Not started 2841"
         },
         {
           "name": "review list shows the active mistake (able)",
@@ -811,8 +811,8 @@
         "qa/artifacts/screenshots/ui-04-progress-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:40.651Z",
-      "durationMs": 1155
+      "startedAt": "2026-12-21T15:54:12.292Z",
+      "durationMs": 1269
     },
     {
       "id": "UI-04",
@@ -823,17 +823,17 @@
         {
           "name": "Progress metrics are Explored, Accuracy, Learned, Tests",
           "ok": true,
-          "detail": "[{\"label\":\"Explored\",\"value\":\"3\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
+          "detail": "[{\"label\":\"Explored\",\"value\":\"2\"},{\"label\":\"Accuracy\",\"value\":\"75%\"},{\"label\":\"Learned\",\"value\":\"1\"},{\"label\":\"Tests\",\"value\":\"1\"}]"
         },
         {
           "name": "Progress metric values equal GET /api/progress",
           "ok": true,
-          "detail": "ui={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
+          "detail": "ui={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"} api={\"Explored\":\"2\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"}"
         },
         {
           "name": "learning-progress legend is rendered",
           "ok": true,
-          "detail": "0% learned Learned 1 Learning 2 Not started 2840"
+          "detail": "0% learned Learned 1 Learning 1 Not started 2841"
         },
         {
           "name": "review list shows the active mistake (able)",
@@ -879,8 +879,8 @@
         "qa/artifacts/screenshots/ui-04-progress-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:41.806Z",
-      "durationMs": 996
+      "startedAt": "2026-12-21T15:54:13.561Z",
+      "durationMs": 1000
     },
     {
       "id": "UI-05",
@@ -921,7 +921,7 @@
         {
           "name": "production JS/CSS assets were requested",
           "ok": true,
-          "detail": "index-ChpqViz-.js, index-D_FVEgaA.css"
+          "detail": "index-aHWnWiLm.js, index-BEUU6Tsx.css"
         },
         {
           "name": "no unexpected console/page errors",
@@ -940,8 +940,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:42.802Z",
-      "durationMs": 849
+      "startedAt": "2026-12-21T15:54:14.561Z",
+      "durationMs": 847
     },
     {
       "id": "UI-06",
@@ -1059,8 +1059,8 @@
         "qa/artifacts/screenshots/ui-06-login-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:43.651Z",
-      "durationMs": 7818
+      "startedAt": "2026-12-21T15:54:15.408Z",
+      "durationMs": 7683
     },
     {
       "id": "UI-06",
@@ -1178,8 +1178,8 @@
         "qa/artifacts/screenshots/ui-06-login-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:51.469Z",
-      "durationMs": 7619
+      "startedAt": "2026-12-21T15:54:23.091Z",
+      "durationMs": 7595
     },
     {
       "id": "AUTH-11",
@@ -1205,7 +1205,7 @@
         {
           "name": "signed-in username is shown in the topbar",
           "ok": true,
-          "detail": "qa_auth11_7nt51c"
+          "detail": "qa_auth11_ggueuc"
         },
         {
           "name": "session cookie is HttpOnly (not readable from document.cookie)",
@@ -1220,7 +1220,7 @@
         {
           "name": "account panel shows username and email",
           "ok": true,
-          "detail": "qa_auth11_7nt51c qa_auth11_7nt51c@ketwords.test Default test mode Preselected in test launchers; you"
+          "detail": "qa_auth11_ggueuc qa_auth11_ggueuc@ketwords.test Default test mode Preselected in test launchers; you"
         },
         {
           "name": "account panel has the Auto-play audio and Background sound switches",
@@ -1280,8 +1280,8 @@
         "qa/artifacts/screenshots/auth-11-login-alert-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:47:59.088Z",
-      "durationMs": 2940
+      "startedAt": "2026-12-21T15:54:30.686Z",
+      "durationMs": 2966
     },
     {
       "id": "STREAK-01",
@@ -1323,8 +1323,8 @@
         "qa/artifacts/screenshots/streak-01-home-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:02.028Z",
-      "durationMs": 1014
+      "startedAt": "2026-12-21T15:54:33.652Z",
+      "durationMs": 1016
     },
     {
       "id": "STREAK-01",
@@ -1366,8 +1366,8 @@
         "qa/artifacts/screenshots/streak-01-home-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:03.042Z",
-      "durationMs": 915
+      "startedAt": "2026-12-21T15:54:34.668Z",
+      "durationMs": 933
     },
     {
       "id": "STREAK-02",
@@ -1414,8 +1414,8 @@
         "qa/artifacts/screenshots/streak-02-progress-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:03.958Z",
-      "durationMs": 1148
+      "startedAt": "2026-12-21T15:54:35.601Z",
+      "durationMs": 1145
     },
     {
       "id": "STREAK-02",
@@ -1462,8 +1462,8 @@
         "qa/artifacts/screenshots/streak-02-progress-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:05.106Z",
-      "durationMs": 1029
+      "startedAt": "2026-12-21T15:54:36.746Z",
+      "durationMs": 1014
     },
     {
       "id": "STREAK-04",
@@ -1525,8 +1525,8 @@
         "qa/artifacts/screenshots/streak-04-home-zero-today-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:06.135Z",
-      "durationMs": 1185
+      "startedAt": "2026-12-21T15:54:37.760Z",
+      "durationMs": 1241
     },
     {
       "id": "STREAK-05",
@@ -1568,8 +1568,8 @@
         "qa/artifacts/screenshots/streak-05-metrics-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:07.320Z",
-      "durationMs": 982
+      "startedAt": "2026-12-21T15:54:39.002Z",
+      "durationMs": 993
     },
     {
       "id": "UI-07",
@@ -1721,8 +1721,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:08.302Z",
-      "durationMs": 4182
+      "startedAt": "2026-12-21T15:54:39.995Z",
+      "durationMs": 4204
     },
     {
       "id": "COUNT-01",
@@ -1841,8 +1841,8 @@
         "qa/artifacts/screenshots/count-01-launcher-units-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:12.484Z",
-      "durationMs": 4733
+      "startedAt": "2026-12-21T15:54:44.199Z",
+      "durationMs": 4696
     },
     {
       "id": "COUNT-01",
@@ -1961,8 +1961,8 @@
         "qa/artifacts/screenshots/count-01-launcher-units-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:17.217Z",
-      "durationMs": 4432
+      "startedAt": "2026-12-21T15:54:48.895Z",
+      "durationMs": 4453
     },
     {
       "id": "COUNT-02",
@@ -2020,8 +2020,8 @@
         "qa/artifacts/screenshots/count-02-topic14-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:21.649Z",
-      "durationMs": 4041
+      "startedAt": "2026-12-21T15:54:53.348Z",
+      "durationMs": 4002
     },
     {
       "id": "COUNT-03",
@@ -2099,8 +2099,8 @@
         "qa/artifacts/screenshots/count-03-prefixes-20-capped-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:25.691Z",
-      "durationMs": 3615
+      "startedAt": "2026-12-21T15:54:57.350Z",
+      "durationMs": 3656
     },
     {
       "id": "COUNT-04",
@@ -2155,8 +2155,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:29.306Z",
-      "durationMs": 1523
+      "startedAt": "2026-12-21T15:55:01.006Z",
+      "durationMs": 1509
     },
     {
       "id": "COUNT-04",
@@ -2211,8 +2211,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:30.829Z",
-      "durationMs": 1581
+      "startedAt": "2026-12-21T15:55:02.515Z",
+      "durationMs": 1504
     },
     {
       "id": "NAV-01",
@@ -2270,8 +2270,8 @@
         "qa/artifacts/screenshots/nav-01-q2-nav-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:32.410Z",
-      "durationMs": 3095
+      "startedAt": "2026-12-21T15:55:04.019Z",
+      "durationMs": 3100
     },
     {
       "id": "NAV-01",
@@ -2329,8 +2329,8 @@
         "qa/artifacts/screenshots/nav-01-q2-nav-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:35.505Z",
-      "durationMs": 2965
+      "startedAt": "2026-12-21T15:55:07.119Z",
+      "durationMs": 2921
     },
     {
       "id": "NAV-02",
@@ -2346,7 +2346,7 @@
         {
           "name": "PREVIOUS returns to Q1 prompt",
           "ok": true,
-          "detail": "vocabulary"
+          "detail": "reading"
         },
         {
           "name": "revisited Q1 shows its recorded Correct! feedback",
@@ -2412,8 +2412,8 @@
         "qa/artifacts/screenshots/nav-02-q1-revisited-readonly-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:38.470Z",
-      "durationMs": 3082
+      "startedAt": "2026-12-21T15:55:10.040Z",
+      "durationMs": 3151
     },
     {
       "id": "NAV-03",
@@ -2475,8 +2475,8 @@
         "qa/artifacts/screenshots/nav-03-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:41.552Z",
-      "durationMs": 4283
+      "startedAt": "2026-12-21T15:55:13.192Z",
+      "durationMs": 4239
     },
     {
       "id": "NAV-04",
@@ -2512,7 +2512,7 @@
         {
           "name": "Q2 revisit still shows the correct meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 说话；谈话 OK"
+          "detail": "Not quite. Correct meaning: n. 阅读；阅读材料 OK"
         },
         {
           "name": "no re-POST while revisiting Q2 (still 2 answers)",
@@ -2558,8 +2558,8 @@
         "qa/artifacts/screenshots/nav-04-q2-revisited-wrong-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:45.835Z",
-      "durationMs": 3956
+      "startedAt": "2026-12-21T15:55:17.431Z",
+      "durationMs": 3954
     },
     {
       "id": "NAV-05",
@@ -2585,7 +2585,7 @@
         {
           "name": "natural auto-advance fires once within the expected window (0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=856ms q=Question 5 of 6"
+          "detail": "elapsed=855ms q=Question 5 of 6"
         },
         {
           "name": "exactly 6 answers posted / recorded",
@@ -2606,7 +2606,7 @@
       "info": [
         {
           "label": "natural auto-advance ms",
-          "data": 856
+          "data": 855
         }
       ],
       "consoleErrors": [],
@@ -2614,8 +2614,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:49.791Z",
-      "durationMs": 7024
+      "startedAt": "2026-12-21T15:55:21.385Z",
+      "durationMs": 7142
     },
     {
       "id": "NAV-06",
@@ -2680,8 +2680,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:48:56.815Z",
-      "durationMs": 3201
+      "startedAt": "2026-12-21T15:55:28.527Z",
+      "durationMs": 3248
     },
     {
       "id": "ANS-01",
@@ -2690,9 +2690,9 @@
       "status": "PASS",
       "checks": [
         {
-          "name": "en-zh: correct feedback \"Correct!\" appears quickly in a floating status (85ms)",
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly in a floating status (77ms)",
           "ok": true,
-          "detail": "Correct! fixed in 85ms"
+          "detail": "Correct! fixed in 77ms"
         },
         {
           "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
@@ -2710,14 +2710,14 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "en-zh: auto-advances without input to the next question (872ms, band 0.4-2.5s)",
+          "name": "en-zh: auto-advances without input to the next question (863ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=872ms counter=Question 2 of 6"
+          "detail": "elapsed=863ms counter=Question 2 of 6"
         },
         {
-          "name": "zh-en: correct feedback \"Correct!\" appears quickly in a floating status (80ms)",
+          "name": "zh-en: correct feedback \"Correct!\" appears quickly in a floating status (62ms)",
           "ok": true,
-          "detail": "Correct! fixed in 80ms"
+          "detail": "Correct! fixed in 62ms"
         },
         {
           "name": "zh-en: sign is visible (success icon + is-correct option / correct input)",
@@ -2735,14 +2735,14 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "zh-en: auto-advances without input to the next question (873ms, band 0.4-2.5s)",
+          "name": "zh-en: auto-advances without input to the next question (854ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=873ms counter=Question 2 of 6"
+          "detail": "elapsed=854ms counter=Question 2 of 6"
         },
         {
-          "name": "spelling: correct feedback \"Correct!\" appears quickly in a floating status (71ms)",
+          "name": "spelling: correct feedback \"Correct!\" appears quickly in a floating status (86ms)",
           "ok": true,
-          "detail": "Correct! fixed in 71ms"
+          "detail": "Correct! fixed in 86ms"
         },
         {
           "name": "spelling: sign is visible (success icon + is-correct option / correct input)",
@@ -2760,9 +2760,9 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "spelling: auto-advances without input to the next question (863ms, band 0.4-2.5s)",
+          "name": "spelling: auto-advances without input to the next question (875ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=863ms counter=Question 2 of 6"
+          "detail": "elapsed=875ms counter=Question 2 of 6"
         },
         {
           "name": "no unexpected console/page errors",
@@ -2778,27 +2778,27 @@
       "info": [
         {
           "label": "en-zh auto-advance ms",
-          "data": 872
-        },
-        {
-          "label": "en-zh feedback latency ms",
-          "data": 85
-        },
-        {
-          "label": "zh-en auto-advance ms",
-          "data": 873
-        },
-        {
-          "label": "zh-en feedback latency ms",
-          "data": 80
-        },
-        {
-          "label": "spelling auto-advance ms",
           "data": 863
         },
         {
+          "label": "en-zh feedback latency ms",
+          "data": 77
+        },
+        {
+          "label": "zh-en auto-advance ms",
+          "data": 854
+        },
+        {
+          "label": "zh-en feedback latency ms",
+          "data": 62
+        },
+        {
+          "label": "spelling auto-advance ms",
+          "data": 875
+        },
+        {
           "label": "spelling feedback latency ms",
-          "data": 71
+          "data": 86
         }
       ],
       "consoleErrors": [],
@@ -2808,8 +2808,8 @@
         "qa/artifacts/screenshots/ans-01-correct-feedback-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:00.016Z",
-      "durationMs": 4710
+      "startedAt": "2026-12-21T15:55:31.775Z",
+      "durationMs": 4711
     },
     {
       "id": "ANS-01",
@@ -2818,9 +2818,9 @@
       "status": "PASS",
       "checks": [
         {
-          "name": "en-zh: correct feedback \"Correct!\" appears quickly in a floating status (68ms)",
+          "name": "en-zh: correct feedback \"Correct!\" appears quickly in a floating status (76ms)",
           "ok": true,
-          "detail": "Correct! fixed in 68ms"
+          "detail": "Correct! fixed in 76ms"
         },
         {
           "name": "en-zh: sign is visible (success icon + is-correct option / correct input)",
@@ -2838,9 +2838,9 @@
           "detail": "{\"newTypes\":[\"triangle\",\"triangle\",\"triangle\"],\"newFreqs\":[880,1174.66,1567.98]}"
         },
         {
-          "name": "en-zh: auto-advances without input to the next question (850ms, band 0.4-2.5s)",
+          "name": "en-zh: auto-advances without input to the next question (866ms, band 0.4-2.5s)",
           "ok": true,
-          "detail": "elapsed=850ms counter=Question 2 of 6"
+          "detail": "elapsed=866ms counter=Question 2 of 6"
         },
         {
           "name": "no unexpected console/page errors",
@@ -2856,11 +2856,11 @@
       "info": [
         {
           "label": "en-zh auto-advance ms",
-          "data": 850
+          "data": 866
         },
         {
           "label": "en-zh feedback latency ms",
-          "data": 68
+          "data": 76
         }
       ],
       "consoleErrors": [],
@@ -2868,8 +2868,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:04.726Z",
-      "durationMs": 1716
+      "startedAt": "2026-12-21T15:55:36.486Z",
+      "durationMs": 1732
     },
     {
       "id": "ANS-02",
@@ -2890,7 +2890,7 @@
         {
           "name": "wrong feedback shows the correct answer/meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: n. 说话；谈话 OK"
+          "detail": "Not quite. Correct meaning: n. 写作 OK"
         },
         {
           "name": "wrong answer shows no LEARNED badge",
@@ -2951,8 +2951,8 @@
         "qa/artifacts/screenshots/ans-02-wrong-feedback-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:06.442Z",
-      "durationMs": 5308
+      "startedAt": "2026-12-21T15:55:38.218Z",
+      "durationMs": 5256
     },
     {
       "id": "ANS-02",
@@ -3034,8 +3034,8 @@
         "qa/artifacts/screenshots/ans-02-wrong-feedback-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:11.750Z",
-      "durationMs": 5166
+      "startedAt": "2026-12-21T15:55:43.475Z",
+      "durationMs": 5215
     },
     {
       "id": "ANS-06",
@@ -3100,8 +3100,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:16.916Z",
-      "durationMs": 5373
+      "startedAt": "2026-12-21T15:55:48.691Z",
+      "durationMs": 5424
     },
     {
       "id": "ANS-07",
@@ -3127,7 +3127,7 @@
         {
           "name": "live feedback text includes the correct meaning",
           "ok": true,
-          "detail": "Not quite. Correct meaning: v. 说 OK"
+          "detail": "Not quite. Correct meaning: n. 拼写 OK"
         },
         {
           "name": "keyboard Enter on OK advances to the next question",
@@ -3161,8 +3161,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:22.289Z",
-      "durationMs": 959
+      "startedAt": "2026-12-21T15:55:54.115Z",
+      "durationMs": 985
     },
     {
       "id": "COMBO-01",
@@ -3242,8 +3242,8 @@
         "qa/artifacts/screenshots/combo-01-combo-x3-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:23.249Z",
-      "durationMs": 2920
+      "startedAt": "2026-12-21T15:55:55.100Z",
+      "durationMs": 2961
     },
     {
       "id": "COUNT-07",
@@ -3279,7 +3279,7 @@
         {
           "name": "progress embeds the same completed session (4/6)",
           "ok": true,
-          "detail": "[{\"id\":\"7dedbf5c-1380-4d49-803e-9d0324ddf56e\",\"c\":4,\"t\":6}]"
+          "detail": "[{\"id\":\"e70445e3-d394-4f4b-94ea-aefbd5fb5c07\",\"c\":4,\"t\":6}]"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3298,7 +3298,7 @@
           "data": {
             "title": "Nice progress!",
             "ring": "67% 4 / 6",
-            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries writing n. 写作 Meaning spelling n. 拼写 Meaning Review mistakes"
+            "text": "67% 4 / 6 TEST COMPLETE · LEARNING A LANGUAGE Nice progress! A little review will lock those entries in. You answered 4 of 6 correctly in Meaning match. Try again Back to Learning a Language Choose another topic Worth another look 2 entries speaking n. 说话；谈话 Meaning writing n. 写作 Meaning Review mistakes"
           }
         }
       ],
@@ -3309,8 +3309,8 @@
         "qa/artifacts/screenshots/count-07-results-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:26.169Z",
-      "durationMs": 2904
+      "startedAt": "2026-12-21T15:55:58.061Z",
+      "durationMs": 2954
     },
     {
       "id": "MISTAKE-05",
@@ -3388,8 +3388,8 @@
         "qa/artifacts/screenshots/mistake-05-two-mistakes-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:29.073Z",
-      "durationMs": 1761
+      "startedAt": "2026-12-21T15:56:01.015Z",
+      "durationMs": 1755
     },
     {
       "id": "MISTAKE-04",
@@ -3537,8 +3537,8 @@
         "qa/artifacts/screenshots/mistake-04-empty-error-state-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:30.834Z",
-      "durationMs": 6189
+      "startedAt": "2026-12-21T15:56:02.770Z",
+      "durationMs": 6226
     },
     {
       "id": "AUDIO-01",
@@ -3600,8 +3600,8 @@
         "qa/artifacts/screenshots/audio-01-en-zh-toolbar-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:37.024Z",
-      "durationMs": 2856
+      "startedAt": "2026-12-21T15:56:08.996Z",
+      "durationMs": 2887
     },
     {
       "id": "AUDIO-01",
@@ -3663,8 +3663,8 @@
         "qa/artifacts/screenshots/audio-01-en-zh-toolbar-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:39.880Z",
-      "durationMs": 2805
+      "startedAt": "2026-12-21T15:56:11.883Z",
+      "durationMs": 2803
     },
     {
       "id": "AUDIO-02",
@@ -3750,8 +3750,8 @@
         "qa/artifacts/screenshots/audio-02-switch-failure-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:42.685Z",
-      "durationMs": 3692
+      "startedAt": "2026-12-21T15:56:14.686Z",
+      "durationMs": 3781
     },
     {
       "id": "AUDIO-03",
@@ -3762,7 +3762,7 @@
         {
           "name": "Q1 display auto-speaks the English word exactly once",
           "ok": true,
-          "detail": "[\"writing\"]"
+          "detail": "[\"say\"]"
         },
         {
           "name": "auto speech uses en-GB at rate 0.85 and never speaks the Chinese clue",
@@ -3777,7 +3777,7 @@
         {
           "name": "Q2 display auto-speaks its headword once (2 events total)",
           "ok": true,
-          "detail": "[\"writing\",\"speaking\"]"
+          "detail": "[\"say\",\"writing\"]"
         },
         {
           "name": "revisiting Q1 does not re-speak the word",
@@ -3807,12 +3807,12 @@
         {
           "name": "the next newly displayed question (Q4) is auto-spoken once",
           "ok": true,
-          "detail": "[\"writing\",\"speaking\",\"spelling\"]"
+          "detail": "[\"say\",\"writing\",\"speaking\"]"
         },
         {
           "name": "root-group en-zh prompt auto-speaks its morpheme once (en-GB)",
           "ok": true,
-          "detail": "{\"got\":[\"mis-\"],\"expected\":\"mis-\"}"
+          "detail": "{\"got\":[\"col-\"],\"expected\":\"col-\"}"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3833,8 +3833,8 @@
         "qa/artifacts/screenshots/audio-03-q1-spoken-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:46.377Z",
-      "durationMs": 7568
+      "startedAt": "2026-12-21T15:56:18.467Z",
+      "durationMs": 7575
     },
     {
       "id": "AUDIO-04",
@@ -3850,7 +3850,7 @@
         {
           "name": "manual audio button speaks the current word (en-GB)",
           "ok": true,
-          "detail": "{\"text\":\"writing\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797853795292}"
+          "detail": "{\"text\":\"writing\",\"lang\":\"en-GB\",\"rate\":0.85,\"at\":1797868587399}"
         },
         {
           "name": "auto-play off: Q2 display does not auto-speak",
@@ -3865,7 +3865,7 @@
         {
           "name": "Q3 (first new question after enabling) is auto-spoken once",
           "ok": true,
-          "detail": "[\"writing\",\"reading\"]"
+          "detail": "[\"writing\",\"vocabulary\"]"
         },
         {
           "name": "no unexpected console/page errors",
@@ -3886,8 +3886,8 @@
         "qa/artifacts/screenshots/audio-04-manual-audio-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:53.945Z",
-      "durationMs": 4232
+      "startedAt": "2026-12-21T15:56:26.042Z",
+      "durationMs": 4241
     },
     {
       "id": "AUDIO-05",
@@ -3962,8 +3962,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:49:58.177Z",
-      "durationMs": 5082
+      "startedAt": "2026-12-21T15:56:30.283Z",
+      "durationMs": 5129
     },
     {
       "id": "AUDIO-06",
@@ -3994,7 +3994,7 @@
         {
           "name": "mixed: only en-zh prompts auto-speak (zh-en/spelling silent); all 6 questions observed",
           "ok": true,
-          "detail": "{\"seenModes\":[\"en-zh\",\"spelling\",\"zh-en\",\"spelling\",\"en-zh\",\"zh-en\"],\"observed\":[{\"i\":1,\"mode\":\"en-zh\",\"prompt\":\"say\",\"spoken\":[\"say\"]},{\"i\":2,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"say\"]},{\"i\":3,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"say\"]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"say\"]},{\"i\":5,\"mode\":\"en-zh\",\"prompt\":\"writing\",\"spoken\":[\"say\",\"writing\"]},{\"i\":6,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"say\",\"writing\"]}]}"
+          "detail": "{\"seenModes\":[\"zh-en\",\"spelling\",\"en-zh\",\"spelling\",\"zh-en\",\"en-zh\"],\"observed\":[{\"i\":1,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[]},{\"i\":2,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[]},{\"i\":3,\"mode\":\"en-zh\",\"prompt\":\"vocabulary\",\"spoken\":[\"vocabulary\"]},{\"i\":4,\"mode\":\"spelling\",\"prompt\":null,\"spoken\":[\"vocabulary\"]},{\"i\":5,\"mode\":\"zh-en\",\"prompt\":null,\"spoken\":[\"vocabulary\"]},{\"i\":6,\"mode\":\"en-zh\",\"prompt\":\"reading\",\"spoken\":[\"vocabulary\",\"reading\"]}]}"
         },
         {
           "name": "SpeechSynthesis missing: no automatic speak attempt",
@@ -4043,26 +4043,22 @@
           "data": [
             {
               "i": 1,
-              "mode": "en-zh",
-              "prompt": "say",
-              "spoken": [
-                "say"
-              ]
+              "mode": "zh-en",
+              "prompt": null,
+              "spoken": []
             },
             {
               "i": 2,
               "mode": "spelling",
               "prompt": null,
-              "spoken": [
-                "say"
-              ]
+              "spoken": []
             },
             {
               "i": 3,
-              "mode": "zh-en",
-              "prompt": null,
+              "mode": "en-zh",
+              "prompt": "vocabulary",
               "spoken": [
-                "say"
+                "vocabulary"
               ]
             },
             {
@@ -4070,25 +4066,24 @@
               "mode": "spelling",
               "prompt": null,
               "spoken": [
-                "say"
+                "vocabulary"
               ]
             },
             {
               "i": 5,
-              "mode": "en-zh",
-              "prompt": "writing",
+              "mode": "zh-en",
+              "prompt": null,
               "spoken": [
-                "say",
-                "writing"
+                "vocabulary"
               ]
             },
             {
               "i": 6,
-              "mode": "zh-en",
-              "prompt": null,
+              "mode": "en-zh",
+              "prompt": "reading",
               "spoken": [
-                "say",
-                "writing"
+                "vocabulary",
+                "reading"
               ]
             }
           ]
@@ -4099,8 +4094,8 @@
       "filteredNoise": [],
       "screenshots": [],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:03.259Z",
-      "durationMs": 12875
+      "startedAt": "2026-12-21T15:56:35.412Z",
+      "durationMs": 12965
     },
     {
       "id": "UI-08",
@@ -4307,8 +4302,8 @@
         "qa/artifacts/screenshots/ui-08-auth-register-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:16.134Z",
-      "durationMs": 12378
+      "startedAt": "2026-12-21T15:56:48.377Z",
+      "durationMs": 12511
     },
     {
       "id": "UI-08",
@@ -4500,8 +4495,8 @@
         "qa/artifacts/screenshots/ui-08-auth-register-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:28.512Z",
-      "durationMs": 11257
+      "startedAt": "2026-12-21T15:57:00.888Z",
+      "durationMs": 11407
     },
     {
       "id": "PROG-02",
@@ -4512,12 +4507,12 @@
         {
           "name": "initial UI matches API (metrics + review rows + session rows)",
           "ok": true,
-          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"8fabc716-4567-4c63-bedd-26faf4932027\"]}}"
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"d51fd36f-d8f7-484b-9a85-dcb890822849\"]}}"
         },
         {
           "name": "initial state has a learned entry, an active mistake and a completed test",
           "ok": true,
-          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"8fabc716-4567-4c63-bedd-26faf4932027\"]}"
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"d51fd36f-d8f7-484b-9a85-dcb890822849\"]}"
         },
         {
           "name": "review card lists the active mistake term",
@@ -4579,7 +4574,7 @@
                 "able"
               ],
               "sessions": [
-                "8fabc716-4567-4c63-bedd-26faf4932027"
+                "d51fd36f-d8f7-484b-9a85-dcb890822849"
               ]
             },
             "ui": {
@@ -4603,8 +4598,8 @@
         "qa/artifacts/screenshots/prog-02-fresh-context-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:39.769Z",
-      "durationMs": 3727
+      "startedAt": "2026-12-21T15:57:12.296Z",
+      "durationMs": 3735
     },
     {
       "id": "PROG-02",
@@ -4615,12 +4610,12 @@
         {
           "name": "initial UI matches API (metrics + review rows + session rows)",
           "ok": true,
-          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"5c80d7f2-dc97-4d8e-8d0f-ca0d119bb577\"]}}"
+          "detail": "{\"ui\":{\"metrics\":{\"Explored\":\"3\",\"Accuracy\":\"75%\",\"Learned\":\"1\",\"Tests\":\"1\"},\"reviewText\":\"able adj. 有能力的\",\"reviewRows\":1,\"sessionRows\":1},\"api\":{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"003fa080-53c5-4b43-a8c4-81807498a8fc\"]}}"
         },
         {
           "name": "initial state has a learned entry, an active mistake and a completed test",
           "ok": true,
-          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"5c80d7f2-dc97-4d8e-8d0f-ca0d119bb577\"]}"
+          "detail": "{\"practised\":3,\"accuracy\":75,\"learned\":1,\"tests\":1,\"totalAnswers\":4,\"mistakes\":[\"able\"],\"sessions\":[\"003fa080-53c5-4b43-a8c4-81807498a8fc\"]}"
         },
         {
           "name": "review card lists the active mistake term",
@@ -4682,7 +4677,7 @@
                 "able"
               ],
               "sessions": [
-                "5c80d7f2-dc97-4d8e-8d0f-ca0d119bb577"
+                "003fa080-53c5-4b43-a8c4-81807498a8fc"
               ]
             },
             "ui": {
@@ -4706,8 +4701,8 @@
         "qa/artifacts/screenshots/prog-02-fresh-context-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:43.496Z",
-      "durationMs": 3546
+      "startedAt": "2026-12-21T15:57:16.031Z",
+      "durationMs": 3568
     },
     {
       "id": "UI-09",
@@ -4888,8 +4883,8 @@
         "qa/artifacts/screenshots/ui-09-boot-error-zh-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:47.042Z",
-      "durationMs": 3494
+      "startedAt": "2026-12-21T15:57:19.599Z",
+      "durationMs": 3474
     },
     {
       "id": "UI-09",
@@ -5070,8 +5065,8 @@
         "qa/artifacts/screenshots/ui-09-boot-error-zh-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:50.536Z",
-      "durationMs": 3264
+      "startedAt": "2026-12-21T15:57:23.073Z",
+      "durationMs": 3281
     },
     {
       "id": "UI-10",
@@ -5097,12 +5092,12 @@
         {
           "name": "Home (中文): metrics panel aria 进度概览 with labels 已练习/已学会/正确率",
           "ok": true,
-          "detail": "[{\"label\":\"已练习\",\"value\":\"3\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"正确率\",\"value\":\"75%\"}]"
+          "detail": "[{\"label\":\"已练习\",\"value\":\"2\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"正确率\",\"value\":\"75%\"}]"
         },
         {
           "name": "Home (中文): English system copy gone (Test your KET words / Explored / Start test / Word of the day)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_7rjvs1l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 0% 1,486 "
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_gklw21l A2 Key 词汇训练 测试你的 KET 词汇。 选择一个词库，做一次小测，看看哪些词已经记住。 每日一词 park n. 公园; v 停放 30 个单元 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 0% 1,486 "
         },
         {
           "name": "Home (中文): word-of-the-day aria-label is 每日一词：<term>",
@@ -5117,7 +5112,7 @@
         {
           "name": "Home (中文): account trigger aria-label is 账户菜单：<username>",
           "ok": true,
-          "detail": "账户菜单：qa_ui10_7rjvs1l"
+          "detail": "账户菜单：qa_ui10_gklw21l"
         },
         {
           "name": "Home (中文): no horizontal overflow",
@@ -5127,12 +5122,12 @@
         {
           "name": "account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录",
           "ok": true,
-          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_7rjvs1l qa_ui10_7rjvs1l@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
+          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_gklw21l qa_ui10_gklw21l@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
         },
         {
           "name": "library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
           "ok": true,
-          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_7rjvs1l 首页 词库 01 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 1,486 个词条 30 个单元 1 已学会 75% 正确率 0% 已学会 已学会 1 学习中 2 未开始 1483\"}"
+          "detail": "{\"launcher\":{\"selectedMode\":\"英译中 看英文单词，选择它的中文释义。\",\"href\":\"#/test/units/all/en-zh?count=10\",\"footer\":\"10 道题 · 英译中 · 共 1486 个词条可用 开始测试\",\"modeChoices\":[{\"name\":\"英译中\",\"pressed\":\"true\"},{\"name\":\"中译英\",\"pressed\":\"false\"},{\"name\":\"拼写\",\"pressed\":\"false\"},{\"name\":\"混合挑战\",\"pressed\":\"false\"}],\"countLabels\":[\"10\",\"20\"]},\"text\":\"跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_gklw21l 首页 词库 01 单元词汇 核心 KET 词汇表，按 30 个学习单元编排。 1,486 个词条 30 个单元 1 已学会 75% 正确率 0% 已学会 已学会 1 学习中 1 未开始 1484\"}"
         },
         {
           "name": "library (中文): no horizontal overflow",
@@ -5142,7 +5137,7 @@
         {
           "name": "group (中文): back link 全部单元, filter chips and launcher chrome are Chinese",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_7rjvs1l 全部单元 词库 01 词库 01 · 单元词汇 01 Unit 01 本单元包含 58 个词条。可以单独测试，也可以在下方浏览完整列表。 2% 已学会 已学会 1 学习中 2 未开始 55 快速"
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_gklw21l 全部单元 词库 01 词库 01 · 单元词汇 01 Unit 01 本单元包含 58 个词条。可以单独测试，也可以在下方浏览完整列表。 2% 已学会 已学会 1 学习中 1 未开始 56 快速"
         },
         {
           "name": "group (中文): count group aria-label 题目数量 exposes 10/20/全部 with 10 selected",
@@ -5162,7 +5157,7 @@
         {
           "name": "quiz (中文): counter 第 1 / 10 题, no prompt meta/hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar",
           "ok": true,
-          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 alone A n. 女演员 B adv. 独自地; adj 独自的 C adj. 全部的; n 全部 D v. 同意，赞成 本轮进"
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 activity A n. 回答；答案; v 回答 B n. 活动 C prep/adv. 穿过，越过，横过；在对面 D n. 建议"
         },
         {
           "name": "quiz (中文): answers group 答案选项, Previous/Next are 上一题/下一题 in 题目导航 (disabled at Q1 / until answered)",
@@ -5172,7 +5167,7 @@
         {
           "name": "quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button",
           "ok": true,
-          "detail": "朗读 alone"
+          "detail": "朗读 activity"
         },
         {
           "name": "quiz (中文): metrics labels 答对/正确率/连击/已学会; round progress 本轮进度",
@@ -5182,7 +5177,7 @@
         {
           "name": "quiz (中文): English system copy gone (Question 1 of / Choose the correct / Auto-play / Round progress / Previous / Next)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 alone A n. 女演员 B adv. 独自地; adj 独自的 C adj. 全部的; n 全部 D v. 同意，赞成 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击 1 已学会"
+          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 activity A n. 回答；答案; v 回答 B n. 活动 C prep/adv. 穿过，越过，横过；在对面 D n. 建议；劝告 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击"
         },
         {
           "name": "quiz en-zh (中文): no horizontal overflow",
@@ -5202,7 +5197,7 @@
         {
           "name": "quiz (中文): wrong answer shows 答错了。, 正确释义：<gloss>, error icon and 确定",
           "ok": true,
-          "detail": "答错了。 正确释义： n. 冒险；奇遇 确定"
+          "detail": "答错了。 正确释义： adj. 害怕的 确定"
         },
         {
           "name": "quiz (中文): wrong answer waits (does not auto-advance after the 800ms delay)",
@@ -5247,12 +5242,12 @@
         {
           "name": "spelling quiz (中文): wrong spelling shows 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定",
           "ok": true,
-          "detail": "答错了。 正确答案： anything pron. 任何事物，无论何事 你的答案：zzzzqqq 确定"
+          "detail": "答错了。 正确答案： afford v. 买得起；承担得起，足以，经得起 你的答案：zzzzqqq 确定"
         },
         {
           "name": "spelling quiz: live EN switch re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: / OK)",
           "ok": true,
-          "detail": "Not quite. Correct answer: anything pron. 任何事物，无论何事 You wrote: zzzzqqq OK"
+          "detail": "Not quite. Correct answer: afford v. 买得起；承担得起，足以，经得起 You wrote: zzzzqqq OK"
         },
         {
           "name": "spelling quiz: live 中文 switch re-translates the feedback back and keeps the recorded wrong answer",
@@ -5267,12 +5262,12 @@
         {
           "name": "progress (中文): h1 学习进度, metrics 已练习/正确率/已学会/测试次数",
           "ok": true,
-          "detail": "[{\"label\":\"已练习\",\"value\":\"6\"},{\"label\":\"正确率\",\"value\":\"57%\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"测试次数\",\"value\":\"1\"}]"
+          "detail": "[{\"label\":\"已练习\",\"value\":\"5\"},{\"label\":\"正确率\",\"value\":\"57%\"},{\"label\":\"已学会\",\"value\":\"1\"},{\"label\":\"测试次数\",\"value\":\"1\"}]"
         },
         {
           "name": "progress (中文): dashboard headings + chart legend/table copy are Chinese",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_7rjvs1l 学习进度 每一次答题都会保存到你的账户。 全部词库 单元 话题 词根 6 已练习 57% 正确率 1 已学会 1 测试次数 每日进度 近 30 天 · 全部词库 答题数 答对数 近 30 天共 "
+          "detail": "跳到主要内容 K KET Words 单元 话题 词根 错题 进度 开始测试 EN 中文 Q qa_ui10_gklw21l 学习进度 每一次答题都会保存到你的账户。 全部词库 单元 话题 词根 5 已练习 57% 正确率 1 已学会 1 测试次数 每日进度 近 30 天 · 全部词库 答题数 答对数 近 30 天共 "
         },
         {
           "name": "progress (中文): daily chart aria-label is localized (近 30 天每日进度：答题 N 道，答对 N 道。)",
@@ -5287,7 +5282,7 @@
         {
           "name": "progress (中文): review rows + session rows match the server data; review aria-labels are 复习 <term>：...",
           "ok": true,
-          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 anything：pron 任何事物，无论何事，位于 Unit 01\",\"复习 adventure：n 冒险；奇遇，位于 Unit 01\"]}"
+          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 afford：v 买得起；承担得起，足以，经得起，位于 Unit 01\",\"复习 afraid：adj 害怕的，位于 Unit 01\"]}"
         },
         {
           "name": "progress (中文): no day-streak wording (连续 N 天 / 打卡 / 每日练习 / streak)",
@@ -5371,8 +5366,8 @@
         "qa/artifacts/screenshots/ui-10-empty-retest-error-zh-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:50:53.800Z",
-      "durationMs": 12359
+      "startedAt": "2026-12-21T15:57:26.354Z",
+      "durationMs": 12326
     },
     {
       "id": "UI-10",
@@ -5418,7 +5413,7 @@
         {
           "name": "Home (中文): account trigger aria-label is 账户菜单：<username>",
           "ok": true,
-          "detail": "账户菜单：qa_ui10_7rtf31n"
+          "detail": "账户菜单：qa_ui10_gkveg1n"
         },
         {
           "name": "Home (中文): no horizontal overflow",
@@ -5428,7 +5423,7 @@
         {
           "name": "account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录",
           "ok": true,
-          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_7rtf31n qa_ui10_7rtf31n@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
+          "detail": "[\"英译中\",\"中译英\",\"拼写\",\"混合挑战\"] | qa_ui10_gkveg1n qa_ui10_gkveg1n@ketwords.test 默认测试模式 测试启动器会默认选中此题型，每次测试前仍可更改。 英译中 中译英 拼写 混合挑战 自动播放发音 在英译中测试中自动朗读英文单词 背景音效 答题反馈提示音；单词朗读不受影响 退"
         },
         {
           "name": "library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh",
@@ -5463,7 +5458,7 @@
         {
           "name": "quiz (中文): counter 第 1 / 10 题, no prompt meta/hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar",
           "ok": true,
-          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 answer A adj. 害怕的 B n. 地址 C n. 回答；答案; v 回答 D n. 音乐专辑 本轮进度 1 / 10 上"
+          "detail": "{\"switches\":1,\"groupLabels\":[\"语言\"],\"buttons\":[{\"text\":\"EN\",\"pressed\":\"false\"},{\"text\":\"中文\",\"pressed\":\"true\"}],\"htmlLang\":\"zh-CN\",\"stored\":\"zh\",\"title\":\"Unit 01 · 英译中 · KET Words\"} | 跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 apple A n. 苹果 B adj/pron. 一些，一点；无论哪个 C n. 女演员 D adj. 全部的; n 全部 本轮进"
         },
         {
           "name": "quiz (中文): answers group 答案选项, Previous/Next are 上一题/下一题 in 题目导航 (disabled at Q1 / until answered)",
@@ -5473,7 +5468,7 @@
         {
           "name": "quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button",
           "ok": true,
-          "detail": "朗读 answer"
+          "detail": "朗读 apple"
         },
         {
           "name": "quiz (中文): metrics labels 答对/正确率/连击/已学会; round progress 本轮进度",
@@ -5483,7 +5478,7 @@
         {
           "name": "quiz (中文): English system copy gone (Question 1 of / Choose the correct / Auto-play / Round progress / Previous / Next)",
           "ok": true,
-          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 answer A adj. 害怕的 B n. 地址 C n. 回答；答案; v 回答 D n. 音乐专辑 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击 1 已学会"
+          "detail": "跳到主要内容 K KET Words Unit 01 英译中 自动朗读 背景音效 EN 中文 退出 单元词汇 · 英译中测试 第 1 / 10 题 apple A n. 苹果 B adj/pron. 一些，一点；无论哪个 C n. 女演员 D adj. 全部的; n 全部 本轮进度 1 / 10 上一题 下一题 0 答对 — 正确率 x0 连击 1 已学会"
         },
         {
           "name": "quiz en-zh (中文): no horizontal overflow",
@@ -5503,7 +5498,7 @@
         {
           "name": "quiz (中文): wrong answer shows 答错了。, 正确释义：<gloss>, error icon and 确定",
           "ok": true,
-          "detail": "答错了。 正确释义： v. 增加；加起来; n 加法 确定"
+          "detail": "答错了。 正确释义： adj/pron. 一些，一点；无论哪个 确定"
         },
         {
           "name": "quiz (中文): wrong answer waits (does not auto-advance after the 800ms delay)",
@@ -5548,12 +5543,12 @@
         {
           "name": "spelling quiz (中文): wrong spelling shows 答错了。 + 正确答案：<term> + 你的答案：zzzzqqq + 确定",
           "ok": true,
-          "detail": "答错了。 正确答案： again adv. 再一次，又 你的答案：zzzzqqq 确定"
+          "detail": "答错了。 正确答案： address n. 地址 你的答案：zzzzqqq 确定"
         },
         {
           "name": "spelling quiz: live EN switch re-translates the recorded feedback (Not quite. / Correct answer: / You wrote: / OK)",
           "ok": true,
-          "detail": "Not quite. Correct answer: again adv. 再一次，又 You wrote: zzzzqqq OK"
+          "detail": "Not quite. Correct answer: address n. 地址 You wrote: zzzzqqq OK"
         },
         {
           "name": "spelling quiz: live 中文 switch re-translates the feedback back and keeps the recorded wrong answer",
@@ -5588,7 +5583,7 @@
         {
           "name": "progress (中文): review rows + session rows match the server data; review aria-labels are 复习 <term>：...",
           "ok": true,
-          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 again：adv 再一次，又，位于 Unit 01\",\"复习 add：v 增加；加起来; n 加法，位于 Unit 01\"]}"
+          "detail": "{\"expectedReviewRows\":3,\"expectedSessionRows\":1,\"reviewArias\":[\"复习 address：n 地址，位于 Unit 01\",\"复习 any：adj/pron 一些，一点；无论哪个，位于 Unit 01\"]}"
         },
         {
           "name": "progress (中文): no day-streak wording (连续 N 天 / 打卡 / 每日练习 / streak)",
@@ -5672,8 +5667,8 @@
         "qa/artifacts/screenshots/ui-10-empty-retest-error-zh-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:51:06.159Z",
-      "durationMs": 11602
+      "startedAt": "2026-12-21T15:57:38.680Z",
+      "durationMs": 11678
     },
     {
       "id": "UI-11",
@@ -5684,7 +5679,7 @@
         {
           "name": "fresh account: GET /api/auth/me returns defaultMode \"en-zh\" in the 6-key User JSON",
           "ok": true,
-          "detail": "{\"id\":\"bceb822d-8a5e-4db7-a9f3-1c6ba4ef1e2e\",\"username\":\"qa_ui11_7s2dd1p\",\"email\":\"qa_ui11_7s2dd1p@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T11:51:17.840Z\"}"
+          "detail": "{\"id\":\"7eb049b9-38f5-4235-82a6-5db4693eb22e\",\"username\":\"qa_ui11_gl4eu1p\",\"email\":\"qa_ui11_gl4eu1p@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T15:57:50.444Z\"}"
         },
         {
           "name": "topbar Start test honors the account default: #/test/units/all/en-zh?count=10",
@@ -5777,8 +5772,8 @@
         "qa/artifacts/screenshots/ui-11-mistakes-default-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:51:17.761Z",
-      "durationMs": 4725
+      "startedAt": "2026-12-21T15:57:50.358Z",
+      "durationMs": 4748
     },
     {
       "id": "UI-11",
@@ -5789,7 +5784,7 @@
         {
           "name": "fresh account: GET /api/auth/me returns defaultMode \"en-zh\" in the 6-key User JSON",
           "ok": true,
-          "detail": "{\"id\":\"196aa8bd-c550-4880-8c96-13f72a108505\",\"username\":\"qa_ui11_7s60m1q\",\"email\":\"qa_ui11_7s60m1q@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T11:51:22.562Z\"}"
+          "detail": "{\"id\":\"3944c5df-967d-4305-88f0-b3b54e7934e3\",\"username\":\"qa_ui11_gl82q1q\",\"email\":\"qa_ui11_gl82q1q@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"en-zh\",\"createdAt\":\"2026-12-21T15:57:55.194Z\"}"
         },
         {
           "name": "topbar Start test honors the account default: #/test/units/all/en-zh?count=10",
@@ -5882,8 +5877,8 @@
         "qa/artifacts/screenshots/ui-11-mistakes-default-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:51:22.486Z",
-      "durationMs": 4408
+      "startedAt": "2026-12-21T15:57:55.106Z",
+      "durationMs": 4416
     },
     {
       "id": "UI-12",
@@ -5954,7 +5949,7 @@
         {
           "name": "every default-mode PATCH sent only {defaultMode} (6 changes) and autoPlayAudio stayed false",
           "ok": true,
-          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"421539e8-f757-42e1-9349-e16832ef7f47\",\"username\":\"qa_ui12_7s9f31r\",\"email\":\"qa_ui12_7s9f31r@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T11:51:26.980Z\"}}"
+          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"2888649e-0f6a-4924-8da2-a51c863e3d5e\",\"username\":\"qa_ui12_glbhe1r\",\"email\":\"qa_ui12_glbhe1r@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T15:57:59.609Z\"}}"
         },
         {
           "name": "after reload: account select shows persisted mixed and the launcher selects Mixed challenge",
@@ -5996,8 +5991,8 @@
         "qa/artifacts/screenshots/ui-12-account-menu-mixed-desktop.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:51:26.894Z",
-      "durationMs": 5712
+      "startedAt": "2026-12-21T15:57:59.522Z",
+      "durationMs": 5738
     },
     {
       "id": "UI-12",
@@ -6068,7 +6063,7 @@
         {
           "name": "every default-mode PATCH sent only {defaultMode} (6 changes) and autoPlayAudio stayed false",
           "ok": true,
-          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"4e8e3c27-8b2c-46bf-a889-2a337caba063\",\"username\":\"qa_ui12_7sdtq1s\",\"email\":\"qa_ui12_7sdtq1s@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T11:51:32.687Z\"}}"
+          "detail": "{\"patches\":[{\"defaultMode\":\"zh-en\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"},{\"defaultMode\":\"en-zh\"},{\"defaultMode\":\"spelling\"},{\"defaultMode\":\"mixed\"}],\"me\":{\"id\":\"0112fe0e-aee0-4343-b213-5748614e74d8\",\"username\":\"qa_ui12_glfws1s\",\"email\":\"qa_ui12_glfws1s@ketwords.test\",\"autoPlayAudio\":false,\"defaultMode\":\"mixed\",\"createdAt\":\"2026-12-21T15:58:05.337Z\"}}"
         },
         {
           "name": "after reload: account select shows persisted mixed and the launcher selects Mixed challenge",
@@ -6110,8 +6105,943 @@
         "qa/artifacts/screenshots/ui-12-account-menu-mixed-mobile.png"
       ],
       "exception": null,
-      "startedAt": "2026-12-21T11:51:32.606Z",
-      "durationMs": 5664
+      "startedAt": "2026-12-21T15:58:05.260Z",
+      "durationMs": 5611
+    },
+    {
+      "id": "GARDEN-01",
+      "title": "group cards: explore garland at 0% / partial / 100% + full bloom only when every entry is learned (EN/中文, dark/light, reduced motion, aria, no overflow)",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "topics library: 43 group cards, each with exactly one explore-garland progressbar",
+          "ok": true,
+          "detail": "{\"cards\":43,\"wraps\":43,\"progressbars\":43}"
+        },
+        {
+          "name": "fresh user defaults: dark theme, EN copy",
+          "ok": true,
+          "detail": "dark/en"
+        },
+        {
+          "name": "garland states reflect only the seeded progress: 3 complete, 1 growing, 39 dormant",
+          "ok": true,
+          "detail": "{\"dormant\":39,\"growing\":1,\"complete\":3}"
+        },
+        {
+          "name": "exactly one group (topic-30, all entries learned) has the full-bloom layer and card",
+          "ok": true,
+          "detail": "{\"layers\":1,\"cards\":1,\"owners\":[\"#/topics/topic-30\"]}"
+        },
+        {
+          "name": "0% (topic-41): dormant garland — 0/7, 0% progress var, no grown leaves, no blossoms, ring hidden, dashed track visible",
+          "ok": true,
+          "detail": "{\"role\":\"progressbar\",\"ariaLabel\":\"Measurements: 0 of 7 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"7\",\"valuenow\":\"0\",\"valuetext\":\"0%\",\"progressVar\":\"0\",\"leaves\":10,\"grown\":0,\"blossoms\":0,\"ringOpacity\":\"0\",\"trackOpacity\":\"0.9\",\"pointerEvents\":\"none\",\"rect\":{\"x\":160,\"y\":2824.5,\"w\":269.5,\"h\":166.7},\"className\":\"garden-garland garden-garland--dormant\"}"
+        },
+        {
+          "name": "0% (topic-41): progressbar aria + card aria are coherent (0 learned, 0 of 7 explored, no bloom claim)",
+          "ok": true,
+          "detail": "Measurements: 0 of 7 entries explored"
+        },
+        {
+          "name": "partial (topic-14, 3/6): growing garland at 50% with 5 of 10 leaves grown and no blossoms",
+          "ok": true,
+          "detail": "{\"role\":\"progressbar\",\"ariaLabel\":\"Learning a Language: 3 of 6 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"6\",\"valuenow\":\"3\",\"valuetext\":\"50%\",\"progressVar\":\"50\",\"leaves\":10,\"grown\":5,\"blossoms\":0,\"ringOpacity\":\"1\",\"trackOpacity\":\"0.9\",\"pointerEvents\":\"none\",\"rect\":{\"x\":443.5,\"y\":1518.7,\"w\":269.5,\"h\":166.7},\"className\":\"garden-garland garden-garland--growing\"}"
+        },
+        {
+          "name": "partial (topic-14): progressbar aria + card label say 3 of 6 explored / 0 learned and no bloom",
+          "ok": true,
+          "detail": "Learning a Language: 3 of 6 entries explored"
+        },
+        {
+          "name": "100% explored / 0 learned (topic-34): complete garland loop + 2 blossoms, but NO full bloom",
+          "ok": true,
+          "detail": "{\"garland\":{\"role\":\"progressbar\",\"ariaLabel\":\"Opinions and Suggestions: 8 of 8 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"8\",\"valuenow\":\"8\",\"valuetext\":\"100%\",\"progressVar\":\"100\",\"leaves\":10,\"grown\":10,\"blossoms\":2,\"ringOpacity\":\"1\",\"trackOpacity\":\"0\",\"pointerEvents\":\"none\",\"rect\":{\"x\":443.5,\"y\":2463.1,\"w\":269.5,\"h\":166.7},\"className\":\"garden-garland garden-garland--complete\"},\"bloom\":0}"
+        },
+        {
+          "name": "100% explored / 0 learned (topic-34): aria says 8 of 8 explored, 0 learned; garland label exact",
+          "ok": true,
+          "detail": "Opinions and Suggestions: 8 of 8 entries explored"
+        },
+        {
+          "name": "100% explored / 8 of 9 learned (topic-35): complete garland, NO full bloom",
+          "ok": true,
+          "detail": "{\"garland\":{\"role\":\"progressbar\",\"ariaLabel\":\"Greetings and Interjections: 9 of 9 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"9\",\"valuenow\":\"9\",\"valuetext\":\"100%\",\"progressVar\":\"100\",\"leaves\":10,\"grown\":10,\"blossoms\":2,\"ringOpacity\":\"1\",\"trackOpacity\":\"0\",\"pointerEvents\":\"none\",\"rect\":{\"x\":727,\"y\":2463.1,\"w\":269.5,\"h\":166.7},\"className\":\"garden-garland garden-garland--complete\"},\"bloom\":0}"
+        },
+        {
+          "name": "100% explored / 8 of 9 learned (topic-35): aria says 8 learned, 9 of 9 explored, no full-bloom claim",
+          "ok": true,
+          "detail": "Greetings and Interjections: 9 of 9 entries explored"
+        },
+        {
+          "name": "full bloom (topic-30, 7/7 learned): complete garland at 100%, 10 grown leaves, 2 blossoms",
+          "ok": true,
+          "detail": "{\"role\":\"progressbar\",\"ariaLabel\":\"Days of the Week: 7 of 7 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"7\",\"valuenow\":\"7\",\"valuetext\":\"100%\",\"progressVar\":\"100\",\"leaves\":10,\"grown\":10,\"blossoms\":2,\"ringOpacity\":\"1\",\"trackOpacity\":\"0\",\"pointerEvents\":\"none\",\"rect\":{\"x\":443.5,\"y\":2262,\"w\":269.5,\"h\":187.1},\"className\":\"garden-garland garden-garland--complete\"}"
+        },
+        {
+          "name": "full bloom (topic-30): card aria-label + visible meta agree (7 entries, 7 learned, 7 of 7 explored, full bloom)",
+          "ok": true,
+          "detail": "Days of the Week · 一周七天 · 7 entries · 7 learned · 7 of 7 explored · Full bloom: every entry learned"
+        },
+        {
+          "name": "full bloom (topic-30): card + halo layer present; card clips its meadow layers",
+          "ok": true,
+          "detail": "{\"bloomCount\":1,\"className\":\"group-card dash-card is-full-bloom\"}"
+        },
+        {
+          "name": "full bloom (topic-30): halo sits behind the card, expanded by 8px on every side, click-through",
+          "ok": true,
+          "detail": "{\"halo\":{\"x\":435.5,\"y\":2254,\"w\":285.5,\"h\":203.1},\"wrap\":{\"x\":443.5,\"y\":2262,\"w\":269.5,\"h\":187.1}}"
+        },
+        {
+          "name": "full bloom (topic-30): halo breathes in normal motion (6s garden-bloom-breathe)",
+          "ok": true,
+          "detail": "garden-bloom-breathe/6s"
+        },
+        {
+          "name": "all five checked cards: headings, counts and meta labels are not clipped and stay inside the card (only the sample line is intentionally ellipsized)",
+          "ok": true,
+          "detail": "labels inside cards"
+        },
+        {
+          "name": "all five checked cards: the sample line keeps its single-line ellipsis (overflow hidden, nowrap)",
+          "ok": true,
+          "detail": "ellipsis,ellipsis,ellipsis,ellipsis,ellipsis"
+        },
+        {
+          "name": "garland ring geometry follows each card exactly (no ring drift outside the card)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "topics library: no horizontal overflow (bloom halo does not widen the page)",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "garland overlays never steal pointer events from the card link",
+          "ok": true,
+          "detail": "pointer-events"
+        },
+        {
+          "name": "filtered topic-30: full-bloom card keeps its garland/bloom after search re-render",
+          "ok": true,
+          "detail": "{\"bloom\":1,\"grown\":10}"
+        },
+        {
+          "name": "中文: full-bloom card aria-label, meta and garland aria are localized (满园花开, 已学会 7 个, 已探索 7 / 7 个)",
+          "ok": true,
+          "detail": "Days of the Week：已探索 7 / 7 个词条"
+        },
+        {
+          "name": "中文: theme stays dark, full-bloom layer still present, html lang zh-CN",
+          "ok": true,
+          "detail": "group-card dash-card is-full-bloom"
+        },
+        {
+          "name": "中文: 43 cards, states unchanged (3 complete / 1 growing / 39 dormant), exactly one bloom",
+          "ok": true,
+          "detail": "{\"dormant\":39,\"growing\":1,\"complete\":3}"
+        },
+        {
+          "name": "中文: garland aria labels localized for complete / growing / dormant groups",
+          "ok": true,
+          "detail": "{\"almost\":\"Greetings and Interjections：已探索 9 / 9 个词条\",\"partial\":\"Learning a Language：已探索 3 / 6 个词条\",\"dormant\":\"Measurements：已探索 0 / 7 个词条\"}"
+        },
+        {
+          "name": "中文: non-bloom groups never claim 满园花开 even at 100% explored",
+          "ok": true,
+          "detail": "Greetings and Interjections · 招呼与感叹词 · 9 个词条 · 已学会 8 个 · 已探索 9 / 9 个"
+        },
+        {
+          "name": "中文: no horizontal overflow",
+          "ok": true,
+          "detail": "noOverflow"
+        },
+        {
+          "name": "theme toggle switches the library to light",
+          "ok": true,
+          "detail": "light"
+        },
+        {
+          "name": "light theme: states, garland and the single bloom layer are unchanged",
+          "ok": true,
+          "detail": "{\"dormant\":39,\"growing\":1,\"complete\":3}"
+        },
+        {
+          "name": "light theme: bloom card + halo use light tokens (backgrounds differ from dark), animation still applied",
+          "ok": true,
+          "detail": "{\"cardChanged\":true,\"haloChanged\":true}"
+        },
+        {
+          "name": "light theme: non-bloom groups still have no bloom layer",
+          "ok": true,
+          "detail": "no-bloom"
+        },
+        {
+          "name": "light theme: no horizontal overflow",
+          "ok": true,
+          "detail": "noOverflow"
+        },
+        {
+          "name": "reduced motion: full-bloom layer remains but its breathe animation is disabled (animation none, opacity 0.94)",
+          "ok": true,
+          "detail": "{\"animation\":\"none\",\"opacity\":\"0.94\"}"
+        },
+        {
+          "name": "reduced motion: card wrapper no longer lifts and its transition duration is collapsed to ~0 (global 0.01ms reduced-motion rule)",
+          "ok": true,
+          "detail": "none/1e-05s"
+        },
+        {
+          "name": "reduced motion: garland state + aria unchanged and no horizontal overflow",
+          "ok": true,
+          "detail": "Days of the Week: 7 of 7 entries explored"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "page totals (dark, EN)",
+          "data": {
+            "wraps": 43,
+            "cards": 43,
+            "progressbars": 43,
+            "byState": {
+              "dormant": 39,
+              "growing": 1,
+              "complete": 3
+            },
+            "bloomLayers": 1,
+            "fullBloomCards": 1,
+            "bloomOwners": [
+              "#/topics/topic-30"
+            ],
+            "theme": "dark",
+            "lang": "en"
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/garden-01-topics-garden-desktop.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-dark-desktop.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-zh-desktop.png",
+        "qa/artifacts/screenshots/garden-01-topics-garden-zh-desktop.png",
+        "qa/artifacts/screenshots/garden-01-partial-50-desktop.png",
+        "qa/artifacts/screenshots/garden-01-almost-complete-no-bloom-desktop.png",
+        "qa/artifacts/screenshots/garden-01-complete-no-bloom-desktop.png",
+        "qa/artifacts/screenshots/garden-01-zero-dormant-desktop.png",
+        "qa/artifacts/screenshots/garden-01-topics-garden-light-desktop.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-light-desktop.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-reduced-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T15:58:10.871Z",
+      "durationMs": 5907
+    },
+    {
+      "id": "GARDEN-01",
+      "title": "group cards: explore garland at 0% / partial / 100% + full bloom only when every entry is learned (EN/中文, dark/light, reduced motion, aria, no overflow)",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "topics library: 43 group cards, each with exactly one explore-garland progressbar",
+          "ok": true,
+          "detail": "{\"cards\":43,\"wraps\":43,\"progressbars\":43}"
+        },
+        {
+          "name": "fresh user defaults: dark theme, EN copy",
+          "ok": true,
+          "detail": "dark/en"
+        },
+        {
+          "name": "garland states reflect only the seeded progress: 3 complete, 1 growing, 39 dormant",
+          "ok": true,
+          "detail": "{\"dormant\":39,\"growing\":1,\"complete\":3}"
+        },
+        {
+          "name": "exactly one group (topic-30, all entries learned) has the full-bloom layer and card",
+          "ok": true,
+          "detail": "{\"layers\":1,\"cards\":1,\"owners\":[\"#/topics/topic-30\"]}"
+        },
+        {
+          "name": "0% (topic-41): dormant garland — 0/7, 0% progress var, no grown leaves, no blossoms, ring hidden, dashed track visible",
+          "ok": true,
+          "detail": "{\"role\":\"progressbar\",\"ariaLabel\":\"Measurements: 0 of 7 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"7\",\"valuenow\":\"0\",\"valuetext\":\"0%\",\"progressVar\":\"0\",\"leaves\":10,\"grown\":0,\"blossoms\":0,\"ringOpacity\":\"0\",\"trackOpacity\":\"0.9\",\"pointerEvents\":\"none\",\"rect\":{\"x\":20,\"y\":8404.7,\"w\":350,\"h\":158.7},\"className\":\"garden-garland garden-garland--dormant\"}"
+        },
+        {
+          "name": "0% (topic-41): progressbar aria + card aria are coherent (0 learned, 0 of 7 explored, no bloom claim)",
+          "ok": true,
+          "detail": "Measurements: 0 of 7 entries explored"
+        },
+        {
+          "name": "partial (topic-14, 3/6): growing garland at 50% with 5 of 10 leaves grown and no blossoms",
+          "ok": true,
+          "detail": "{\"role\":\"progressbar\",\"ariaLabel\":\"Learning a Language: 3 of 6 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"6\",\"valuenow\":\"3\",\"valuetext\":\"50%\",\"progressVar\":\"50\",\"leaves\":10,\"grown\":5,\"blossoms\":0,\"ringOpacity\":\"1\",\"trackOpacity\":\"0.9\",\"pointerEvents\":\"none\",\"rect\":{\"x\":20,\"y\":3741.3,\"w\":350,\"h\":158.7},\"className\":\"garden-garland garden-garland--growing\"}"
+        },
+        {
+          "name": "partial (topic-14): progressbar aria + card label say 3 of 6 explored / 0 learned and no bloom",
+          "ok": true,
+          "detail": "Learning a Language: 3 of 6 entries explored"
+        },
+        {
+          "name": "100% explored / 0 learned (topic-34): complete garland loop + 2 blossoms, but NO full bloom",
+          "ok": true,
+          "detail": "{\"garland\":{\"role\":\"progressbar\",\"ariaLabel\":\"Opinions and Suggestions: 8 of 8 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"8\",\"valuenow\":\"8\",\"valuetext\":\"100%\",\"progressVar\":\"100\",\"leaves\":10,\"grown\":10,\"blossoms\":2,\"ringOpacity\":\"1\",\"trackOpacity\":\"0\",\"pointerEvents\":\"none\",\"rect\":{\"x\":20,\"y\":7195.7,\"w\":350,\"h\":158.7},\"className\":\"garden-garland garden-garland--complete\"},\"bloom\":0}"
+        },
+        {
+          "name": "100% explored / 0 learned (topic-34): aria says 8 of 8 explored, 0 learned; garland label exact",
+          "ok": true,
+          "detail": "Opinions and Suggestions: 8 of 8 entries explored"
+        },
+        {
+          "name": "100% explored / 8 of 9 learned (topic-35): complete garland, NO full bloom",
+          "ok": true,
+          "detail": "{\"garland\":{\"role\":\"progressbar\",\"ariaLabel\":\"Greetings and Interjections: 9 of 9 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"9\",\"valuenow\":\"9\",\"valuetext\":\"100%\",\"progressVar\":\"100\",\"leaves\":10,\"grown\":10,\"blossoms\":2,\"ringOpacity\":\"1\",\"trackOpacity\":\"0\",\"pointerEvents\":\"none\",\"rect\":{\"x\":20,\"y\":7368.4,\"w\":350,\"h\":158.7},\"className\":\"garden-garland garden-garland--complete\"},\"bloom\":0}"
+        },
+        {
+          "name": "100% explored / 8 of 9 learned (topic-35): aria says 8 learned, 9 of 9 explored, no full-bloom claim",
+          "ok": true,
+          "detail": "Greetings and Interjections: 9 of 9 entries explored"
+        },
+        {
+          "name": "full bloom (topic-30, 7/7 learned): complete garland at 100%, 10 grown leaves, 2 blossoms",
+          "ok": true,
+          "detail": "{\"role\":\"progressbar\",\"ariaLabel\":\"Days of the Week: 7 of 7 entries explored\",\"valuemin\":\"0\",\"valuemax\":\"7\",\"valuenow\":\"7\",\"valuetext\":\"100%\",\"progressVar\":\"100\",\"leaves\":10,\"grown\":10,\"blossoms\":2,\"ringOpacity\":\"1\",\"trackOpacity\":\"0\",\"pointerEvents\":\"none\",\"rect\":{\"x\":20,\"y\":6504.8,\"w\":350,\"h\":158.7},\"className\":\"garden-garland garden-garland--complete\"}"
+        },
+        {
+          "name": "full bloom (topic-30): card aria-label + visible meta agree (7 entries, 7 learned, 7 of 7 explored, full bloom)",
+          "ok": true,
+          "detail": "Days of the Week · 一周七天 · 7 entries · 7 learned · 7 of 7 explored · Full bloom: every entry learned"
+        },
+        {
+          "name": "full bloom (topic-30): card + halo layer present; card clips its meadow layers",
+          "ok": true,
+          "detail": "{\"bloomCount\":1,\"className\":\"group-card dash-card is-full-bloom\"}"
+        },
+        {
+          "name": "full bloom (topic-30): halo sits behind the card, expanded by 8px on every side, click-through",
+          "ok": true,
+          "detail": "{\"halo\":{\"x\":12,\"y\":6496.8,\"w\":366,\"h\":174.7},\"wrap\":{\"x\":20,\"y\":6504.8,\"w\":350,\"h\":158.7}}"
+        },
+        {
+          "name": "full bloom (topic-30): halo breathes in normal motion (6s garden-bloom-breathe)",
+          "ok": true,
+          "detail": "garden-bloom-breathe/6s"
+        },
+        {
+          "name": "all five checked cards: headings, counts and meta labels are not clipped and stay inside the card (only the sample line is intentionally ellipsized)",
+          "ok": true,
+          "detail": "labels inside cards"
+        },
+        {
+          "name": "all five checked cards: the sample line keeps its single-line ellipsis (overflow hidden, nowrap)",
+          "ok": true,
+          "detail": "ellipsis,ellipsis,ellipsis,ellipsis,ellipsis"
+        },
+        {
+          "name": "garland ring geometry follows each card exactly (no ring drift outside the card)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "topics library: no horizontal overflow (bloom halo does not widen the page)",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "garland overlays never steal pointer events from the card link",
+          "ok": true,
+          "detail": "pointer-events"
+        },
+        {
+          "name": "filtered topic-30: full-bloom card keeps its garland/bloom after search re-render",
+          "ok": true,
+          "detail": "{\"bloom\":1,\"grown\":10}"
+        },
+        {
+          "name": "中文: full-bloom card aria-label, meta and garland aria are localized (满园花开, 已学会 7 个, 已探索 7 / 7 个)",
+          "ok": true,
+          "detail": "Days of the Week：已探索 7 / 7 个词条"
+        },
+        {
+          "name": "中文: theme stays dark, full-bloom layer still present, html lang zh-CN",
+          "ok": true,
+          "detail": "group-card dash-card is-full-bloom"
+        },
+        {
+          "name": "中文: 43 cards, states unchanged (3 complete / 1 growing / 39 dormant), exactly one bloom",
+          "ok": true,
+          "detail": "{\"dormant\":39,\"growing\":1,\"complete\":3}"
+        },
+        {
+          "name": "中文: garland aria labels localized for complete / growing / dormant groups",
+          "ok": true,
+          "detail": "{\"almost\":\"Greetings and Interjections：已探索 9 / 9 个词条\",\"partial\":\"Learning a Language：已探索 3 / 6 个词条\",\"dormant\":\"Measurements：已探索 0 / 7 个词条\"}"
+        },
+        {
+          "name": "中文: non-bloom groups never claim 满园花开 even at 100% explored",
+          "ok": true,
+          "detail": "Greetings and Interjections · 招呼与感叹词 · 9 个词条 · 已学会 8 个 · 已探索 9 / 9 个"
+        },
+        {
+          "name": "中文: no horizontal overflow",
+          "ok": true,
+          "detail": "noOverflow"
+        },
+        {
+          "name": "theme toggle switches the library to light",
+          "ok": true,
+          "detail": "light"
+        },
+        {
+          "name": "light theme: states, garland and the single bloom layer are unchanged",
+          "ok": true,
+          "detail": "{\"dormant\":39,\"growing\":1,\"complete\":3}"
+        },
+        {
+          "name": "light theme: bloom card + halo use light tokens (backgrounds differ from dark), animation still applied",
+          "ok": true,
+          "detail": "{\"cardChanged\":true,\"haloChanged\":true}"
+        },
+        {
+          "name": "light theme: non-bloom groups still have no bloom layer",
+          "ok": true,
+          "detail": "no-bloom"
+        },
+        {
+          "name": "light theme: no horizontal overflow",
+          "ok": true,
+          "detail": "noOverflow"
+        },
+        {
+          "name": "reduced motion: full-bloom layer remains but its breathe animation is disabled (animation none, opacity 0.94)",
+          "ok": true,
+          "detail": "{\"animation\":\"none\",\"opacity\":\"0.94\"}"
+        },
+        {
+          "name": "reduced motion: card wrapper no longer lifts and its transition duration is collapsed to ~0 (global 0.01ms reduced-motion rule)",
+          "ok": true,
+          "detail": "none/1e-05s"
+        },
+        {
+          "name": "reduced motion: garland state + aria unchanged and no horizontal overflow",
+          "ok": true,
+          "detail": "Days of the Week: 7 of 7 entries explored"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "page totals (dark, EN)",
+          "data": {
+            "wraps": 43,
+            "cards": 43,
+            "progressbars": 43,
+            "byState": {
+              "dormant": 39,
+              "growing": 1,
+              "complete": 3
+            },
+            "bloomLayers": 1,
+            "fullBloomCards": 1,
+            "bloomOwners": [
+              "#/topics/topic-30"
+            ],
+            "theme": "dark",
+            "lang": "en"
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/garden-01-topics-garden-mobile.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-dark-mobile.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-zh-mobile.png",
+        "qa/artifacts/screenshots/garden-01-topics-garden-zh-mobile.png",
+        "qa/artifacts/screenshots/garden-01-partial-50-mobile.png",
+        "qa/artifacts/screenshots/garden-01-almost-complete-no-bloom-mobile.png",
+        "qa/artifacts/screenshots/garden-01-complete-no-bloom-mobile.png",
+        "qa/artifacts/screenshots/garden-01-zero-dormant-mobile.png",
+        "qa/artifacts/screenshots/garden-01-topics-garden-light-mobile.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-light-mobile.png",
+        "qa/artifacts/screenshots/garden-01-full-bloom-reduced-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T15:58:16.778Z",
+      "durationMs": 5630
+    },
+    {
+      "id": "GARDEN-02",
+      "title": "10-answer combo celebration: triggers only at the 10th consecutive correct, once per round, holds auto-advance ~1600ms, adds no layout shift, NEXT hit-testable, no retrigger on revisit or language switch",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "round setup: 20 shuffled questions from topic-07 (en-zh)",
+          "ok": true,
+          "detail": "{\"planned\":20,\"n\":20,\"q\":\"Question 1 of 20\"}"
+        },
+        {
+          "name": "no celebration on any of the first 9 consecutive correct answers",
+          "ok": true,
+          "detail": "0,0,0,0,0,0,0,0,0"
+        },
+        {
+          "name": "Combo metric reads x9 on Q10 before the milestone answer",
+          "ok": true,
+          "detail": "x9"
+        },
+        {
+          "name": "10th consecutive correct shows exactly one celebration",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "celebration is an accessible status announcement (role=status, aria-live=polite, aria-atomic, aria-label)",
+          "ok": true,
+          "detail": "{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\",\"label\":\"Combo milestone: 10 correct answers in a row\"}"
+        },
+        {
+          "name": "celebration copy (EN) is the 10-in-a-row praise",
+          "ok": true,
+          "detail": "10 in a row! | Ten correct answers in a row. Keep blooming!"
+        },
+        {
+          "name": "celebration renders 14 decorative petals, hidden from assistive tech",
+          "ok": true,
+          "detail": "{\"petals\":14,\"hidden\":\"true\"}"
+        },
+        {
+          "name": "celebration is a fixed, click-through overlay that stays inside the viewport",
+          "ok": true,
+          "detail": "{\"position\":\"fixed\",\"pointerEvents\":\"none\",\"inViewport\":true}"
+        },
+        {
+          "name": "celebration adds no layout shift (toolbar, prompt, answers, progress, nav, metrics, stage, page height unchanged)",
+          "ok": true,
+          "detail": "{\"before\":{\".quiz-toolbar\":[671.5,26,728.5,54.1],\".question-mark\":[659.2,206.1,121.5,13],\".prompt-row\":[622.7,245.1,194.6,159.7],\".answers\":[330,438.8,780,142],\".quiz-progress-wrap\":[400,614.8,640,27],\".quiz-nav\":[400,659.8,640,38.1],\".metrics-panel\":[160,793.9,1120,116.3],\".quiz-stage\":[160,106.1,1120,687.8],\"scrollHeight\":960,\"scrollWidth\":1440,\"celebrationCount\":0},\"after\":{\".quiz-toolbar\":[671.5,26,728.5,54.1],\".question-mark\":[659.2,206.1,121.5,13],\".prompt-row\":[622.7,245.1,194.6,159.7],\".answers\":[330,438.8,780,142],\".quiz-progress-wrap\":[400,614.8,640,27],\".quiz-nav\":[400,659.8,640,38.1],\".metrics-panel\":[160,793.9,1120,116.3],\".quiz-stage\":[160,106.1,1120,687.8],\"scrollHeight\":960,\"scrollWidth\":1440,\"celebrationCount\":1}}"
+        },
+        {
+          "name": "NEXT stays enabled and is the top hit target while the celebration is visible",
+          "ok": true,
+          "detail": "{\"enabled\":true,\"hitSelf\":true,\"hit\":\"button.btn-primary\"}"
+        },
+        {
+          "name": "success feedback still shows as a floating card alongside the celebration",
+          "ok": true,
+          "detail": "{\"title\":\"Correct!\",\"position\":\"fixed\"}"
+        },
+        {
+          "name": "Combo metric reads x10 on the milestone answer",
+          "ok": true,
+          "detail": "x10"
+        },
+        {
+          "name": "no horizontal overflow while the celebration is visible",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "auto-advance is held: still on Q10 with the celebration visible 1s after it appeared",
+          "ok": true,
+          "detail": "{\"q\":\"Question 10 of 20\",\"celebration\":1,\"elapsedMs\":1003}"
+        },
+        {
+          "name": "auto-advance then proceeds to Q11 after the combo hold (design 1600ms; accepted band 1300–2600ms)",
+          "ok": true,
+          "detail": "{\"holdMs\":1592,\"totalMs\":1674}"
+        },
+        {
+          "name": "celebration clears after advancing; Q11 has no celebration",
+          "ok": true,
+          "detail": "cleared"
+        },
+        {
+          "name": "language switch after the milestone keeps Q11 and does not re-show the celebration",
+          "ok": true,
+          "detail": "第 11 / 20 题"
+        },
+        {
+          "name": "revisiting the milestone question does not retrigger the celebration or resume auto-advance",
+          "ok": true,
+          "detail": "{\"q\":\"Question 10 of 20\",\"celebration\":0}"
+        },
+        {
+          "name": "no second celebration for Q11–Q19 (combo continues beyond 10)",
+          "ok": true,
+          "detail": "0,0,0,0,0,0,0,0,0"
+        },
+        {
+          "name": "Q20 (combo x20) shows no celebration — the milestone fires once per round",
+          "ok": true,
+          "detail": "{\"q\":\"Question 20 of 20\",\"combo\":\"x20\"}"
+        },
+        {
+          "name": "round finishes with 20/20 results and no celebration on the results screen",
+          "ok": true,
+          "detail": "100% 20 / 20"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "auto-advance timing",
+          "data": {
+            "holdMs": 1592,
+            "totalMs": 1674
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/garden-02-combo-10-celebration-desktop.png",
+        "qa/artifacts/screenshots/garden-02-results-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T15:58:22.408Z",
+      "durationMs": 6366
+    },
+    {
+      "id": "GARDEN-02",
+      "title": "10-answer combo celebration: triggers only at the 10th consecutive correct, once per round, holds auto-advance ~1600ms, adds no layout shift, NEXT hit-testable, no retrigger on revisit or language switch",
+      "viewport": "mobile",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "round setup: 20 shuffled questions from topic-07 (en-zh)",
+          "ok": true,
+          "detail": "{\"planned\":20,\"n\":20,\"q\":\"Question 1 of 20\"}"
+        },
+        {
+          "name": "no celebration on any of the first 9 consecutive correct answers",
+          "ok": true,
+          "detail": "0,0,0,0,0,0,0,0,0"
+        },
+        {
+          "name": "Combo metric reads x9 on Q10 before the milestone answer",
+          "ok": true,
+          "detail": "x9"
+        },
+        {
+          "name": "10th consecutive correct shows exactly one celebration",
+          "ok": true,
+          "detail": "1"
+        },
+        {
+          "name": "celebration is an accessible status announcement (role=status, aria-live=polite, aria-atomic, aria-label)",
+          "ok": true,
+          "detail": "{\"role\":\"status\",\"live\":\"polite\",\"atomic\":\"true\",\"label\":\"Combo milestone: 10 correct answers in a row\"}"
+        },
+        {
+          "name": "celebration copy (EN) is the 10-in-a-row praise",
+          "ok": true,
+          "detail": "10 in a row! | Ten correct answers in a row. Keep blooming!"
+        },
+        {
+          "name": "celebration renders 14 decorative petals, hidden from assistive tech",
+          "ok": true,
+          "detail": "{\"petals\":14,\"hidden\":\"true\"}"
+        },
+        {
+          "name": "celebration is a fixed, click-through overlay that stays inside the viewport",
+          "ok": true,
+          "detail": "{\"position\":\"fixed\",\"pointerEvents\":\"none\",\"inViewport\":true}"
+        },
+        {
+          "name": "celebration adds no layout shift (toolbar, prompt, answers, progress, nav, metrics, stage, page height unchanged)",
+          "ok": true,
+          "detail": "{\"before\":{\".quiz-toolbar\":[18,72,354,124.3],\".question-mark\":[134.2,230.3,121.5,13],\".prompt-row\":[54.4,269.3,281.2,103.8],\".answers\":[20,397,350,262],\".quiz-progress-wrap\":[20,685,350,27],\".quiz-nav\":[20,730,350,38.1],\".metrics-panel\":[20,784.2,350,89.7],\".quiz-stage\":[20,212.3,350,571.9],\"scrollHeight\":902,\"scrollWidth\":390,\"celebrationCount\":0},\"after\":{\".quiz-toolbar\":[18,72,354,124.3],\".question-mark\":[134.2,230.3,121.5,13],\".prompt-row\":[54.4,269.3,281.2,103.8],\".answers\":[20,397,350,262],\".quiz-progress-wrap\":[20,685,350,27],\".quiz-nav\":[20,730,350,38.1],\".metrics-panel\":[20,784.2,350,89.7],\".quiz-stage\":[20,212.3,350,571.9],\"scrollHeight\":902,\"scrollWidth\":390,\"celebrationCount\":1}}"
+        },
+        {
+          "name": "NEXT stays enabled and is the top hit target while the celebration is visible",
+          "ok": true,
+          "detail": "{\"enabled\":true,\"hitSelf\":true,\"hit\":\"button.btn-primary\"}"
+        },
+        {
+          "name": "success feedback still shows as a floating card alongside the celebration",
+          "ok": true,
+          "detail": "{\"title\":\"Correct!\",\"position\":\"fixed\"}"
+        },
+        {
+          "name": "Combo metric reads x10 on the milestone answer",
+          "ok": true,
+          "detail": "x10"
+        },
+        {
+          "name": "no horizontal overflow while the celebration is visible",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":390,\"scrollWidth\":390,\"bodyScrollWidth\":390,\"offenders\":[]}"
+        },
+        {
+          "name": "auto-advance is held: still on Q10 with the celebration visible 1s after it appeared",
+          "ok": true,
+          "detail": "{\"q\":\"Question 10 of 20\",\"celebration\":1,\"elapsedMs\":1005}"
+        },
+        {
+          "name": "auto-advance then proceeds to Q11 after the combo hold (design 1600ms; accepted band 1300–2600ms)",
+          "ok": true,
+          "detail": "{\"holdMs\":1591,\"totalMs\":1671}"
+        },
+        {
+          "name": "celebration clears after advancing; Q11 has no celebration",
+          "ok": true,
+          "detail": "cleared"
+        },
+        {
+          "name": "language switch after the milestone keeps Q11 and does not re-show the celebration",
+          "ok": true,
+          "detail": "第 11 / 20 题"
+        },
+        {
+          "name": "revisiting the milestone question does not retrigger the celebration or resume auto-advance",
+          "ok": true,
+          "detail": "{\"q\":\"Question 10 of 20\",\"celebration\":0}"
+        },
+        {
+          "name": "no second celebration for Q11–Q19 (combo continues beyond 10)",
+          "ok": true,
+          "detail": "0,0,0,0,0,0,0,0,0"
+        },
+        {
+          "name": "Q20 (combo x20) shows no celebration — the milestone fires once per round",
+          "ok": true,
+          "detail": "{\"q\":\"Question 20 of 20\",\"combo\":\"x20\"}"
+        },
+        {
+          "name": "round finishes with 20/20 results and no celebration on the results screen",
+          "ok": true,
+          "detail": "100% 20 / 20"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [
+        {
+          "label": "auto-advance timing",
+          "data": {
+            "holdMs": 1591,
+            "totalMs": 1671
+          }
+        }
+      ],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/garden-02-combo-10-celebration-mobile.png",
+        "qa/artifacts/screenshots/garden-02-results-mobile.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T15:58:28.774Z",
+      "durationMs": 6234
+    },
+    {
+      "id": "GARDEN-03",
+      "title": "combo celebration is non-blocking: NEXT advances immediately during the hold, OK works after a wrong answer; sound follows the Background sound switch (chime + applause on, muted off, persisted)",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "Background sound switch is present in the quiz toolbar and on by default",
+          "ok": true,
+          "detail": "count=1"
+        },
+        {
+          "name": "sound on: Q10 plays the success chime + combo applause (3 triangle + 3 sine oscillators, 2 new contexts)",
+          "ok": true,
+          "detail": "{\"oscillators\":6,\"contexts\":2,\"types\":[\"triangle\",\"triangle\",\"triangle\",\"sine\",\"sine\",\"sine\"],\"frequencies\":[\"880\",\"1174.66\",\"1567.98\",\"1046.5\",\"1318.51\",\"1567.98\"]}"
+        },
+        {
+          "name": "sound on: chime notes 880 / 1174.66 / 1567.98 and applause sparkle 1046.5 / 1318.51 / 1567.98 are all scheduled",
+          "ok": true,
+          "detail": "880,1174.66,1567.98,1046.5,1318.51,1567.98"
+        },
+        {
+          "name": "中文: celebration title/body/aria localize live without remounting the celebration",
+          "ok": true,
+          "detail": "{\"title\":\"连对 10 题！\",\"body\":\"连续答对 10 题，满园花开，继续保持！\",\"aria\":\"连击里程碑：连续答对 10 题\",\"marked\":\"combo-10\"}"
+        },
+        {
+          "name": "NEXT (下一题) advances immediately while the celebration is visible — no waiting for the 1600ms hold",
+          "ok": true,
+          "detail": "{\"clickedAtMs\":214,\"advanceMs\":30}"
+        },
+        {
+          "name": "manual NEXT clears the celebration overlay",
+          "ok": true,
+          "detail": "cleared"
+        },
+        {
+          "name": "wrong answer after the combo shows 答错了。 and a hit-testable 确定 (OK) button; the celebration overlay is gone",
+          "ok": true,
+          "detail": "{\"title\":\"答错了。\",\"ok\":{\"count\":1,\"text\":\"确定\",\"disabled\":false,\"hitSelf\":true,\"hit\":\"button.btn-primary\"}}"
+        },
+        {
+          "name": "OK (确定) advances to Q12 with no celebration/overlay left behind",
+          "ok": true,
+          "detail": "第 12 / 20 题"
+        },
+        {
+          "name": "sound-off context: a fresh context starts with the switch on (device default)",
+          "ok": true,
+          "detail": "planned=10"
+        },
+        {
+          "name": "toggling Background sound off unchecks it and stores ket-words:background-sound=0",
+          "ok": true,
+          "detail": "stored 0"
+        },
+        {
+          "name": "sound preference survives a reload (switch still off)",
+          "ok": true,
+          "detail": "still off after reload"
+        },
+        {
+          "name": "sound off: the 10-combo celebration still appears with its full copy and petals",
+          "ok": true,
+          "detail": "{\"title\":\"10 in a row!\",\"petals\":14}"
+        },
+        {
+          "name": "sound off: neither the success chime nor the combo applause creates audio (0 new contexts / oscillators / gains)",
+          "ok": true,
+          "detail": "{\"before\":{\"contexts\":0,\"oscillators\":0,\"gains\":0},\"after\":{\"contexts\":0,\"oscillators\":0,\"gains\":0}}"
+        },
+        {
+          "name": "sound-off round: the celebration holds, then auto-advances to 10/10 results",
+          "ok": true,
+          "detail": "100% 10 / 10"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/garden-03-combo-10-sound-on-desktop.png",
+        "qa/artifacts/screenshots/garden-03-combo-10-sound-off-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T15:58:35.008Z",
+      "durationMs": 7461
+    },
+    {
+      "id": "GARDEN-04",
+      "title": "reduced-motion + Chinese + light-theme combo celebration: still ribbon/petals, localized copy/aria, light palette, no overflow, auto-advance to results",
+      "viewport": "desktop",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "中文 (reduced motion): celebration shows localized title/body/aria as a status announcement",
+          "ok": true,
+          "detail": "{\"title\":\"连对 10 题！\",\"aria\":\"连击里程碑：连续答对 10 题\"}"
+        },
+        {
+          "name": "reduced motion: ribbon and petals are not animated (animation-name none); petals remain as a still burst (opacity 0.85, transformed)",
+          "ok": true,
+          "detail": "{\"ribbon\":\"none\",\"petal\":\"none\",\"opacity\":\"0.85\",\"transform\":\"matrix(-0.162188, 0.834383, -0.834383, -0.162188, 51.5, 0)\"}"
+        },
+        {
+          "name": "reduced motion: the ribbon is still visible, fixed, click-through and inside the viewport",
+          "ok": true,
+          "detail": "{\"position\":\"fixed\",\"pointerEvents\":\"none\",\"inViewport\":true}"
+        },
+        {
+          "name": "light theme: the celebration stays on screen (same node) and switches to the light palette",
+          "ok": true,
+          "detail": "{\"titleColor\":\"rgb(120, 53, 15)\",\"darkTitleColor\":\"rgb(254, 243, 199)\",\"backgroundChanged\":true}"
+        },
+        {
+          "name": "light theme + reduced motion: still no animation on the ribbon or petals",
+          "ok": true,
+          "detail": "none/none"
+        },
+        {
+          "name": "no horizontal overflow while the Chinese celebration is visible in the light theme",
+          "ok": true,
+          "detail": "{\"ok\":true,\"innerWidth\":1440,\"scrollWidth\":1440,\"bodyScrollWidth\":1440,\"offenders\":[]}"
+        },
+        {
+          "name": "reduced motion: the celebration still holds, then auto-advances to the 10/10 results screen",
+          "ok": true,
+          "detail": "{\"ring\":\"100% 10 / 10\",\"holdMs\":2008}"
+        },
+        {
+          "name": "no unexpected console/page errors",
+          "ok": true,
+          "detail": "clean"
+        },
+        {
+          "name": "no unexpected failed API responses",
+          "ok": true,
+          "detail": "all API responses < 400 except allowed probes"
+        }
+      ],
+      "info": [],
+      "consoleErrors": [],
+      "networkErrors": [],
+      "filteredNoise": [],
+      "screenshots": [
+        "qa/artifacts/screenshots/garden-04-combo-10-zh-light-reduced-desktop.png",
+        "qa/artifacts/screenshots/garden-04-results-zh-desktop.png"
+      ],
+      "exception": null,
+      "startedAt": "2026-12-21T15:58:42.469Z",
+      "durationMs": 4315
     }
   ]
 }

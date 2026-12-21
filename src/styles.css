@@ -5340,3 +5340,570 @@ html[data-theme='light'] .account-select option {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Word Garden: explored garland, full-bloom backdrop, 10-combo celebration
+   ========================================================================== */
+
+/* Bank-toned vine / leaf / glow / bloom tokens (dark defaults). */
+.bank-tone--units {
+  --garden-vine: #818cf8;
+  --garden-vine-2: #c7d2fe;
+  --garden-vine-soft: rgba(129, 140, 248, 0.3);
+  --garden-leaf: #6ee7b7;
+  --garden-gold: #fbbf24;
+  --garden-glow: rgba(99, 102, 241, 0.45);
+  --garden-edge: rgba(129, 140, 248, 0.58);
+  --garden-track: rgba(129, 140, 248, 0.28);
+  --garden-halo: rgba(67, 56, 202, 0.55);
+  --garden-bloom-a: rgba(37, 36, 88, 0.92);
+  --garden-bloom-b: rgba(17, 24, 39, 0.9);
+}
+
+.bank-tone--topics {
+  --garden-vine: #a78bfa;
+  --garden-vine-2: #ddd6fe;
+  --garden-vine-soft: rgba(167, 139, 250, 0.3);
+  --garden-leaf: #6ee7b7;
+  --garden-gold: #fbbf24;
+  --garden-glow: rgba(139, 92, 246, 0.45);
+  --garden-edge: rgba(167, 139, 250, 0.58);
+  --garden-track: rgba(167, 139, 250, 0.28);
+  --garden-halo: rgba(109, 40, 217, 0.5);
+  --garden-bloom-a: rgba(56, 30, 96, 0.92);
+  --garden-bloom-b: rgba(20, 16, 40, 0.9);
+}
+
+.bank-tone--roots {
+  --garden-vine: #38bdf8;
+  --garden-vine-2: #bae6fd;
+  --garden-vine-soft: rgba(56, 189, 248, 0.28);
+  --garden-leaf: #5eead4;
+  --garden-gold: #fbbf24;
+  --garden-glow: rgba(14, 165, 233, 0.42);
+  --garden-edge: rgba(56, 189, 248, 0.58);
+  --garden-track: rgba(56, 189, 248, 0.28);
+  --garden-halo: rgba(2, 132, 199, 0.5);
+  --garden-bloom-a: rgba(12, 52, 82, 0.92);
+  --garden-bloom-b: rgba(8, 22, 38, 0.9);
+}
+
+html[data-theme='light'] .bank-tone--units {
+  --garden-vine: #4f46e5;
+  --garden-vine-2: #818cf8;
+  --garden-vine-soft: rgba(99, 102, 241, 0.18);
+  --garden-leaf: #059669;
+  --garden-gold: #d97706;
+  --garden-glow: rgba(79, 70, 229, 0.28);
+  --garden-edge: rgba(79, 70, 229, 0.4);
+  --garden-track: rgba(79, 70, 229, 0.22);
+  --garden-halo: rgba(129, 140, 248, 0.35);
+  --garden-bloom-a: rgba(238, 242, 255, 0.97);
+  --garden-bloom-b: rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme='light'] .bank-tone--topics {
+  --garden-vine: #7c3aed;
+  --garden-vine-2: #a78bfa;
+  --garden-vine-soft: rgba(124, 58, 237, 0.16);
+  --garden-leaf: #059669;
+  --garden-gold: #d97706;
+  --garden-glow: rgba(124, 58, 237, 0.25);
+  --garden-edge: rgba(124, 58, 237, 0.38);
+  --garden-track: rgba(124, 58, 237, 0.2);
+  --garden-halo: rgba(167, 139, 250, 0.34);
+  --garden-bloom-a: rgba(245, 243, 255, 0.97);
+  --garden-bloom-b: rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme='light'] .bank-tone--roots {
+  --garden-vine: #0284c7;
+  --garden-vine-2: #38bdf8;
+  --garden-vine-soft: rgba(2, 132, 199, 0.16);
+  --garden-leaf: #0d9488;
+  --garden-gold: #d97706;
+  --garden-glow: rgba(2, 132, 199, 0.24);
+  --garden-edge: rgba(2, 132, 199, 0.38);
+  --garden-track: rgba(2, 132, 199, 0.2);
+  --garden-halo: rgba(56, 189, 248, 0.34);
+  --garden-bloom-a: rgba(224, 242, 254, 0.97);
+  --garden-bloom-b: rgba(255, 255, 255, 0.95);
+}
+
+/* Wrapper: halo + card + garland move together on hover. */
+.group-card-wrap {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  border-radius: 16px;
+  transition: transform 0.18s ease;
+}
+
+.group-card-wrap > .group-card {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+}
+
+.group-card-wrap:hover {
+  transform: translateY(-2px);
+}
+
+/* The card itself no longer lifts away from its garland. */
+.group-card:hover {
+  transform: none;
+}
+
+/* Full-bloom garden layer: luminous meadow, petals and a bank-toned halo. */
+.group-card-bloom {
+  position: absolute;
+  inset: -8px;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 23px;
+  background:
+    radial-gradient(55% 70% at 8% 105%, rgba(52, 211, 153, 0.68), transparent 70%),
+    radial-gradient(55% 68% at 94% 104%, rgba(251, 191, 36, 0.6), transparent 70%),
+    radial-gradient(85% 80% at 50% -10%, var(--garden-halo), transparent 72%),
+    linear-gradient(160deg, var(--garden-bloom-a), var(--garden-bloom-b));
+  box-shadow:
+    0 0 52px -2px var(--garden-glow),
+    0 0 28px 0 rgba(251, 191, 36, 0.22);
+  opacity: 0.92;
+  pointer-events: none;
+  animation: garden-bloom-breathe 6s ease-in-out infinite;
+}
+
+.group-card-bloom::before,
+.group-card-bloom::after {
+  position: absolute;
+  width: 46%;
+  height: 72%;
+  border-radius: 100% 0 100% 0;
+  content: '';
+  filter: blur(1px);
+  opacity: 0.55;
+}
+
+.group-card-bloom::before {
+  top: -24%;
+  right: -12%;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.65), rgba(110, 231, 183, 0.18));
+  transform: rotate(24deg);
+}
+
+.group-card-bloom::after {
+  bottom: -24%;
+  left: -10%;
+  background: linear-gradient(135deg, rgba(110, 231, 183, 0.6), var(--garden-vine-soft));
+  transform: rotate(-18deg);
+}
+
+html[data-theme='light'] .group-card-bloom {
+  opacity: 0.9;
+  box-shadow: 0 0 40px -8px var(--garden-glow);
+}
+
+/* Full-bloom card: meadow, pollen lights and petal layers inside the card. */
+.group-card.is-full-bloom {
+  isolation: isolate;
+  overflow: hidden;
+  border-color: var(--garden-edge);
+  background:
+    radial-gradient(circle at 84% 26%, rgba(253, 230, 138, 0.65) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 70% 62%, rgba(167, 243, 208, 0.55) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 24% 74%, rgba(253, 230, 138, 0.5) 0 1.6px, transparent 2.2px),
+    radial-gradient(125% 95% at 10% 118%, rgba(52, 211, 153, 0.44), transparent 60%),
+    radial-gradient(90% 80% at 92% 112%, rgba(251, 191, 36, 0.4), transparent 58%),
+    radial-gradient(75% 65% at 96% -8%, var(--garden-vine-soft), transparent 64%),
+    linear-gradient(160deg, var(--garden-bloom-a), var(--garden-bloom-b));
+  box-shadow:
+    0 22px 52px -28px var(--garden-glow),
+    0 0 0 1px var(--garden-vine-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.group-card.is-full-bloom::before,
+.group-card.is-full-bloom::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+  filter: blur(0.5px);
+}
+
+.group-card.is-full-bloom::before {
+  right: -16%;
+  bottom: -40%;
+  width: 66%;
+  height: 105%;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.42), rgba(110, 231, 183, 0.26) 58%, transparent 88%);
+  opacity: 0.9;
+  transform: rotate(-22deg);
+}
+
+.group-card.is-full-bloom::after {
+  top: -46%;
+  left: -14%;
+  width: 56%;
+  height: 100%;
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, transparent 8%, rgba(167, 139, 250, 0.34) 55%, rgba(110, 231, 183, 0.26));
+  opacity: 0.8;
+  transform: rotate(18deg);
+}
+
+html[data-theme='light'] .group-card.is-full-bloom {
+  border-color: var(--garden-edge);
+  background:
+    radial-gradient(circle at 84% 26%, rgba(217, 119, 6, 0.55) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 70% 62%, rgba(5, 150, 105, 0.42) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 24% 74%, rgba(217, 119, 6, 0.4) 0 1.6px, transparent 2.2px),
+    radial-gradient(125% 95% at 10% 118%, rgba(16, 185, 129, 0.3), transparent 60%),
+    radial-gradient(90% 80% at 92% 112%, rgba(245, 158, 11, 0.28), transparent 58%),
+    radial-gradient(75% 65% at 96% -8%, var(--garden-vine-soft), transparent 64%),
+    linear-gradient(160deg, var(--garden-bloom-a), var(--garden-bloom-b));
+  box-shadow:
+    0 22px 48px -28px var(--garden-glow),
+    0 0 0 1px var(--garden-vine-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html[data-theme='light'] .group-card.is-full-bloom::before {
+  opacity: 0.72;
+}
+
+html[data-theme='light'] .group-card.is-full-bloom::after {
+  opacity: 0.6;
+}
+
+/* Explore garland around the rounded card. */
+.garden-garland {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.garden-garland__track {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--garden-track);
+  border-radius: 16px;
+  opacity: 0.9;
+  transition: opacity 0.25s ease;
+}
+
+.garden-garland--complete .garden-garland__track {
+  opacity: 0;
+}
+
+.garden-garland__ring {
+  position: absolute;
+  inset: -1px;
+  padding: 2.5px;
+  border-radius: 17px;
+  background: conic-gradient(
+    var(--garden-vine-2) 0%,
+    var(--garden-vine) calc(var(--garden-progress, 0) * 1%),
+    transparent calc(var(--garden-progress, 0) * 1%)
+  );
+  filter: drop-shadow(0 0 5px var(--garden-glow));
+  transition: opacity 0.25s ease;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.garden-garland--dormant .garden-garland__ring {
+  opacity: 0;
+}
+
+.garden-garland__leaf {
+  position: absolute;
+  top: var(--leaf-y, 0);
+  left: var(--leaf-x, 50%);
+  width: 11px;
+  height: 6px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, var(--garden-leaf), var(--garden-vine-2));
+  box-shadow: 0 0 8px -1px var(--garden-glow);
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(var(--leaf-rotate, 0deg)) scale(0.4);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.2);
+}
+
+/* A second, smaller leaf on each node gives the vine a leafy silhouette. */
+.garden-garland__leaf::after {
+  position: absolute;
+  top: 1px;
+  left: 6px;
+  width: 7px;
+  height: 4px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, var(--garden-vine-2), var(--garden-leaf));
+  content: '';
+  transform: rotate(55deg);
+  transform-origin: 0 50%;
+}
+
+.garden-garland__leaf.is-grown {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(var(--leaf-rotate, 0deg)) scale(1);
+}
+
+.garden-garland__blossom {
+  position: absolute;
+  z-index: 3;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--garden-gold);
+  box-shadow:
+    0 -5px 0 -1.5px var(--garden-vine-2),
+    0 5px 0 -1.5px var(--garden-vine-2),
+    -5px 0 0 -1.5px var(--garden-vine-2),
+    5px 0 0 -1.5px var(--garden-vine-2),
+    0 0 10px 1px var(--garden-gold);
+}
+
+.garden-garland__blossom--a {
+  top: -4px;
+  right: 24%;
+}
+
+.garden-garland__blossom--b {
+  bottom: -4px;
+  left: 24%;
+}
+
+/* 10-answer combo celebration: floating, non-blocking praise + petals. */
+.combo-celebration {
+  position: fixed;
+  top: clamp(120px, 17vh, 160px);
+  left: 50%;
+  z-index: 96;
+  width: min(460px, calc(100vw - 28px));
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.combo-celebration__petals {
+  position: absolute;
+  inset: 0;
+}
+
+.combo-petal {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  width: 9px;
+  height: 14px;
+  border-radius: 75% 25% 75% 25%;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(0deg) scale(0.4);
+  animation: combo-petal-fly 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: var(--petal-delay, 0ms);
+}
+
+.combo-petal--0 {
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+}
+
+.combo-petal--1 {
+  background: linear-gradient(135deg, #a7f3d0, #34d399);
+}
+
+.combo-petal--2 {
+  background: linear-gradient(135deg, #ddd6fe, #a78bfa);
+}
+
+.combo-celebration__ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 11px 20px 11px 14px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(110, 231, 183, 0.22), transparent 55%),
+    linear-gradient(135deg, rgba(38, 32, 78, 0.96), rgba(19, 28, 46, 0.96));
+  box-shadow:
+    0 20px 50px -22px rgba(0, 0, 0, 0.85),
+    0 0 34px -8px rgba(251, 191, 36, 0.55);
+  backdrop-filter: blur(14px);
+  animation: combo-ribbon-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.combo-celebration__spark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(253, 230, 138, 0.95),
+    rgba(251, 191, 36, 0.35) 55%,
+    rgba(251, 191, 36, 0.08) 100%
+  );
+  box-shadow: 0 0 22px -2px rgba(251, 191, 36, 0.75);
+  color: #78350f;
+}
+
+.combo-celebration__copy {
+  min-width: 0;
+}
+
+.combo-celebration__title {
+  margin: 0;
+  color: #fef3c7;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.combo-celebration__body {
+  margin: 2px 0 0;
+  color: #d1d5db;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+html[data-theme='light'] .combo-celebration__ribbon {
+  border-color: rgba(217, 119, 6, 0.42);
+  background:
+    radial-gradient(120% 160% at 0% 0%, rgba(110, 231, 183, 0.35), transparent 55%),
+    linear-gradient(135deg, rgba(255, 251, 235, 0.98), rgba(255, 255, 255, 0.97));
+  box-shadow:
+    0 20px 46px -22px rgba(120, 53, 15, 0.35),
+    0 0 34px -8px rgba(251, 191, 36, 0.5);
+}
+
+html[data-theme='light'] .combo-celebration__title {
+  color: #78350f;
+}
+
+html[data-theme='light'] .combo-celebration__body {
+  color: #57534e;
+}
+
+@keyframes garden-bloom-breathe {
+  0%,
+  100% {
+    opacity: 0.86;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes combo-ribbon-pop {
+  0% {
+    opacity: 0.55;
+    transform: translateY(9px) scale(0.93);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes combo-petal-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.35);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--petal-x, 100px)),
+        calc(-50% + var(--petal-y, -40px))
+      )
+      rotate(calc(var(--petal-rotate, 60deg) + 160deg)) scale(1);
+  }
+}
+
+@media (max-width: 560px) {
+  .combo-celebration {
+    /* Below the wrapped quiz toolbar and above the prompt word. */
+    top: clamp(168px, 21vh, 196px);
+  }
+
+  .combo-celebration__ribbon {
+    gap: 8px;
+    padding: 7px 13px 7px 9px;
+  }
+
+  .combo-celebration__spark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .combo-celebration__title {
+    font-size: 14.5px;
+  }
+
+  .combo-celebration__body {
+    margin-top: 1px;
+    font-size: 11px;
+  }
+}
+
+/* Reduced motion: static bloom, still ribbon and a still petal burst. */
+@media (prefers-reduced-motion: reduce) {
+  .group-card-wrap,
+  .group-card-wrap:hover {
+    transform: none;
+    transition: none;
+  }
+
+  .group-card-bloom {
+    animation: none;
+    opacity: 0.94;
+  }
+
+  .combo-celebration__ribbon,
+  .combo-petal {
+    animation: none;
+  }
+
+  .combo-petal {
+    opacity: 0.85;
+    transform: translate(
+        calc(-50% + var(--petal-static-x, 0px)),
+        calc(-50% + var(--petal-static-y, 0px))
+      )
+      rotate(var(--petal-rotate, 0deg)) scale(0.85);
+  }
+}

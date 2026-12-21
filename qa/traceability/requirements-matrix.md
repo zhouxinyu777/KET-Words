@@ -1,10 +1,11 @@
 # KET Words v2 — requirements traceability matrix
 
-Owner: qa-engineer (t6; v4 additions in t14). Source of truth for *what must be proven*,
-mapping the ten original requested changes (R1–R10), the two v4 additions — R11 (global
-English / Chinese language switch) and R12 (account default test mode) — and the agreed
-edge cases to concrete, executable test cases in
-[`acceptance-test-plan.md`](./acceptance-test-plan.md).
+Owner: qa-engineer (t6; v4 additions in t14; v5 additions in t18). Source of truth for
+*what must be proven*, mapping the ten original requested changes (R1–R10), the two v4
+additions — R11 (global English / Chinese language switch) and R12 (account default test
+mode) — the v5 addition R13 (Word Garden motivation effects: explore garland, full-bloom
+backdrop, 10-answer combo celebration) — and the agreed edge cases to concrete, executable
+test cases in [`acceptance-test-plan.md`](./acceptance-test-plan.md).
 
 Legend
 
@@ -15,7 +16,8 @@ Legend
 - **Harness** — automated by this task's self-contained harness (`qa/tools/`).
 - Status values used in test reports: `PASS`, `FAIL`, `BLOCKED`, `NOT RUN`.
   This matrix lists planned coverage only; results and evidence are recorded per phase in
-  `qa/reports/api.md` (t7), `qa/reports/e2e.md` (t8) and `qa/artifacts/`.
+  `qa/reports/api.md` (t7), `qa/reports/e2e.md` (t8) and `qa/artifacts/`; the v5 Word
+  Garden evidence is in `qa/reports/word-garden.md` (t18).
 
 Scope notes agreed by the team
 
@@ -48,6 +50,7 @@ Scope notes agreed by the team
 | **R10** | Remove day-streak from Home and Progress; no daily-practice requirement | No day-streak / streak-days metric or copy on Home, Progress or the quiz metrics panel; no day-streak fields in API responses or schema (no `practiceDays`, no `streak` days); no daily-practice gate — a test can be started any time even with zero answers today; no daily-goal metric exists and `dailyGoal` is absent from the API | STREAK-03, PROG-01, COUNT-05 (start with 0 today) | STREAK-01, STREAK-02, STREAK-04, STREAK-05 | t7 schema/API suite, t8 browser QA |
 | **R11** | Global English / Chinese language switch for all system copy (v4 requirement 6) | An EN / 中文 switch is visible and usable on login/register, loading and boot-error states, the signed-in app (topbar), the quiz toolbar and progress/mistakes; switching translates every consumer live without a page reload; the choice persists per browser across real reloads (`ket-words:language`, `html lang`, document title) and is device-level (not account data); Chinese covers system instructions, buttons, feedback, validation, server API error codes and aria-labels/titles/placeholders; library titles/descriptions are localized; vocabulary terms, clues, group titles and other API learning data remain untouched; no horizontal overflow at 1440×960 or 390×844 | — (browser-only; API copy is mapped by error code in the UI) | UI-09, UI-10 | t8/v4 browser QA (`qa/e2e/specs/i18n-default-mode.mjs`, screenshots, `qa/reports/e2e.md` v4 addendum) |
 | **R12** | Account default test mode setting: en-zh / zh-en / spelling / mixed, initial default en-zh (v4 requirement 7) | `users.default_mode` exists (VARCHAR(16) NOT NULL DEFAULT 'en-zh', exact CHECK on the four modes); migration 002 backfills existing accounts to en-zh without touching other columns and is idempotent (runner + hand re-run); every User JSON has exactly 6 keys incl. `defaultMode`; new accounts are en-zh; `PATCH /api/auth/settings` accepts `defaultMode` (and both fields), rejects unknown/invalid/case/whitespace/wrong-type values atomically, preserves the other setting, persists per user across logins, and is isolated/401-protected; account menu has a labelled 4-option select; default-mode changes PATCH only `{defaultMode}` and update the select, topbar Start test, library/group launchers and Mistakes re-test live; per-test override wins for that launcher until it unmounts; persists across reload, UI sign-out/in and a fresh browser login | DATA-09, AUTH-13, AUTH-14 | UI-11, UI-12 | t14 API suite + v4 browser QA (`qa/e2e/specs/i18n-default-mode.mjs`, `qa/reports/api.md` + `e2e.md` v4 addenda) |
+| **R13** | Word Garden motivation effects: explore garland, full-bloom backdrop, 10-answer combo celebration (v5, t17 implementation / t18 QA) | Every group card shows an explore garland mapped from **explored** (`seen > 0`) / total entries: 0% dormant dashed track with no grown leaves, partial grows the ring/leaves proportionally, 100% completes the ring + 2 blossoms; at most one `role=progressbar` per card with localized aria (`value now/min/max`, `valuetext`) and coherent card labels/aria. Full bloom (halo + meadow/pollen/petal layers + `.is-full-bloom`) appears **only** when `totalEntries > 0 && learnedCount === totalEntries` — never for merely 100%-explored or partially learned groups. A quiz round celebrates the first 10-answer consecutive-correct combo exactly once: trigger on the 10th correct only, holds auto-advance ~1600ms, adds no layout shift, overlay is fixed + pointer-events none and NEXT stays immediately usable, no retrigger on revisit or language switch (and no later 10+ streak in the same round), sound (chime + synthesized applause) follows the Background sound switch, reduced motion shows a static ribbon/petals, copy/aria localize EN/中文, dark/light tokens apply. No API/schema changes (frontend-only). | — (frontend-only; existing COMBO-01 metric API-side coverage is unaffected) | GARDEN-01, GARDEN-02, GARDEN-03, GARDEN-04 | t18 browser QA (`qa/e2e/specs/garden.mjs`), screenshots `garden-*`, `qa/reports/word-garden.md` + `qa/reports/e2e.md` v5 addendum |
 
 ## 2. Edge case → test coverage
 
@@ -74,11 +77,13 @@ Scope notes agreed by the team
 | **E19** | API robustness | Malformed JSON, wrong types, unknown routes/methods, duplicate keys, SQL-injection-shaped payloads, oversized strings → 4xx JSON errors (no 5xx), no stack traces/secrets, parameterized SQL | API-01 |
 | **E20** | Language switch & device persistence | EN/中文 switch present and usable on auth, loading, error, app, quiz, progress and mistakes; live switch without reload; persists across reload; device-level default EN in a fresh context; Chinese validation + API error code mapping + aria/system copy; no overflow at 390px/desktop | UI-09, UI-10 |
 | **E21** | Default test mode | Fresh + upgraded accounts default to en-zh; User JSON exact 6 keys; PATCH defaultMode (each mode/both/partial) validates strictly and persists per user; select + launchers + Mistakes re-test + Start test honor the default; per-test override wins until reload; account-menu change updates UI live and survives reload/re-login | DATA-09, AUTH-13, AUTH-14, UI-11, UI-12 |
+| **E22** | Word Garden: explore garland & full-bloom gating | Garland maps explored (`seen > 0`) / total: 0% dormant dashed track, partial ring + leaves, 100% complete ring + 2 blossoms; progressbar aria (label/min/max/now/valuetext) is coherent with the card labels; the full-bloom layer appears only when the group is non-empty and `learnedCount === totalEntries` — never at 100% explored with 0 or partial learned; theme-aware (dark/light); reduced motion disables the bloom breathe animation; no page overflow at 1440×960 / 390×844 | GARDEN-01 |
+| **E23** | Word Garden: 10-combo celebration cadence & non-blocking | The first 10-answer consecutive-correct run triggers exactly one celebration per round (not before 10, not again for 11+, a wrong answer resets the combo); auto-advance is held ~1600ms then proceeds; the fixed pointer-events-none overlay adds no layout shift; NEXT advances immediately during the hold; OK stays usable after a wrong answer; no retrigger on revisit or language switch; chime + applause follow the Background sound switch; reduced motion keeps a static ribbon/petals; EN/中文 copy + aria; dark/light palettes | GARDEN-02, GARDEN-03, GARDEN-04 |
 
 ## 3. Case index (must exist in the acceptance test plan)
 
 The plan below is the detailed, executable version. `qa/tools/check-plan.mjs` enforces that
-this matrix and the plan agree (every requirement R1–R10 and case ID on both sides).
+this matrix and the plan agree (every requirement R1–R13 and case ID on both sides).
 
 | Area | Case IDs | Primary environment |
 |---|---|---|
@@ -97,3 +102,4 @@ this matrix and the plan agree (every requirement R1–R10 and case ID on both s
 | Day-streak removal | STREAK-01…STREAK-05 | Browser + API + schema |
 | Sessions & progress | SESS-01, SESS-02, PROG-01, PROG-02 | API + browser |
 | API robustness | API-01 | API |
+| Word Garden (R13) | GARDEN-01…GARDEN-04 | Browser (headless Chrome) |
