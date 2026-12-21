@@ -42,5 +42,3 @@ export function getModeDescription(
   const noun = messages.modeCopy.noun(bank);
   return messages.modeCopy.description[mode](noun);
 }
-
-
