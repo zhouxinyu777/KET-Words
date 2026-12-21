@@ -10,6 +10,10 @@ A focused **A2 Key (KET) vocabulary trainer** in a dark or light, Qwerty Learner
 >
 > **v4 additions** — a global **EN / 中文 language switch** for every piece of system copy (device-level, switchable live on auth, loading, error, app and quiz screens), and an **account-level default test mode** (`en-zh` by default; `zh-en`, `spelling` or `mixed` selectable in the account menu) that preselects the topbar Start test link and every test launcher. Language is remembered per browser; the default mode and auto-play are saved per account. Only UI language, theme and background-sound preferences are stored in the browser; progress and account settings stay server-backed. See [Language and default test mode](#language-and-default-test-mode-v4).
 
+## Personal-use declaration
+
+This project was created solely for personal self-learning and non-commercial educational use. **It is not intended for commercial use, sale, advertising, or monetization**, and no commercial purpose is intended.
+
 ## What it does
 
 - **Accounts first** — visitors see login/register; every app page requires an account. Register with username, email and password, sign in/out, persist the auto-play audio and default test mode settings per user, and change the password through the API.
