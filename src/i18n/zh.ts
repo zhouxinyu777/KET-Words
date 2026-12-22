@@ -98,6 +98,7 @@ export const zh: Messages = {
   bankPage: {
     unavailable: '该词库暂时不可用，请稍后再试。',
     factsAria: '词库信息',
+    quickTest: '快速测试',
     browseEyebrow: '浏览词库',
     groupProgressAria: (title: string, learned: number, total: number) =>
       `${title}：已学会 ${learned} / ${total} 个`,
@@ -112,10 +113,22 @@ export const zh: Messages = {
     testTitle: (title: string) => `测试 ${title}`,
     fullList: '完整列表',
     filterAria: '按学习进度筛选',
+    visibilityAria: '显示或隐藏英文和中文',
+    hideEnglish: '隐藏英文',
+    showEnglish: '显示英文',
+    hideChinese: '隐藏中文',
+    showChinese: '显示中文',
+    revealEnglish: '显示该词条英文',
+    revealChinese: '显示该词条中文',
     entriesShown: (shown: number, total: number) => `显示 ${total} 个词条中的 ${shown} 个`,
     entriesTotal: (total: number) => `共 ${total} 个词条`,
     empty: '没有符合当前搜索和筛选条件的词条。',
     clearFilters: '清除筛选',
+  },
+  quickTest: {
+    heading: (library: string) => `快速测试 · ${library}`,
+    back: (library: string) => `返回${library}`,
+    lead: '选择题型、题量和题目顺序，准备好后开始整库测试。',
   },
   banks: {
     units: {

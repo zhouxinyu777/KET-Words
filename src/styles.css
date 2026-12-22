@@ -1477,7 +1477,8 @@ button:disabled {
    -------------------------------------------------------------------------- */
 
 .library-main,
-.group-main {
+.group-main,
+.quick-test-main {
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1581,6 +1582,30 @@ button:disabled {
   color: var(--muted);
   font-size: 11.5px;
   line-height: 1.3;
+}
+
+/* Quick Test lives in the library header; the whole-library builder itself
+   moved to the dedicated /quick-test/:bank setup page. */
+.library-header__quick-test {
+  align-self: flex-start;
+  margin-top: 18px;
+}
+
+.quick-test-head h1 {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.quick-test-head p {
+  max-width: 620px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .learned-summary {
@@ -1740,6 +1765,133 @@ button:disabled {
 
 .entries-toolbar .result-count {
   margin: 0;
+}
+
+.entries-toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+/* FULL LIST language visibility switches (En / 中文) */
+.entry-visibility {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.entry-visibility__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(31, 41, 55, 0.5);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.entry-visibility__toggle:hover {
+  border-color: var(--line-indigo);
+  color: var(--text);
+}
+
+.entry-visibility__toggle[aria-pressed='true'] {
+  border-color: var(--line-indigo);
+  background: rgba(99, 102, 241, 0.16);
+  color: #eef2ff;
+}
+
+.entry-visibility__toggle:focus-visible {
+  outline: 2px solid var(--indigo-3);
+  outline-offset: 2px;
+}
+
+html[data-theme='light'] .entry-visibility__toggle {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+html[data-theme='light'] .entry-visibility__toggle[aria-pressed='true'] {
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--indigo-4);
+}
+
+/* Per-entry reveal targets: a hidden field is itself the button that reveals it. */
+.entry-reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px dashed rgba(148, 163, 184, 0.32);
+  border-radius: 7px;
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.entry-reveal:hover {
+  border-color: var(--line-indigo);
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--text);
+}
+
+.entry-reveal:focus-visible,
+.entry-row__term--revealed:focus-visible,
+.entry-row__clue--revealed:focus-visible {
+  outline: 2px solid var(--indigo-3);
+  outline-offset: 2px;
+}
+
+/* A revealed term/clue is still the toggle that hides it again. */
+.entry-row__term--revealed {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-strong);
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.entry-row__term--revealed:hover {
+  color: var(--indigo-3);
+}
+
+.entry-row__clue--revealed {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.entry-row__clue--revealed:hover {
+  color: var(--indigo-3);
 }
 
 .filter-chips {
@@ -3147,7 +3299,8 @@ button:disabled {
   .progress-main,
   .quiz-main,
   .library-main,
-  .group-main {
+  .group-main,
+  .quick-test-main {
     padding-right: 20px;
     padding-left: 20px;
   }
@@ -3216,7 +3369,8 @@ button:disabled {
   .home-main,
   .progress-main,
   .library-main,
-  .group-main {
+  .group-main,
+  .quick-test-main {
     padding-bottom: 104px;
   }
 
@@ -3326,9 +3480,11 @@ button:disabled {
     width: 100%;
   }
 
+  /* Mobile FULL LIST rows: [word + audio] [gloss] on row 1, then
+     [status + streak pips] across the bottom of the row. */
   .entry-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
     gap: 6px 12px;
     padding: 12px 14px;
   }
@@ -3339,13 +3495,21 @@ button:disabled {
   }
 
   .entry-row__gloss {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    justify-content: flex-end;
+    text-align: right;
   }
 
   .entry-row__status {
-    grid-column: 2;
-    grid-row: 1;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
   }
 
   .metrics-panel {
@@ -5138,6 +5302,10 @@ html[data-theme='light'] ::selection {
   backdrop-filter: none;
 }
 
+.quiz-toolbar__exit {
+  gap: 7px;
+}
+
 .quiz-toolbar .language-switch__icon {
   display: none;
 }
@@ -6014,32 +6182,58 @@ html[data-theme='light'] .quiz-settings-toggle {
 @media (max-width: 920px) {
   .quiz-settings-toggle {
     display: inline-flex;
+    justify-content: center;
+    min-width: 36px;
+    padding: 8px;
   }
 
-  .quiz-toolbar {
-    flex-wrap: wrap;
-    gap: 4px;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  /* Collapsed by default on phones; `.is-open` (set by the toggle) reveals
-     the audio, auto-play, background, theme and language controls. */
-  .quiz-toolbar__settings {
+  /* Icon-only on phones; the accessible name and title carry the label. */
+  .quiz-settings-toggle__text,
+  .quiz-settings-toggle__chevron {
     display: none;
-    order: 10;
-    flex-basis: 100%;
-    width: 100%;
-    margin-top: 2px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
+  }
+
+  /* One line when the settings panel is collapsed: the scope and mode labels
+     are the only flexible items and truncate with an ellipsis. */
+  .quiz-toolbar {
+    position: relative;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Collapsed by default on phones; `.is-open` (set by the toggle) drops the
+     audio, auto-play, background, theme and language controls below the bar.
+     The panel is absolutely positioned so opening it never wraps the toolbar. */
+  .quiz-toolbar__settings {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    z-index: 40;
+    display: none;
+    width: auto;
+    margin-top: 0;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(17, 24, 39, 0.97);
+    box-shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(18px);
   }
 
   .quiz-toolbar__settings.is-open {
     display: flex;
   }
 
+  html[data-theme='light'] .quiz-toolbar__settings {
+    background: rgba(255, 255, 255, 0.98);
+  }
+
   .quiz-toolbar .toolbar-label {
+    flex: 0 1 auto;
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;
@@ -6050,6 +6244,18 @@ html[data-theme='light'] .quiz-settings-toggle {
 
   .quiz-toolbar > .btn-muted {
     flex-shrink: 0;
+  }
+
+  /* Icon-only Exit on phones; the accessible name and title carry the target. */
+  .quiz-toolbar .quiz-toolbar__exit {
+    gap: 0;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 8px;
+  }
+
+  .quiz-toolbar__exit-label {
+    display: none;
   }
 
   /* Compact word area: tighter stage padding, prompt margins, answer gaps and
@@ -6071,12 +6277,17 @@ html[data-theme='light'] .quiz-settings-toggle {
     margin-bottom: 6px;
   }
 
+  /* No extra blank space above or below the prompt word on phones. */
+  .prompt-row {
+    gap: 10px;
+  }
+
   .prompt-word {
-    margin: 0.18em 0;
+    margin: 0;
   }
 
   .prompt-gloss-block {
-    margin: 2px 0;
+    margin: 0;
   }
 
   .prompt-gloss {
@@ -6131,6 +6342,19 @@ html[data-theme='light'] .quiz-settings-toggle {
     width: 0;
     height: 0;
   }
+
+  /* Fallback for browsers without :has: App marks the root with .quiz-route
+     while a /test/... route is mounted. */
+  html.quiz-route {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html.quiz-route::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 @media (max-width: 560px) {
@@ -6143,7 +6367,7 @@ html[data-theme='light'] .quiz-settings-toggle {
   }
 
   .prompt-word {
-    margin: 0.12em 0;
+    margin: 0;
     font-size: clamp(34px, 10.5vw, 52px);
   }
 

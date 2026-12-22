@@ -85,6 +85,7 @@ export const en = {
   bankPage: {
     unavailable: "This library isn't available right now. Please try again later.",
     factsAria: 'Library facts',
+    quickTest: 'Quick test',
     browseEyebrow: 'Browse the library',
     groupProgressAria: (title: string, learned: number, total: number) =>
       `${title}: ${learned} of ${total} learned`,
@@ -99,10 +100,22 @@ export const en = {
     testTitle: (title: string) => `Test ${title}`,
     fullList: 'Full list',
     filterAria: 'Filter by progress',
+    visibilityAria: 'Show or hide English and Chinese',
+    hideEnglish: 'Hide English',
+    showEnglish: 'Show English',
+    hideChinese: 'Hide Chinese',
+    showChinese: 'Show Chinese',
+    revealEnglish: 'Reveal English',
+    revealChinese: 'Reveal Chinese',
     entriesShown: (shown: number, total: number) => `${shown} of ${total} entries shown`,
     entriesTotal: (total: number) => `${total} entries`,
     empty: 'No entries match your current search and filter.',
     clearFilters: 'Clear filters',
+  },
+  quickTest: {
+    heading: (library: string) => `Quick test · ${library}`,
+    back: (library: string) => `Back to ${library}`,
+    lead: 'Choose a question style, how many questions and the word order, then start the whole-library test.',
   },
   banks: {
     units: {

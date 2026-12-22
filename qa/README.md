@@ -2,6 +2,21 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **v7 addendum (2026-12-22, t27 — phone quiz toolbar, FULL LIST reveal controls, library
+> Quick Test, R16):** the traceability matrix/plan now cover **R16** (UI-14 one-line phone
+> quiz toolbar with icon-only Settings/Exit and hidden scrollbar; UI-15 FULL LIST
+> En/中文 visibility switches with per-entry reveal/re-hide and swapped mobile rows;
+> UI-16 library Quick Test header button + dedicated setup page) alongside R1–R15
+> (`node qa/tools/check-plan.mjs` → 16/16 requirements, 97 cases, E01–E26). R16 is
+> frontend-only and verified **without browser automation**: product `pnpm test` (13 files
+> / 149 tests), the QA-owned `qa/frontend/` suite
+> (`pnpm exec vitest run --config qa/frontend/vitest.config.ts` → 2 files / 20 tests:
+> jsdom + source/CSS static), `pnpm typecheck` (exit 0) and `pnpm build` (exit 0). No
+> Playwright/Chromium/e2e run and no screenshot refresh; `docs/**` and `server/**` were not
+> modified; `ket_words` stayed unchanged and `ket_words_test` was reset by
+> `node qa/tools/reset-test-db.mjs`. Evidence:
+> `qa/reports/t26-mobile-full-list-quick-test.md`, logs `qa/artifacts/logs/t27-*.log`.
+>
 > **v6 addendum (2026-12-22, t23 — priority selection + quiz refinements, R14/R15):** the
 > traceability matrix/plan now cover **R14** (library/group sessions prioritize New →
 > Learning → Learned; COUNT-08, API/DB) and **R15** (per-question option reset,
@@ -40,8 +55,8 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **Compact quiz follow-up (2026-12-21):** the quiz prompt's POS/instruction meta line was removed (no `.prompt-meta`, `.prompt-hint`, `.pos-tag`), and correct/wrong feedback is now a fixed floating `.feedback` card (no `.feedback-slot` reserved height; click-through background, clickable OK button). Unit tests, QA traceability, UI-02/UI-03/UI-10 and ANS-01/ANS-02 assertions, and screenshots were updated to match; the browser suite remains **61 runs / 911 checks**.
 
-- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 15
-  requirements + 25 edge cases mapped to case IDs.
+- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 16
+  requirements + 26 edge cases mapped to case IDs.
 - **[traceability/acceptance-test-plan.md](traceability/acceptance-test-plan.md)** — the
   executable test plan (every case: type, priority, steps, expected result, evidence).
 - **[traceability/fixtures.md](traceability/fixtures.md)** — users, entries, groups,
@@ -50,7 +65,8 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
   launcher, HTTP cookie client, fixtures, DB verification).
 - **`tools/`** — the harness entry points (below), plus `check-plan.mjs`.
 - **`tests/`** — API/DB acceptance tests (added/run in t7), **`e2e/`** — browser suite
-  (t8), **`reports/`** — per-phase reports, **`artifacts/`** — logs, summaries and
+  (t8), **`frontend/`** — QA-owned v7 Vitest/jsdom + source/CSS static suite (t27; no
+  browser), **`reports/`** — per-phase reports, **`artifacts/`** — logs, summaries and
   screenshots.
 
 The harness and API suite need no dependencies: Node 26 built-ins only (native TS import
@@ -117,6 +133,7 @@ dev dependency, `playwright-core` (pinned in `qa/package.json` + `qa/pnpm-lock.y
 | `qa\qa.cmd db-reset --reseed` | `… --reseed` | Keep DB, re-run migrate + seed |
 | `qa\qa.cmd guards` | `node qa\tools\check-guards.mjs` | Isolation guard self-test |
 | `qa\qa.cmd plan` | `node qa\tools\check-plan.mjs` | Validate matrix/plan consistency |
+| — | `pnpm exec vitest run --config qa/frontend/vitest.config.ts` | QA-owned v7 frontend jsdom + source/CSS static checks (t27; no browser) |
 | `qa\qa.cmd smoke` | `node qa\tools\smoke.mjs` | Smoke a running QA backend on 3101 |
 | `qa\qa.cmd api-tests` | `node qa\tools\run-api-tests.mjs` | API/DB suite (t7) |
 | `qa\qa.cmd e2e` | `node qa\e2e\run-e2e.mjs` | Browser/visual suite (t8; needs `pnpm build` + clean DB; auto-starts/stops the QA backend on 3101) |
@@ -151,7 +168,7 @@ Flags go directly after the command (no `--` separator): `.\qa\qa.cmd e2e --filt
 # Isolation guard self-test only:
 .\qa\qa.cmd guards
 
-# Validate the plan documents (R1-R10, case IDs, edge cases, referenced files):
+# Validate the plan documents (R1-R16, case IDs, edge cases, referenced files):
 .\qa\qa.cmd plan
 
 # API/DB acceptance suite (t7; no tests exist yet -> exits 1 with a clear message):

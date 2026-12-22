@@ -13,6 +13,9 @@ back to this plan.
   [`fixtures.md`](./fixtures.md). All runtime data is the isolated `ket_words_test` DB and
   QA ports only (backend `3101`, optional Vite QA `5174`). **Never** use `ket_words`, port
   `5173`, or ports 3001/3002/3306 for QA actions.
+- v7 (t26/t27) frontend cases **UI-14…UI-16** are verified **without browser automation**:
+  product `pnpm test`, the QA-owned `qa/frontend/` Vitest/jsdom + source/CSS static suite,
+  `pnpm typecheck` and `pnpm build`. No Playwright/Chromium run and no screenshot refresh.
 
 ### Plan revisions after the t5 implementation contract (2026-12-20)
 
@@ -1606,3 +1609,118 @@ Vitest/jsdom, CSS static tests and source review.
   `src/styles.test.ts` (sprouting suite), `src/lib/garden.ts`,
   `src/components/GardenGarland.tsx`, `src/pages/BankPage.tsx`; t23 `pnpm test`;
   `qa/reports/t23-priority-quiz.md`.
+
+## v7 addendum (t26/t27) — phone quiz toolbar, FULL LIST language reveal, library Quick Test (R16)
+
+The t26 changes are frontend-only. They are verified without any browser automation by the
+product Vitest/jsdom suite, the QA-owned `qa/frontend/` Vitest/jsdom + source/CSS static
+suite, and static review of the shipped CSS/JSX. Because jsdom has no layout engine, the
+one-line toolbar and the mobile row swap are pinned by stylesheet rules; actual phone
+rendering remains a documented real-device residual check in the t27 report.
+
+### UI-14 — Phone quiz toolbar: one line, icon-only Settings/Exit, reachable secondary controls, hidden scrollbar, progress/counter order (R16)
+- Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
+- Steps: 1. Render `/test/units/unit-01/en-zh?count=10` signed in. Expect
+  `html.quiz-route`; the toolbar nav contains scope label `Unit 01`, mode label
+  `Meaning match`, the Settings button (`aria-expanded=false`, `aria-label="Settings"`,
+  `title="Show or hide test settings"`, `aria-controls` pointing at
+  `.quiz-toolbar__settings` without `.is-open`), and the Exit link
+  (`aria-label`/`title="Exit test and return to Unit 01"`, `href=/units/unit-01`,
+  `.quiz-toolbar__exit-label` present in the DOM, icon `aria-hidden`). 2. The Settings
+  panel holds Play pronunciation, Auto-play word audio, Background sounds, the theme button
+  and the Language group. Focus Settings and press Enter then Space: `aria-expanded` and
+  `.is-open` flip both ways. 3. DOM order in `.quiz-stage`: `.quiz-progress-wrap` →
+  `.prompt-row` → `.answers` → `.question-mark` → `.quiz-nav`; the progressbar is
+  `aria-valuenow=1`, the counter reads `Question 1 of 10`. 4. Clicking Exit navigates to
+  `/units/unit-01` and removes `html.quiz-route`. 5. CSS: in `@media (max-width: 920px)`
+  the last `.quiz-toolbar` rule sets `flex-wrap: nowrap`, `position: relative`,
+  `flex: 1 1 auto`, `min-width: 0`; `.toolbar-label` truncates (`flex: 0 1 auto`,
+  `overflow: hidden`, `text-overflow: ellipsis`); `.quiz-settings-toggle__text`/chevron and
+  `.quiz-toolbar__exit-label` are `display: none`; Settings and Exit keep ≥36px targets and
+  `flex-shrink: 0`; the settings panel is absolutely positioned below the bar
+  (`top: calc(100% + 6px)`, `z-index: 40`) and becomes `display:flex` with `.is-open`;
+  compact prompt/answers/stage spacing; the scrollbar is hidden through
+  `.quiz-main`, `html:has(.quiz-main)` and the `html.quiz-route` fallback
+  (`scrollbar-width:none`, `-ms-overflow-style:none`, `::-webkit-scrollbar{display:none}`)
+  with no `overflow:hidden` on `.quiz-main`.
+- Expected: the collapsed phone bar is structurally a single nowrap row; Settings and Exit
+  are icon-only but keep accessible names and tooltips; all secondary controls stay
+  reachable; scrolling remains possible while its indicator is hidden; the previously
+  requested progress/counter order is unchanged.
+- Evidence: `src/App.test.tsx` (`collapses the secondary quiz controls behind an accessible
+  settings toggle on mobile`, `places round progress above the prompt and the question
+  counter below the answers, before navigation`), `src/styles.test.ts` (`keeps the
+  collapsed toolbar on one line with icon-only Settings and Exit`, `hides the quiz page
+  scrollbar on phones without removing scrolling`), QA `qa/frontend/t26-ui.test.tsx`
+  (`[UI-14] …`) and `qa/frontend/t26-static.test.ts` (`UI-14 mobile quiz toolbar CSS`);
+  `qa/reports/t26-mobile-full-list-quick-test.md`.
+
+### UI-15 — FULL LIST: swapped mobile row order, independent En/中文 switches, per-entry reveal/re-hide, audio/POS/status/search rules (R16)
+- Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
+- Steps: 1. Render `/topics/topic-14` signed in with one entry at a 2-correct streak. Both
+  language switches are present in the `Show or hide English and Chinese` group with
+  `aria-pressed=true`; the first row shows term, `Listen to <term>`, clue, POS badge,
+  `Learned` status and streak pips (`<term>: 2 correct in a row; 2 marks it learned`).
+  Row children stay in DOM order word → gloss → status. 2. Click Hide English: every row
+  loses `.entry-row__term` and `.audio-button`; the Chinese clue stays; pips switch to the
+  generic `Correct answers in a row: 2 of 2`; the global button becomes Show English
+  (`aria-pressed=false`). 3. Focus the first row's Reveal English and press Enter: only
+  that row shows its term and audio button; press Space on the revealed term
+  (`aria-label=Hide English`) to hide it again. 4. Reveal two rows, click Show English
+  then Hide English: both per-row reveals are reset. 5. Hide Chinese: the clue disappears
+  but the POS badge and English term stay. Reveal/hide Chinese per row, then flip the
+  global switch twice: per-row Chinese reveals reset. 6. With English hidden, type the
+  clue into search (one row remains), clear it, use the Learned/New/All status filters,
+  and confirm status flags still render. 7. Switch the app to 中文: the group label,
+  Hide/Show names and En/中文 labels localize. 8. CSS: desktop `.entry-row` keeps three
+  columns; `@media (max-width: 700px)` uses two columns with word (col 1, row 1), gloss
+  (col 2, row 1, right-aligned) and status (row 2, span both columns, row direction);
+  focus-visible styles exist for the switches and reveal controls.
+- Expected: the two language switches are independent and keyboard-operable; hidden fields
+  reveal/re-hide per entry and reset on the matching global toggle; audio is hidden with
+  English; POS stays when Chinese is hidden; search, status filters, flags and streak pips
+  keep working; the mobile row order matches the approved `[word+audio][gloss]` /
+  `[status+streak]` layout.
+- Evidence: `src/App.test.tsx` (`switches English and Chinese visibility independently in
+  the FULL LIST`), `src/styles.test.ts` (`swaps gloss and status on phones while desktop
+  keeps three columns`, `styles the En / 中文 visibility switches and per-entry reveal
+  targets`), QA `qa/frontend/t26-ui.test.tsx` (`[UI-15] …`) and
+  `qa/frontend/t26-static.test.ts` (`UI-15 …`); `qa/reports/t26-mobile-full-list-quick-test.md`.
+
+### UI-16 — Library Quick Test: no inline launcher, header button for all three libraries, setup page scope all, start/back/exit, group pages unchanged (R16)
+- Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
+- Steps: 1. For `/units`, `/topics`, `/roots`: no `.launcher` and no `Number of questions`
+  group on the library page; a `Quick test` link with the library icon sits inside
+  `.library-header` after the Library facts list and points to `/quick-test/<bank>`.
+  2. Follow it: heading `Quick test · <library>`, back link to the library, a `.launcher`
+  from TestLauncher with scope `all`, and only 10/20 count choices (no All); the Start link
+  is `/test/<bank>/all/en-zh?count=10` by default. 3. On `/quick-test/topics`, pick
+  Spelling, 20 questions and Shuffle off: the Start link is
+  `/test/topics/all/spelling?count=20&shuffle=0`; clicking it opens the quiz at
+  `Question 1 of 20`, posts a session with `scopeType: library`, `libraryId: topics`,
+  `mode: spelling`, `plannedCount: 20`, `shuffle: false`, and the Exit link returns to
+  `/topics` (not the setup page). 4. `/units/unit-01` still has its own launcher with
+  10/20/All and Start `/test/units/unit-01/en-zh?count=10`. 5. Source: BankPage imports no
+  TestLauncher; App registers three protected `/quick-test/:bank` routes; QuickTestPage
+  uses `scopeId="all"` and a `Navigate` fallback; `TestLauncher` still offers All only when
+  `scopeId !== 'all'`; new CSS covers the header button and `.quick-test-main`/`.quick-test-head`.
+- Expected: whole-library tests are launched from a dedicated setup page for every library
+  while group pages keep their existing launchers and counts; back/start/exit behavior is
+  intact.
+- Evidence: `src/App.test.tsx` (`shows a Quick Test button in every library header and no
+  inline launcher`, `sets up a whole-library test on the dedicated quick-test page`,
+  `offers All for group scopes, runs every entry, and keeps whole-library tests at 10/20`),
+  `src/accountDefaultMode.test.tsx` (quick-test route uses the account default mode),
+  `src/styles.test.ts` (`styles the library Quick Test header button and setup page`), QA
+  `qa/frontend/t26-ui.test.tsx` (`[UI-16] …`) and `qa/frontend/t26-static.test.ts`
+  (`UI-16 …`); `qa/reports/t26-mobile-full-list-quick-test.md`.
+
+### v7 verification run (t27)
+- `pnpm test`: 13 files / 149 tests pass.
+- QA-owned suite: `pnpm exec vitest run --config qa/frontend/vitest.config.ts` → 2 files /
+  20 tests pass (5 jsdom + 15 source/CSS static).
+- `pnpm typecheck` exit 0; `pnpm build` exit 0; `node qa/tools/check-plan.mjs` → 16/16
+  requirements, 97 cases, E01–E26, PLAN CHECK PASS; `node qa/tools/check-guards.mjs` → 28
+  checks pass; `node qa/tools/reset-test-db.mjs` → RESET PASS (ket_words unchanged).
+- No Playwright/Chromium/e2e run, no screenshot regeneration, no `docs/**` or `server/**`
+  edits by t26/t27; `ket_words` untouched and `ket_words_test` reset.

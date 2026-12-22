@@ -166,14 +166,24 @@ describe('account default test mode', () => {
         'href',
         `/test/units/all/${mode}?count=10`,
       );
+      // The whole-library builder now lives on its own setup page.
+      expect(screen.getByRole('link', { name: 'Quick test' })).toHaveAttribute(
+        'href',
+        '/quick-test/units',
+      );
+      expect(document.querySelector('.launcher')).toBeNull();
+      await openAccountMenu(view.user);
+      expect(screen.getByLabelText('Default test mode')).toHaveValue(mode);
+      view.unmount();
+
+      const quickTest = renderApp('/quick-test/units');
+      await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
       expect(modeButton(MODE_NAMES[mode])).toHaveAttribute('aria-pressed', 'true');
       expect(launcherStartLink()).toHaveAttribute(
         'href',
         `/test/units/all/${mode}?count=10`,
       );
-      await openAccountMenu(view.user);
-      expect(screen.getByLabelText('Default test mode')).toHaveValue(mode);
-      view.unmount();
+      quickTest.unmount();
 
       const group = renderApp('/topics/topic-14');
       await screen.findByRole('heading', { level: 1, name: 'Learning a Language' });
@@ -204,10 +214,10 @@ describe('account default test mode', () => {
   );
 
   it('saves a new default mode from the account menu and updates launchers immediately', async () => {
-    const { mockApi, user } = setup('/units', {
+    const { mockApi, user } = setup('/quick-test/units', {
       user: makeUser({ defaultMode: 'en-zh' }),
     });
-    await screen.findByRole('heading', { level: 1, name: 'Unit Words' });
+    await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
     await openAccountMenu(user);
     const select = screen.getByLabelText('Default test mode');
     expect(select).toHaveValue('en-zh');
@@ -252,9 +262,9 @@ describe('account default test mode', () => {
     expect(first.mockApi.currentUser?.defaultMode).toBe('spelling');
     first.unmount();
 
-    // Reload against the same persisted server state.
-    const second = renderApp('/units');
-    await screen.findByRole('heading', { level: 1, name: 'Unit Words' });
+    // Reload against the same persisted server state (the launcher page).
+    const second = renderApp('/quick-test/units');
+    await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
     expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/spelling?count=10');
     expect(modeButton('Spelling')).toHaveAttribute('aria-pressed', 'true');
     await openAccountMenu(second.user);
@@ -266,7 +276,7 @@ describe('account default test mode', () => {
     await second.user.type(screen.getByLabelText('Username or email'), 'alice');
     await second.user.type(screen.getByLabelText('Password'), 'password123');
     await second.user.click(screen.getByRole('button', { name: 'Sign in' }));
-    await screen.findByRole('heading', { level: 1, name: 'Unit Words' });
+    await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
 
     expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/spelling?count=10');
     expect(modeButton('Spelling')).toHaveAttribute('aria-pressed', 'true');
@@ -276,10 +286,10 @@ describe('account default test mode', () => {
   });
 
   it('keeps the previous mode when saving fails and retries cleanly', async () => {
-    const { mockApi, user } = setup('/units', {
+    const { mockApi, user } = setup('/quick-test/units', {
       user: makeUser({ defaultMode: 'en-zh' }),
     });
-    await screen.findByRole('heading', { level: 1, name: 'Unit Words' });
+    await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
     await openAccountMenu(user);
     const select = screen.getByLabelText('Default test mode');
 
@@ -377,10 +387,10 @@ describe('account default test mode', () => {
 
   it('translates the default-mode select and keeps the same behavior in Chinese', async () => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'zh');
-    const { mockApi, user } = setup('/units', {
+    const { mockApi, user } = setup('/quick-test/units', {
       user: makeUser({ defaultMode: 'en-zh' }),
     });
-    await screen.findByRole('heading', { level: 1, name: '单元词汇' });
+    await screen.findByRole('heading', { level: 1, name: '快速测试 · 单元词汇' });
     await user.click(screen.getByRole('button', { name: '账户菜单：alice' }));
 
     const select = screen.getByLabelText('默认测试模式');

@@ -22,6 +22,11 @@ export function groupPath(bank: BankId, groupId: string): string {
   return `/${bank}/${groupId}`;
 }
 
+/** Dedicated whole-library test setup page for a library. */
+export function quickTestPath(bank: BankId): string {
+  return `/quick-test/${bank}`;
+}
+
 /** Shuffle is on by default; only the off state needs an explicit URL marker. */
 function withShuffleParam(path: string, shuffle: boolean): string {
   if (shuffle) return path;

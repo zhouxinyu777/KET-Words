@@ -18,6 +18,7 @@ import {
   CircleCheck,
   CircleX,
   LoaderCircle,
+  LogOut,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -134,15 +135,16 @@ function QuizFrame({
             className="quiz-settings-toggle"
             aria-expanded={settingsOpen}
             aria-controls={settingsId}
+            aria-label={m.quiz.settings}
             title={m.quiz.settingsTitle}
             onClick={() => setSettingsOpen((open) => !open)}
           >
             <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{m.quiz.settings}</span>
+            <span className="quiz-settings-toggle__text">{m.quiz.settings}</span>
             <ChevronDown
               size={14}
               aria-hidden="true"
-              className={settingsOpen ? 'is-open' : undefined}
+              className={`quiz-settings-toggle__chevron${settingsOpen ? ' is-open' : ''}`}
             />
           </button>
           <div
@@ -196,11 +198,13 @@ function QuizFrame({
             )}
           </div>
           <Link
-            className="btn-muted"
+            className="btn-muted quiz-toolbar__exit"
             to={exitPath}
             aria-label={m.quiz.exitAria(exitLabel)}
+            title={m.quiz.exitAria(exitLabel)}
           >
-            {m.quiz.exit}
+            <LogOut size={16} aria-hidden="true" />
+            <span className="quiz-toolbar__exit-label">{m.quiz.exit}</span>
           </Link>
         </nav>
       </header>

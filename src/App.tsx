@@ -12,6 +12,7 @@ import { ProgressPage } from './pages/ProgressPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { MistakesPage } from './pages/MistakesPage';
+import { QuickTestPage } from './pages/QuickTestPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -25,11 +26,32 @@ function ScrollToTop() {
   return null;
 }
 
+/**
+ * Marks the document root while a quiz route is mounted. The phone stylesheet
+ * uses this route-level class (instead of relying only on :has) to hide the
+ * page scrollbar while keeping the page scrollable on short devices.
+ */
+function QuizRouteClass() {
+  const { pathname } = useLocation();
+  const isQuiz = pathname.startsWith('/test/');
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('quiz-route', isQuiz);
+    return () => {
+      root.classList.remove('quiz-route');
+    };
+  }, [isQuiz]);
+
+  return null;
+}
+
 export function AppRoutes() {
   return (
     <>
       <AudioUnlock />
       <ScrollToTop />
+      <QuizRouteClass />
       <Routes>
         <Route
           path="/login"
@@ -59,6 +81,9 @@ export function AppRoutes() {
               <Route path="/units/:groupId" element={<GroupPage bank="units" />} />
               <Route path="/topics/:groupId" element={<GroupPage bank="topics" />} />
               <Route path="/roots/:groupId" element={<GroupPage bank="roots" />} />
+              <Route path="/quick-test/units" element={<QuickTestPage bank="units" />} />
+              <Route path="/quick-test/topics" element={<QuickTestPage bank="topics" />} />
+              <Route path="/quick-test/roots" element={<QuickTestPage bank="roots" />} />
               <Route path="/mistakes" element={<MistakesPage />} />
               <Route path="/progress" element={<ProgressPage />} />
             </Route>

@@ -1,18 +1,17 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Search, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Search, Sparkles, X, Zap } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext';
 import { useVocab } from '../context/VocabContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useI18n, type Messages } from '../i18n/I18nContext';
 import type { BankId, ProgressState } from '../types';
 import type { GroupInfo } from '../lib/vocab';
-import { groupPath } from '../lib/banks';
+import { groupPath, quickTestPath } from '../lib/banks';
 import { formatCount, getAnswerSummary, getCollectionStats } from '../lib/stats';
 import { BankIcon } from '../components/BankIcon';
 import { GardenGarland } from '../components/GardenGarland';
 import { LearnedSummary } from '../components/LearnedSummary';
-import { TestLauncher } from '../components/TestLauncher';
 import { getGardenProgress } from '../lib/garden';
 
 function GroupCard({
@@ -192,18 +191,14 @@ export function BankPage({ bank }: { bank: BankId }) {
               <span>{m.common.accuracyLabel}</span>
             </li>
           </ul>
+
+          <Link className="btn-primary library-header__quick-test" to={quickTestPath(bank)}>
+            <Zap size={16} aria-hidden="true" /> {m.bankPage.quickTest}
+          </Link>
         </div>
 
         <LearnedSummary stats={stats} className="library-header__summary" />
       </header>
-
-      <TestLauncher
-        bank={bank}
-        scopeId="all"
-        scopeEntries={entries}
-        title={meta.testAllTitle}
-        intro={meta.testAllIntro(formatCount(entries.length))}
-      />
 
       <section className="section-block" aria-labelledby="groups-heading">
         <div className="section-heading section-heading--with-search">

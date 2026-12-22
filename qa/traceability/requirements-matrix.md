@@ -1,14 +1,16 @@
 # KET Words v2 — requirements traceability matrix
 
-Owner: qa-engineer (t6; v4 additions in t14; v5 additions in t18; v6 additions in t23).
+Owner: qa-engineer (t6; v4 additions in t14; v5 additions in t18; v6 additions in t23; v7 additions in t27).
 Source of truth for *what must be proven*, mapping the ten original requested changes
 (R1–R10), the two v4 additions — R11 (global English / Chinese language switch) and R12
 (account default test mode) — the v5 addition R13 (Word Garden motivation effects: explore
-garland, full-bloom backdrop, combo celebration), and the v6 additions — R14 (quiz sessions
+garland, full-bloom backdrop, combo celebration), the v6 additions — R14 (quiz sessions
 prioritize New → Learning → Learned entries) and R15 (quiz UX refinements: per-question
 option reset, progress/counter order, collapsible mobile settings, every-10 combo, shared
-audio/speech unlock, sprouting garden stage) — and the agreed edge cases to concrete,
-executable test cases in [`acceptance-test-plan.md`](./acceptance-test-plan.md).
+audio/speech unlock, sprouting garden stage) — and the v7 addition R16 (one-line phone quiz
+toolbar with icon-only Settings/Exit, FULL LIST language visibility/reveal controls, and the
+library Quick Test setup page) — and the agreed edge cases to concrete, executable test
+cases in [`acceptance-test-plan.md`](./acceptance-test-plan.md).
 
 Legend
 
@@ -17,13 +19,17 @@ Legend
 - **UI** — planned headless-Chrome browser checks at 1440×960 and 390×844 against the built
   app served by the QA backend on port 3101 (QA phase t8, `qa/e2e/`). From v6 (t23), the
   UI-13/COMBO-02/AUDIO-07/GARDEN-05 cases are additionally verified without a browser via
-  Vitest/jsdom + CSS static tests (the browser suite is **not** re-run in t23).
+  Vitest/jsdom + CSS static tests (the browser suite is **not** re-run in t23). From v7
+  (t26/t27), the R16 cases UI-14…UI-16 are verified **without a browser** via the product
+  Vitest/jsdom suite, the QA-owned `qa/frontend/` Vitest/jsdom + source/CSS static suite,
+  and `pnpm typecheck`/`pnpm build`; no Playwright/Chromium run and no screenshot refresh.
 - **Harness** — automated by this task's self-contained harness (`qa/tools/`).
 - Status values used in test reports: `PASS`, `FAIL`, `BLOCKED`, `NOT RUN`.
   This matrix lists planned coverage only; results and evidence are recorded per phase in
   `qa/reports/api.md` (t7), `qa/reports/e2e.md` (t8) and `qa/artifacts/`; the v5 Word
-  Garden evidence is in `qa/reports/word-garden.md` (t18), and v6 priority/quiz evidence
-  is in `qa/reports/t23-priority-quiz.md` (t23).
+  Garden evidence is in `qa/reports/word-garden.md` (t18), v6 priority/quiz evidence
+  is in `qa/reports/t23-priority-quiz.md` (t23), and v7 toolbar/FULL LIST/Quick Test
+  evidence is in `qa/reports/t26-mobile-full-list-quick-test.md` (t27).
 
 Scope notes agreed by the team
 
@@ -60,6 +66,7 @@ Scope notes agreed by the team
 
 | **R14** | Quiz sessions prioritize New → Learning → Learned entries (v6, t21) | `POST /api/sessions` for library and group scopes orders `entryIds` New (no progress row, or `seen_count = 0`) → Learning (seen, not learned) → Learned (`learned = 1`). A limited 10/20 selection fills New first, then Learning, then Learned, dropping to a lower tier only when the higher tier is exhausted (random pick within each tier; size capped at scope size). Group All (`"all"` or `null`) includes every entry in tier order. `shuffle=true` randomizes order only within each tier and never moves an entry across tiers; `shuffle=false` keeps source order inside each tier; at a tier boundary the selected set is identical with shuffle on/off. Mistakes re-tests are unchanged: all active mistakes, newest-first without shuffle; shuffle randomizes the whole pool. No schema or response-contract change. | COUNT-08 | — | t23 API/DB: `qa/tests/priority.test.mjs` (4 `[COUNT-08]` tests) against the real backend + `ket_words_test`; `qa/reports/t23-priority-quiz.md`, `qa/artifacts/logs/t23-api-full.log` |
 | **R15** | Quiz UX refinements: fresh options, progress/counter order, mobile settings, every-10 combo, audio/speech unlock, sprouting stage (v6, t22) | Options: answer buttons and the spelling form/input remount for each new question; focus inside the answer area is cleared; hover styling only on hover-capable devices. Layout: the round progress bar sits above the prompt and "Question N of N" sits below the answers, before PREVIOUS/NEXT. Phone quiz: secondary controls (audio, auto-play, background, theme, language) collapse behind a Settings button with `aria-expanded`/`aria-controls` at ≤920px; stage/prompt/answers/progress spacing is compact; the quiz scrollbar is hidden without disabling scrolling. Combo: every 10th consecutive correct answer (10/20/30…) shows one ribbon/petal celebration per milestone with dynamic count copy/aria; a wrong answer clears the milestone set; revisit and language switch never retrigger; auto-advance holds 1600 ms at a milestone; applause follows the Background sound switch; reduced-motion CSS keeps a still ribbon/petals. Audio: one shared `AudioContext` is created lazily, unlocked/resumed by the first gesture, and reused by chime/applause; `SpeechSynthesis` is primed from the first gesture (resume, voice discovery/English voice selection, one silent utterance) and later auto-play/manual speech reuses the selected voice. Garden: fully explored but not fully learned groups show the sprouting stage (sprout backdrop + 4 garland shoots, no blossoms) while full bloom stays exclusive to all-learned groups, with EN/中文 labels/aria and reduced-motion CSS. | — (frontend-only) | UI-13, COMBO-02, AUDIO-07, GARDEN-05 | t23 frontend verification (no browser automation): `pnpm test` 13 files / 142 tests (`src/App.test.tsx`, `src/lib/audio.test.ts`, `src/lib/speech.test.ts`, `src/lib/garden.test.ts`, `src/styles.test.ts`), `pnpm typecheck` exit 0, `pnpm build` exit 0; CSS rules inspected statically. `qa/reports/t23-priority-quiz.md`, logs `qa/artifacts/logs/t23-{vitest,typecheck,build}.log` |
+| **R16** | One-line phone quiz toolbar, FULL LIST language reveal controls, library Quick Test setup page (v7, t26/t27) | Phone quiz (≤920px): the collapsed toolbar stays on one line; scope and mode labels may truncate with an ellipsis; Settings and Exit are icon-only with accessible names and `title` tooltips; all secondary controls (audio, auto-play, background sound, theme, language) remain reachable in the collapsible panel; the quiz page scrollbar indicator is hidden via `html:has(.quiz-main)` and the `html.quiz-route` fallback while the page remains scrollable; progress stays above the prompt and "Question N of N" below the answers, before PREVIOUS/NEXT. FULL LIST: independent En and 中文 switches (both shown by default, `aria-pressed`, keyboard operable); a hidden field is itself a per-row reveal button that re-hides on a second activation; changing a global switch resets that language's per-row reveals; hiding English hides the term and its audio button; hiding Chinese hides the clue but keeps the POS label; status flags, streak pips, search and status filters keep working; mobile rows show [word+audio][gloss] on row 1 and [status+streak] on row 2. Library: the large whole-library TestLauncher is gone; each library header has a Quick Test button below its stats linking to `/quick-test/:bank`, which reuses TestLauncher with scope `all` (10/20 only), supports mode/count/shuffle and a back link, starts the normal whole-library test and exits back to the library; group pages keep their launchers with All. No server/API change. | — (frontend-only) | UI-14, UI-15, UI-16 | t27 independent QA (no browser automation): QA-owned `qa/frontend/` Vitest/jsdom + source/CSS static suite (2 files / 20 tests), product `pnpm test` (13 files / 149 tests), `pnpm typecheck` exit 0, `pnpm build` exit 0, `node qa/tools/check-plan.mjs` 16/16 requirements / 97 cases, `node qa/tools/check-guards.mjs` 28 checks; `qa/reports/t26-mobile-full-list-quick-test.md`, logs `qa/artifacts/logs/t27-*.log`. No Playwright/Chromium/e2e run; docs screenshots untouched; `ket_words_test` reset, `ket_words` unchanged. |
 
 ## 2. Edge case → test coverage
 
@@ -90,11 +97,12 @@ Scope notes agreed by the team
 | **E23** | Word Garden: combo celebration cadence & non-blocking | Every 10th consecutive correct answer (10, 20, 30, …) triggers a celebration once per milestone (not at other counts); a wrong answer breaks the streak and the next streak can celebrate 10 again; auto-advance is held ~1600ms at a milestone then proceeds; the fixed pointer-events-none overlay adds no layout shift; NEXT advances immediately during the hold; OK stays usable after a wrong answer; no retrigger on revisit or language switch; chime + applause follow the Background sound switch; reduced motion keeps a static ribbon/petals; EN/中文 copy + aria with the achieved count; dark/light palettes | GARDEN-02, GARDEN-03, GARDEN-04, COMBO-02 |
 | **E24** | Quiz priority selection | Library/group sessions order New (no row or `seen_count = 0`) → Learning → Learned; 10/20 fill tiers in order and cap at scope size; All includes every entry in tier order; shuffle randomizes only inside tiers and never changes the selection at a tier boundary; mistakes re-tests keep all active mistakes newest-first with unchanged shuffle semantics | COUNT-08 |
 | **E25** | Quiz UX refinements (v6) | Options remount and clear focus per question; hover styles only on hover-capable devices; round progress above the prompt, Question N of N below the answers before navigation; phone toolbar collapses secondary settings behind an aria-expanded toggle and hides the quiz scrollbar while keeping scrolling; every-10 combo celebrates 10/20/30 once per milestone, clears on a wrong answer, holds auto-advance 1600 ms, follows the sound switch and reduced-motion CSS; first gesture unlocks one shared AudioContext and primes speech; all-explored-not-learned groups sprout without blossoms, full bloom only when all learned | UI-13, COMBO-02, AUDIO-07, GARDEN-05 |
+| **E26** | Phone quiz toolbar, FULL LIST language reveal, Quick Test setup (v7) | Collapsed phone toolbar stays one line with icon-only Settings/Exit (accessible names + title tooltips) and truncating scope/mode; secondary controls stay reachable; the scrollbar is hidden without disabling scrolling; progress/counter order is preserved; FULL LIST En/中文 toggles are independent, shown by default, `aria-pressed` + keyboard operable, each hidden field reveals/re-hides per row, global toggles reset that language's reveals, audio hides with English, POS stays when Chinese is hidden, search/filter/status/streak stay intact, and mobile rows are [word+audio][gloss] on row 1 with [status+streak] on row 2; libraries have no inline whole-library launcher, a Quick Test header button routes to the setup page for units/topics/roots, scope `all` stays 10/20, start/back/exit work, and group launchers (with All) are unchanged | UI-14, UI-15, UI-16 |
 
 ## 3. Case index (must exist in the acceptance test plan)
 
 The plan below is the detailed, executable version. `qa/tools/check-plan.mjs` enforces that
-this matrix and the plan agree (every requirement R1–R15 and case ID on both sides).
+this matrix and the plan agree (every requirement R1–R16 and case ID on both sides).
 
 | Area | Case IDs | Primary environment |
 |---|---|---|
@@ -116,3 +124,5 @@ this matrix and the plan agree (every requirement R1–R15 and case ID on both s
 | API robustness | API-01 | API |
 | Word Garden (R13) | GARDEN-01…GARDEN-05 | Browser (headless Chrome) + Vitest/jsdom (GARDEN-05, t23) |
 | Learning priority (R14) | COUNT-08 | Session API + MySQL (t23) |
+| Phone quiz toolbar & FULL LIST reveal (R16) | UI-14, UI-15 | Vitest/jsdom + source/CSS static checks (t27; no browser) |
+| Library Quick Test setup page (R16) | UI-16 | Vitest/jsdom + source/CSS static checks (t27; no browser) |
