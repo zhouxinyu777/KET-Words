@@ -2,6 +2,33 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **v8 addendum (2026-12-22, t30/t31 — Sensory Garden effects layer, R17):** the
+> traceability matrix/plan now cover **R17** (device-local Effects settings: intensity
+> Calm/Standard/Festive default Standard, ambient sound off, haptics on only where the
+> Vibration API exists; the existing `ket-words:background-sound` key/meaning preserved as
+> "Sound effects"; accessible EN/中文 account-menu region; no backend change; synthesized
+> shared-AudioContext sound engine + ambient loop + haptics; pure priority/rate-limited
+> effect mapping; aria-hidden pointer-events-none particle/ambient layers; one-time
+> full-bloom reveal and once-per-mount chart draw) alongside R1–R16
+> (`node qa/tools/check-plan.mjs` → **17/17 requirements, 101 cases, E01–E27**).
+> QA-owned `qa/frontend/` adds **t31-effects-core.test.ts** (42), **t31-effects-ui.test.tsx**
+> (31) and **t31-effects-static.test.ts** (27) — 100 new Vitest/jsdom + source/CSS static
+> tests, including the real audio module against a recording fake Web Audio graph, the
+> real effect controller/haptics and the real components/quiz with audio/speech/vibration
+> mocked at the browser boundary. The existing t26 UI/static tests were updated only for
+> the v8 label rename ("Background sounds" → "Sound effects") and the complete audio mock.
+> Final suite: QA frontend **5 files / 120 tests** pass, product `pnpm test` **16 files /
+> 195 tests** pass, `pnpm typecheck` exit 0, `pnpm build` exit 0, guards 28 checks,
+> `node qa/tools/reset-test-db.mjs` RESET PASS (`ket_words` unchanged, `ket_words_test`
+> reset). **No Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` or
+> `server/**` edits**; the legacy Playwright e2e specs still reference v7 labels and were
+> intentionally not updated/run. One low-severity non-blocking finding is recorded (see
+> the report): several unseen full-bloom groups arriving together each announce their
+> once-only reveal immediately instead of waiting, contrary to the hook comment. Evidence:
+> `qa/reports/t31-sensory-garden.md`, logs `qa/artifacts/logs/t31-*.log`. Real-device
+> checks (audio character/unlock, vibration feel, low-end performance, true reduced-motion
+> and short-screen account-panel rendering) remain manual residuals in that report.
+>
 > **v7 addendum (2026-12-22, t27 — phone quiz toolbar, FULL LIST reveal controls, library
 > Quick Test, R16):** the traceability matrix/plan now cover **R16** (UI-14 one-line phone
 > quiz toolbar with icon-only Settings/Exit and hidden scrollbar; UI-15 FULL LIST
@@ -55,8 +82,8 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **Compact quiz follow-up (2026-12-21):** the quiz prompt's POS/instruction meta line was removed (no `.prompt-meta`, `.prompt-hint`, `.pos-tag`), and correct/wrong feedback is now a fixed floating `.feedback` card (no `.feedback-slot` reserved height; click-through background, clickable OK button). Unit tests, QA traceability, UI-02/UI-03/UI-10 and ANS-01/ANS-02 assertions, and screenshots were updated to match; the browser suite remains **61 runs / 911 checks**.
 
-- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 16
-  requirements + 26 edge cases mapped to case IDs.
+- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 17
+  requirements + 27 edge cases mapped to case IDs.
 - **[traceability/acceptance-test-plan.md](traceability/acceptance-test-plan.md)** — the
   executable test plan (every case: type, priority, steps, expected result, evidence).
 - **[traceability/fixtures.md](traceability/fixtures.md)** — users, entries, groups,
@@ -65,9 +92,9 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
   launcher, HTTP cookie client, fixtures, DB verification).
 - **`tools/`** — the harness entry points (below), plus `check-plan.mjs`.
 - **`tests/`** — API/DB acceptance tests (added/run in t7), **`e2e/`** — browser suite
-  (t8), **`frontend/`** — QA-owned v7 Vitest/jsdom + source/CSS static suite (t27; no
-  browser), **`reports/`** — per-phase reports, **`artifacts/`** — logs, summaries and
-  screenshots.
+  (t8), **`frontend/`** — QA-owned Vitest/jsdom + source/CSS static suite (v7 t26/t27
+  and v8 t31; no browser), **`reports/`** — per-phase reports, **`artifacts/`** — logs,
+  summaries and screenshots.
 
 The harness and API suite need no dependencies: Node 26 built-ins only (native TS import
 for `src/data/generated.ts`, global `fetch`, `mysql.exe`). The browser suite (t8) adds one
@@ -133,7 +160,7 @@ dev dependency, `playwright-core` (pinned in `qa/package.json` + `qa/pnpm-lock.y
 | `qa\qa.cmd db-reset --reseed` | `… --reseed` | Keep DB, re-run migrate + seed |
 | `qa\qa.cmd guards` | `node qa\tools\check-guards.mjs` | Isolation guard self-test |
 | `qa\qa.cmd plan` | `node qa\tools\check-plan.mjs` | Validate matrix/plan consistency |
-| — | `pnpm exec vitest run --config qa/frontend/vitest.config.ts` | QA-owned v7 frontend jsdom + source/CSS static checks (t27; no browser) |
+| — | `pnpm exec vitest run --config qa/frontend/vitest.config.ts` | QA-owned frontend jsdom + source/CSS static checks (v7 t26/t27 + v8 t31; no browser) |
 | `qa\qa.cmd smoke` | `node qa\tools\smoke.mjs` | Smoke a running QA backend on 3101 |
 | `qa\qa.cmd api-tests` | `node qa\tools\run-api-tests.mjs` | API/DB suite (t7) |
 | `qa\qa.cmd e2e` | `node qa\e2e\run-e2e.mjs` | Browser/visual suite (t8; needs `pnpm build` + clean DB; auto-starts/stops the QA backend on 3101) |
@@ -168,7 +195,7 @@ Flags go directly after the command (no `--` separator): `.\qa\qa.cmd e2e --filt
 # Isolation guard self-test only:
 .\qa\qa.cmd guards
 
-# Validate the plan documents (R1-R16, case IDs, edge cases, referenced files):
+# Validate the plan documents (R1-R17, case IDs, edge cases, referenced files):
 .\qa\qa.cmd plan
 
 # API/DB acceptance suite (t7; no tests exist yet -> exits 1 with a clear message):

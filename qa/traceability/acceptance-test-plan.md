@@ -16,6 +16,12 @@ back to this plan.
 - v7 (t26/t27) frontend cases **UI-14…UI-16** are verified **without browser automation**:
   product `pnpm test`, the QA-owned `qa/frontend/` Vitest/jsdom + source/CSS static suite,
   `pnpm typecheck` and `pnpm build`. No Playwright/Chromium run and no screenshot refresh.
+- v8 (t30/t31) frontend cases **FX-01…FX-04** are verified **without browser automation**:
+  the QA-owned `qa/frontend/t31-effects-core.test.ts`, `t31-effects-ui.test.tsx` and
+  `t31-effects-static.test.ts` (real effect mapper/controller, real haptics, real audio
+  engine against a recording fake Web Audio graph, real components via Testing Library,
+  source/CSS static reads), plus the product Vitest suite, `pnpm typecheck` and `pnpm build`.
+  No Playwright/Chromium/e2e run, no screenshot or product-docs changes.
 
 ### Plan revisions after the t5 implementation contract (2026-12-20)
 
@@ -1627,7 +1633,8 @@ rendering remains a documented real-device residual check in the t27 report.
   `.quiz-toolbar__settings` without `.is-open`), and the Exit link
   (`aria-label`/`title="Exit test and return to Unit 01"`, `href=/units/unit-01`,
   `.quiz-toolbar__exit-label` present in the DOM, icon `aria-hidden`). 2. The Settings
-  panel holds Play pronunciation, Auto-play word audio, Background sounds, the theme button
+  panel holds Play pronunciation, Auto-play word audio, Sound effects (the renamed
+  Background-sound preference; label "Sound effects" from v8), the theme button
   and the Language group. Focus Settings and press Enter then Space: `aria-expanded` and
   `.is-open` flip both ways. 3. DOM order in `.quiz-stage`: `.quiz-progress-wrap` →
   `.prompt-row` → `.answers` → `.question-mark` → `.quiz-nav`; the progressbar is
@@ -1724,3 +1731,223 @@ rendering remains a documented real-device residual check in the t27 report.
   checks pass; `node qa/tools/reset-test-db.mjs` → RESET PASS (ket_words unchanged).
 - No Playwright/Chromium/e2e run, no screenshot regeneration, no `docs/**` or `server/**`
   edits by t26/t27; `ket_words` untouched and `ket_words_test` reset.
+
+## v8 addendum (t30/t31) — Sensory Garden effects layer: sound, particles, haptics and Effects settings (R17)
+
+t30/t31 changed frontend code only. Everything below is verified **without browser
+automation** by the QA-owned `qa/frontend/t31-*` Vitest/jsdom + source/CSS static suite:
+`t31-effects-core.test.ts` drives the real effect mapper/controller, haptics module and
+Web Audio engine with a recording fake `AudioContext`; `t31-effects-ui.test.tsx` renders
+the real providers/components/quiz with Web Audio, speech and the Vibration API mocked at
+the browser boundary; `t31-effects-static.test.ts` pins imports, defaults, ARIA wiring,
+CSS stacking and motion rules. Product tests (`pnpm test`), `pnpm typecheck` and
+`pnpm build` remain the regression gate. Real-device behaviour (audio character, iOS/
+Android unlock, vibration feel, low-end performance, actual phone rendering) is listed as
+a residual check in `qa/reports/t31-sensory-garden.md`; no Playwright/Chromium/e2e run,
+no screenshot refresh and no `server/**`/`docs/**` edits.
+
+### FX-01 — Effects settings: device defaults/persistence, accessible EN/中文 account-menu controls, no backend call, unchanged backgroundSound semantics (R17)
+- Type: Vitest/jsdom + source static checks (no browser). Priority: P0.
+- Steps: 1. Render a `usePreferences()` probe inside `PreferencesProvider` with empty
+  storage and no `navigator.vibrate`: intensity `standard`, backgroundSound `true`,
+  soundEffects `true` (same value), ambientSound `false`, haptics `false`/
+  hapticsSupported `false`; `<html data-effects-intensity="standard">`; after mount
+  `ket-words:effects-intensity=standard`, `ket-words:background-sound=1`,
+  `ket-words:ambient-sound=0`, `ket-words:haptics=0`. 2. With `navigator.vibrate` stubbed,
+  a fresh provider defaults haptics/hapticsSupported to true and stores `1`; toggling off
+  stores `0` and survives a remount. 3. Seed `ket-words:theme=light`,
+  `ket-words:background-sound=0`, invalid `effects-intensity=loud`,
+  `ambient-sound=maybe`, `haptics=sometimes` and an unrelated key: intensity and ambient
+  fall back (standard/off), haptics falls back to the capability default (on), the legacy
+  background-sound `0` is honored, theme/unrelated keys are untouched; stored
+  `calm`/`1`/`0` are honored verbatim. 4. Make `Storage.prototype.getItem/setItem` throw:
+  defaults render, toggles still update React state and `<html data-effects-intensity>`,
+  nothing throws. 5. Signed-in app → account menu: one `region` named "Effects" with a
+  group "Effects intensity" (three `type=button` buttons with `aria-pressed`, Standard
+  default), checkboxes Sound effects (checked) / Ambient sound (unchecked) / Haptics
+  (checked with vibrate), hints, and the explanation that Sound effects covers feedback
+  and game sounds only while pronunciation/Auto-play are separate. Auto-play audio is a
+  checkbox outside the region. Focus Calm + Space toggles it; toggling all four updates
+  storage, the `<html>` attribute and ambient audio (start with `calm`, then stop when
+  Sound effects goes off); `MockApi.calls` is unchanged and no
+  `PATCH /api/auth/settings` exists. 6. With stored language `zh`: region 特效, group
+  特效强度, buttons 轻柔/标准/节日, checkboxes 音效/环境音/触感反馈 and the
+  unsupported-vibration hint; choosing 节日 persists. 7. Source: the five preference
+  keys, guarded reads/writes, `soundEffects: backgroundSound`, Standard/off/capability
+  defaults, no fetch/API/speech import in preferences/effects modules; the Effects section
+  uses only local setters while `updateAutoPlayAudio`/`updateDefaultMode` PATCH handlers
+  remain outside; EN and 中文 contain all new keys and no legacy `backgroundLabel`/
+  `backgroundAria`.
+- Expected: preferences are device-local, default correctly, survive legacy/corrupt
+  storage and storage failures; the account menu exposes accessible, localized controls;
+  toggling effects never calls the backend and never changes pronunciation/account state.
+- Evidence: `qa/frontend/t31-effects-ui.test.tsx` (`R17 Effects preferences (device-local)`,
+  `R17 account-menu Effects settings`), `qa/frontend/t31-effects-static.test.ts`
+  (`R17 effects preferences are device-local…`, `R17 account-menu Effects controls and
+  localization`), product `src/effects.test.tsx` (`Effects settings (account menu,
+  device-local)`); `qa/reports/t31-sensory-garden.md`.
+
+### FX-02 — Synthesized sound engine (shared context/master bus/unlock, cue families, ambient loop, fallbacks) and haptics (R17)
+- Type: Vitest/jsdom against the real modules with a recording fake Web Audio graph +
+  source static checks (no browser). Priority: P0/P1.
+- Steps: 1. Stub `AudioContext` with a suspended state: `unlockAudio()` creates exactly
+  one context, resumes it once (idempotent second call), and `playUiTick`/
+  `playSuccessChime`/`playWrongFeedback`/`playComboArpeggio`/`playFullBloomBell`/
+  `playResultsFanfare` all reuse it. Exactly one gain connects to `context.destination`
+  (master, initial gain 0.9); every other gain connects to that master. A cue called with
+  no prior unlock lazily creates + resumes the context. Marking the context `closed`
+  makes the next cue create a new context + master and stop using the old one. 2. Verify
+  the synthesized families by oscillator count/frequency/type and gain ramps: UI tick
+  740 Hz (soft 560 Hz, low volume, 1 osc); correct chime 3 triangle notes
+  880/1174.66/1567.98 staggered; soft correct 2 sine notes at lower volume; wrong
+  392→311.13 Hz descending; combo arpeggio 4/6/8 notes at 10/20/40 with Calm < Standard <
+  Festive volume; applause 3 bandpass noise layers (one 1.25 s buffer, non-looping,
+  start<stop, each layer → master) + 3 sparkle notes and zero timers, plus a no-buffer
+  context falling back to the 3 sparkles; full-bloom bell/pad 7/11/13 oscillators for
+  Calm/Standard/Festive with octave shimmer and pad; results fanfare 2/3/4/6 notes by
+  tier with a closing 3-note chord only for perfect/great and Calm < Festive volume.
+  Every oscillator gets a start and a later stop. 3. Ambient: levels 0.022/0.038/0.055;
+  start creates a 2 s looping wind buffer → lowpass (420 Hz) → ambient gain (exp ramp to
+  the intensity level) → the same master; retune reuses the bed and fades; with fake
+  timers there are no oscillators before 5200 ms and exactly two per chirp after; a
+  suspended context queues no chirps; `pauseAmbientSound` fades gain to 0.0001, clears
+  the timer and keeps state; resuming re-arms the timer/fades to the new level; stop
+  fades and stops the source, clears the timer, frees state; `resetAudioSession` closes
+  the context and clears everything. 4. Fallbacks: no AudioContext → `unlockAudio` false
+  and all cue/ambient functions return `unsupported` without throwing; a throwing
+  constructor → `unlockAudio` false and cues/ambient return `failed`; a context whose
+  node factories throw → `failed` without throwing. 5. Source: one shared context/master
+  bus/unlock implementation, all cue + ambient exports, no `new Audio()`/asset
+  extensions/fetch/XHR/speechSynthesis, ambient timer unref, guarded audio-namespace
+  calls in the runtime/host. 6. Haptics: without `navigator.vibrate` → `canVibrate`
+  false and every `vibrate` returns false; with a stub, exact patterns light 8, correct
+  16, wrong [12,36,14], milestone/results [18,40,18,40,30], full-bloom
+  [20,50,20,50,28,40,40]; returned arrays are copies; a rejected/`false`/throwing vibrate
+  never throws and returns false; a non-function vibrate is unsupported; only
+  `haptics.ts` invokes the pattern.
+- Expected: one shared, gesture-unlocked master-bus audio engine synthesizes every cue
+  family and the opt-in ambient loop, degrades safely everywhere, and haptics are
+  capability-detected and failure-proof.
+- Evidence: `qa/frontend/t31-effects-core.test.ts` (`R17 sound engine: shared context and
+  master bus`, `R17 sound engine: synthesized cue families`, `R17 sound engine: graceful
+  fallbacks`, `R17 ambient sound loop`, `R17 haptics feature detection and patterns`),
+  `qa/frontend/t31-effects-ui.test.tsx` (`R17 runtime dispatch adapter`),
+  `qa/frontend/t31-effects-static.test.ts` (`R17 shared sound engine architecture`),
+  product `src/lib/audio.test.ts`; `qa/reports/t31-sensory-garden.md`.
+
+### FX-03 — Effect mapping/queue, particle and ambient DOM accessibility, one-time full-bloom and chart draw (R17)
+- Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
+- Steps: 1. For every event type (ui.tick, answer.correct, answer.wrong,
+  combo.milestone, garden.full-bloom, results.complete), `mapEffectEvent` returns one plan
+  with a sound list ≤2, one haptic and one visual; priorities strictly increasing
+  tick 10 < wrong 20 < correct 22 < combo 30 < results 35 < full-bloom 40; hold/cooldown
+  tables exist. Sounds off empties only `sounds`; haptics off nulls only `haptic`.
+  Calm: correct→correct-soft, no applause at combo, still=true, particle caps (≤4 micro,
+  ≤10 celebrations), press visual null. Festive: press visual returns, particles increase
+  but stay ≤40 (full-bloom/perfect results exactly 40). Reduced motion: still=true,
+  particle caps ≤4/≤8, press null, sound/haptics unchanged even in Festive. Combo tiers
+  10/20/30 → 18/26/34 particles and labels; results tiers perfect/great/good/fair/
+  keep-going → 34/28/22/16/10 particles; bad accuracy/Infinity fall back. 2. Controller
+  with injected clock: duplicate key inside cooldown/hold → null; same key after hold →
+  null; new keyed answer immediately accepted; lower-priority tick/wrong inside an
+  answer hold → null, accepted after 200 ms; results may supersede a quiet answer but
+  full bloom cannot stack on results; a combo rides on its correct answer while results,
+  full bloom and a keyless combo are refused during its hold; only a new-keyed same-kind
+  celebration may replace its predecessor; reset clears the active window and cooldown;
+  `isMomentActive` follows the window. 3. Particle helpers: caps 40/effect, 24/ambient,
+  3 simultaneous effects; press cues produce no particles; deterministic layouts; wrong
+  particles fall downward; still clusters have zero delay and a smaller radius; ambient
+  count 6/14/22, 4 under reduced motion, positions 0–100, kinds firefly/pollen, count 0
+  → empty. 4. Runtime dispatch (audio mocked, real haptics + mapper): correct →
+  playSuccessChime once, 16 ms pulse, one 8-petal `correct` cue with the bank tone; tick →
+  one playUiTick + `light` + a positioned press cue; wrong → playWrongFeedback once +
+  wrong haptic + 5 particles; combo → playComboArpeggio(combo, intensity) once +
+  playComboApplause once (zero times in Calm); full bloom → playFullBloomBell once +
+  long pulse; results → playResultsFanfare(tier, intensity) once; a second key inside
+  cooldown is suppressed; hidden tab emits no visual; a throwing audio call or visual
+  listener never breaks dispatch or other listeners. 5. SensoryLayer: fixed layer has
+  `aria-hidden="true"` + `data-sensory-layer`, empty text, no button/a/input/select/
+  textarea/[tabindex]; particles ≤40; press cue at pointer CSS vars with one ring; four
+  keyed correct moments keep only 3 effects; each effect removed after its duration
+  timer; unmount clears timers and layer; visibilityhidden clears effects + timers, and
+  moments resume after visible. 6. AmbientParticles: aria-hidden, no text/interactive,
+  counts 6/14/22 from stored intensity, reduced-motion → 4 + `.is-static`, hidden tab →
+  `.is-paused`, library tone class. 7. `useFullBloomReveal`: an unseen all-learned group
+  fires one full-bloom bell (`standard`) and records `units:<id>` in
+  `ket-words:full-bloom-seen`; re-render/not-full bloom/no-op do not replay; corrupt JSON
+  recovers; a second unseen group adds one more reveal; when two unseen groups arrive
+  together, each group is revealed at most once and no duplicate is stored or replayed
+  (the current implementation emits one per group immediately and records both — see the
+  report's low-severity note; a serialized implementation would reveal one now and defer
+  the other, and the test accepts either). 8. Chart: `.daily-chart__svg.is-drawing` +
+  `data-drawing=true` initially, clears after 1300 ms, never returns while mounted;
+  initial Calm skips the draw; `pathLength={1}` on the three paths; reduced-motion/Calm
+  CSS sets `animation:none`/final dash state. 9. Static CSS: `.sensory-layer` fixed/
+  inset 0/overflow hidden/pointer-events none; `.sensory-effect` absolute zero-size
+  pointer-events none; particles/core/press absolute; keyframes animate only
+  transform/opacity; Home/library relatively positioned + isolated with the ambient
+  layer absolute/inset 0/z-index -1/pointer-events none/overflow hidden; .is-paused uses
+  animation-play-state paused; .is-static/Calm/reduced-motion make effect, ambient and
+  chart animations none; no blur filter on particles; account panel has max-height +
+  overflow-y auto.
+- Expected: the effect channel produces exactly one priority- and rate-limited moment per
+  action; every decorative element is non-interactive, hidden from assistive tech,
+  capped, laid out without affecting page geometry, and cleaned up; ambient/full-bloom/
+  chart extras are bounded and Calm/reduced-motion safe.
+- Evidence: `qa/frontend/t31-effects-core.test.ts` (`R17 pure event → effect mapping`,
+  `R17 effect queue: priority and rate limiting`, `R17 particle layout caps`),
+  `qa/frontend/t31-effects-ui.test.tsx` (`R17 runtime dispatch adapter`,
+  `R17 SensoryLayer DOM and cleanup`, `R17 AmbientParticles`, `R17 one-time full-bloom
+  reveal`), `qa/frontend/t31-effects-static.test.ts` (`R17 effect mapping, priority and
+  rate limits`, `R17 progress chart and full-bloom revisit safety`, `R17 CSS: decorative
+  layers, Calm/Festive, reduced motion`), product `src/lib/effects.test.ts` and
+  `src/effects.test.tsx`; `qa/reports/t31-sensory-garden.md`.
+
+### FX-04 — Quiz integration (one cue per action, mute independence, combo/results) and regression of existing behavior (R17)
+- Type: Vitest/jsdom + product/QA suites, no browser. Priority: P0.
+- Steps: 1. Signed-in `/test/units/unit-01/en-zh?count=10&shuffle=0` with vibrate
+  stubbed and auto-play on: answer Q1 correctly → exactly one playSuccessChime, zero
+  soft/wrong/combo/full-bloom/results cues, one 16 ms vibrate, one `.sensory-effect--correct`
+  (`bank-tone--units`) with 8 petals inside the aria-hidden layer, no delayed replay
+  after 280 ms; the word still auto-speaks once. (The press tick is layered separately,
+  never a second chime.) 2. Wrong Q1 → one playWrongFeedback, no success, vibrate
+  [12,36,14], one `wrong` effect, still "Question 1 of 10" after 300 ms, Next advances to
+  Q2 and speech speaks again. 3. With stored `ket-words:background-sound=0`: the toolbar
+  "Sound effects" checkbox is unchecked (Auto-play audio still checked); a correct
+  answer makes zero play* calls, but haptics (16), the petals and word auto-speech still
+  happen. 4. Ten correct answers in a row (Next between questions): 10 success chimes,
+  exactly one combo arpeggio `(10, 'standard')`, exactly one applause, zero results
+  fanfare; "10 in a row!" ribbon with tier 10 + 14 petals; one `.sensory-effect--combo`
+  tier 10 with 18 particles. 5. Product regression suites stay green: `pnpm test`
+  (16 files / 195 tests) covers the existing Word Garden, combo, FULL LIST En/中文
+  reveal, Quick Test, priority, PREVIOUS/NEXT, feedback card, audio unlock and speech
+  cases; the QA frontend suite (5 files / 120 tests) includes the updated t26 UI/static
+  contract (v8 rename "Sound effects", complete audio mocks). 6. `pnpm typecheck`,
+  `pnpm build`, `node qa/tools/check-plan.mjs`, `node qa/tools/check-guards.mjs` pass;
+  no Playwright/e2e invocation; screenshots and `docs/**` unchanged; `ket_words` is never
+  touched and `ket_words_test` is reset through the QA tool.
+- Expected: each quiz action produces one coherent, rate-limited effect moment; the
+  Sound effects switch mutes only feedback/game sound while haptics, visuals and
+  pronunciation stay independent; the Word Garden, FULL LIST, Quick Test and quiz flows
+  remain green.
+- Evidence: `qa/frontend/t31-effects-ui.test.tsx` (`R17 quiz sound/haptic/visual
+  integration`), `qa/frontend/t31-effects-static.test.ts` (`R17 app integration`,
+  `R17 progress chart and full-bloom revisit safety`), product `src/effects.test.tsx`
+  (`Effects in the quiz`, `One-time full-bloom reveal and progress-chart draw`) and
+  `src/App.test.tsx`, QA `qa/frontend/t26-ui.test.tsx` / `t26-static.test.ts`;
+  `qa/reports/t31-sensory-garden.md`.
+
+### v8 verification run (t31)
+- Product `pnpm test`: 16 files / 195 tests pass.
+- QA-owned suite: `pnpm exec vitest run --config qa/frontend/vitest.config.ts` → 5 files /
+  120 tests pass (42 core + 31 UI + 27 static new for R17; 20 existing t26 tests kept
+  green after updating the old "Background sounds" label and audio mocks).
+- `pnpm typecheck` exit 0; `pnpm build` exit 0; `node qa/tools/check-plan.mjs` → 17/17
+  requirements, 101 cases, E01–E27, PLAN CHECK PASS; `node qa/tools/check-guards.mjs` →
+  pass; `node qa/tools/reset-test-db.mjs` → RESET PASS (`ket_words` unchanged).
+- No Playwright/Chromium/e2e run, no screenshot regeneration, no `docs/**` or `server/**`
+  edits by t30/t31; `ket_words` untouched and `ket_words_test` reset.
+- One low-severity, non-blocking defect is recorded in
+  `qa/reports/t31-sensory-garden.md` (two groups already full-bloom on arrival each
+  mirror their once-only reveal immediately instead of the hook's comment promising
+  they wait for a later visit); real-device checks remain manual residuals.

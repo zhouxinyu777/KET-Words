@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Validate the QA plan documents:
 //   - requirements-matrix.md and acceptance-test-plan.md agree on the exact case-ID set
-//   - all requirements R1-R16 appear in both documents and every requirement is
+//   - all requirements R1-R17 appear in both documents and every requirement is
 //     covered by at least one detailed case (R1-R10 original changes; R11 global
 //     English/Chinese language switch; R12 account default test mode; R13 Word
 //     Garden motivation effects; R14 quiz priority selection; R15 quiz UX
 //     refinements — v6, t23; R16 one-line phone quiz toolbar, FULL LIST language
-//     reveal controls and library Quick Test setup page — v7, t26/t27)
+//     reveal controls and library Quick Test setup page — v7, t26/t27; R17 the
+//     v8 Sensory Garden effects layer — sound engine, particles, haptics and
+//     device-local effect settings — t30/t31, verified without a browser)
 //   - every case heading carries at least one requirement tag, e.g. "(R2, R4)"
 //   - every edge case E01.. in the matrix maps to existing case IDs
 //   - every harness/lib file path mentioned in the docs exists
@@ -45,10 +47,10 @@ const REQUIRED_FILES = [
   'lib/verify.mjs',
 ];
 
-const PREFIXES = 'HARNESS|UI|DATA|AUTH|NAV|COUNT|ANS|COMBO|LEARN|MISTAKE|AUDIO|STREAK|SESS|PROG|API|GARDEN';
+const PREFIXES = 'HARNESS|UI|DATA|AUTH|NAV|COUNT|ANS|COMBO|LEARN|MISTAKE|AUDIO|STREAK|SESS|PROG|API|GARDEN|FX';
 const CASE_RE = new RegExp(`\\b(${PREFIXES})-(\\d{2})\\b`, 'g');
 const RANGE_RE = /([A-Z]+)-(\d{2})\s*(?:…|\.\.\.)\s*(?:[A-Z]+-)?(\d{2})/g;
-const REQUIREMENT_RE = /\bR(1[0-6]|[1-9])\b/g;
+const REQUIREMENT_RE = /\bR(1[0-7]|[1-9])\b/g;
 
 /** Expand "UI-01…UI-08" / "AUTH-01…09" ranges into every ID they cover. */
 export function expandRanges(text) {
@@ -94,7 +96,7 @@ for (const h of headings) {
   const reqs = [...new Set([...tagMatch[1].matchAll(/R(\d+)/g)].map((m) => `R${m[1]}`))];
   if (reqs.length === 0) fail(`plan case ${h.id} tag has no valid requirement`);
   for (const r of reqs) {
-    if (!/^R([1-9]|1[0-6])$/.test(r)) fail(`plan case ${h.id} references unknown requirement ${r}`);
+    if (!/^R([1-9]|1[0-7])$/.test(r)) fail(`plan case ${h.id} references unknown requirement ${r}`);
   }
   reqByCase.set(h.id, reqs);
 }
@@ -108,11 +110,12 @@ const missingInMatrix = [...planIds].filter((id) => !matrixIdSet.has(id)).sort()
 if (missingInPlan.length) fail(`case IDs listed in the matrix but missing from the plan: ${missingInPlan.join(', ')}`);
 if (missingInMatrix.length) fail(`case IDs detailed in the plan but not referenced in the matrix: ${missingInMatrix.join(', ')}`);
 
-// 3. Requirements R1-R16 (R1-R10 original changes, R11 language switch, R12 default
+// 3. Requirements R1-R17 (R1-R10 original changes, R11 language switch, R12 default
 //    mode, R13 Word Garden motivation effects, R14 quiz priority selection,
 //    R15 quiz UX refinements — v6, t23; R16 phone quiz toolbar / FULL LIST language
-//    reveal controls / library Quick Test setup page — v7, t26/t27)
-const expectedReqs = Array.from({ length: 16 }, (_, i) => `R${i + 1}`);
+//    reveal controls / library Quick Test setup page — v7, t26/t27; R17 v8 Sensory
+//    Garden sound/particle/haptic/effects-settings layer — t30/t31, no browser)
+const expectedReqs = Array.from({ length: 17 }, (_, i) => `R${i + 1}`);
 const matrixReqs = new Set(extractRequirements(matrixRaw));
 const planReqs = new Set(extractRequirements(planRaw));
 for (const r of expectedReqs) {

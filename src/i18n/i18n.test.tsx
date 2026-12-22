@@ -314,7 +314,9 @@ describe('global language switch', () => {
     await user.click(screen.getByRole('button', { name: '账户菜单：alice' }));
     expect(screen.getByText('自动播放发音')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /自动播放发音/ })).not.toBeChecked();
-    expect(screen.getByText('背景音效')).toBeInTheDocument();
+    expect(screen.getByText('音效', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('特效')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '特效强度' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '退出登录' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
@@ -364,7 +366,7 @@ describe('global language switch', () => {
     expect(screen.getByRole('button', { name: '上一题' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '下一题' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '自动播放单词发音' })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: '背景音效' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '音效' })).toBeInTheDocument();
     const roundStats = screen.getByRole('region', { name: '本轮统计' });
     for (const label of ['答对', '正确率', '连击', '已学会']) {
       expect(within(roundStats).getByText(label)).toBeInTheDocument();

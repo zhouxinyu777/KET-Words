@@ -37,10 +37,11 @@ import {
   type AnswerResult,
   type CreateSessionInput,
 } from '../lib/api';
-import { playComboApplause, playSuccessChime } from '../lib/audio';
 import { bankPath, groupPath, isBankId } from '../lib/banks';
+import { getComboTier } from '../lib/effects';
 import { shouldCelebrateCombo } from '../lib/garden';
 import { buildQuizQuestions, letterShape, type QuizOption, type QuizQuestion } from '../lib/quiz';
+import { useEffects } from '../hooks/useEffects';
 import {
   isSessionMode,
   parseSessionCount,
@@ -79,7 +80,7 @@ interface AutoPlayControl {
   error?: unknown;
 }
 
-interface BackgroundSoundControl {
+interface SoundEffectsControl {
   enabled: boolean;
   onToggle: () => void;
 }
@@ -92,17 +93,18 @@ interface QuizFrameProps {
   exitLabel: string;
   audioEntry?: Entry;
   autoPlay?: AutoPlayControl | null;
-  backgroundSound?: BackgroundSoundControl | null;
+  soundEffects?: SoundEffectsControl | null;
   children: ReactNode;
 }
 
 /**
  * Full-screen quiz shell: brand, round toolbar, and main area.
  *
- * On phones the secondary controls (audio, auto-play, background sound, theme,
+ * On phones the secondary controls (audio, auto-play, sound effects, theme,
  * language) sit behind a settings toggle so the scope, mode and Exit stay on
  * one compact row. On wider screens the same controls are always expanded and
- * the toggle is hidden by CSS.
+ * the toggle is hidden by CSS. The Sound effects switch is the existing
+ * backgroundSound preference and never touches word pronunciation.
  */
 function QuizFrame({
   toneBank,
@@ -112,7 +114,7 @@ function QuizFrame({
   exitLabel,
   audioEntry,
   autoPlay,
-  backgroundSound,
+  soundEffects,
   children,
 }: QuizFrameProps) {
   const { m, formatError } = useI18n();
@@ -174,15 +176,15 @@ function QuizFrame({
                 </span>
               </label>
             )}
-            {backgroundSound && (
-              <label className="quiz-autoplay" title={m.quiz.backgroundTitle}>
-                <span className="quiz-autoplay__label">{m.quiz.backgroundLabel}</span>
+            {soundEffects && (
+              <label className="quiz-autoplay" title={m.quiz.soundEffectsTitle}>
+                <span className="quiz-autoplay__label">{m.quiz.soundEffectsLabel}</span>
                 <input
                   type="checkbox"
                   className="switch-input"
-                  aria-label={m.quiz.backgroundAria}
-                  checked={backgroundSound.enabled}
-                  onChange={backgroundSound.onToggle}
+                  aria-label={m.quiz.soundEffectsAria}
+                  checked={soundEffects.enabled}
+                  onChange={soundEffects.onToggle}
                 />
                 <span className="switch-track" aria-hidden="true">
                   <span className="switch-thumb" />
@@ -216,39 +218,47 @@ function QuizFrame({
   );
 }
 
-const COMBO_PETALS = Array.from({ length: 14 }, (_, index) => {
-  const angle = (index / 14) * Math.PI * 2 + 0.2;
-  const distance = 104 + (index % 3) * 26;
-  return {
-    x: Math.round(Math.cos(angle) * distance),
-    y: Math.round(Math.sin(angle) * distance * 0.58),
-    // A tighter radius for the reduced-motion still burst.
-    staticX: Math.round(Math.cos(angle) * distance * 0.55),
-    staticY: Math.round(Math.sin(angle) * distance * 0.58 * 0.55),
-    rotate: Math.round((angle * 180) / Math.PI + 90),
-    delay: (index % 4) * 45,
-    tone: index % 3,
-  };
-});
+/** Tiered petal counts: 10 → 14 petals, 20 → 20, 30+ → 26. */
+const COMBO_PETAL_COUNTS: Record<10 | 20 | 30, number> = { 10: 14, 20: 20, 30: 26 };
+
+function buildComboPetals(count: number) {
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * Math.PI * 2 + 0.2;
+    const distance = 104 + (index % 3) * 26;
+    return {
+      x: Math.round(Math.cos(angle) * distance),
+      y: Math.round(Math.sin(angle) * distance * 0.58),
+      // A tighter radius for the reduced-motion still burst.
+      staticX: Math.round(Math.cos(angle) * distance * 0.55),
+      staticY: Math.round(Math.sin(angle) * distance * 0.58 * 0.55),
+      rotate: Math.round((angle * 180) / Math.PI + 90),
+      delay: (index % 4) * 45,
+      tone: index % 3,
+    };
+  });
+}
 
 /**
  * Non-blocking combo praise for every 10-answer milestone: a floating ribbon
- * plus a petal burst. The wrapper ignores pointer events, so NEXT / OK and the
- * answers stay usable underneath, and nothing here changes the quiz layout.
- * Reduced-motion styles keep the ribbon and show the petals as a still burst
- * instead of animating.
+ * plus a petal burst sized by the combo tier (10/20/30+). The wrapper ignores
+ * pointer events, so NEXT / OK and the answers stay usable underneath, and
+ * nothing here changes the quiz layout. Reduced-motion styles keep the ribbon
+ * and show the petals as a still burst instead of animating.
  */
 function ComboCelebration({ m, streak }: { m: Messages; streak: number }) {
+  const tier = getComboTier(streak);
+  const petals = buildComboPetals(COMBO_PETAL_COUNTS[tier]);
   return (
     <div
-      className="combo-celebration"
+      className={`combo-celebration combo-celebration--tier-${tier}`}
+      data-combo-tier={tier}
       role="status"
       aria-live="polite"
       aria-atomic="true"
       aria-label={m.quiz.comboCelebrationAria(streak)}
     >
       <div className="combo-celebration__petals" aria-hidden="true">
-        {COMBO_PETALS.map((petal, index) => (
+        {petals.map((petal, index) => (
           <span
             key={index}
             className={`combo-petal combo-petal--${petal.tone}`}
@@ -514,6 +524,7 @@ function QuizRound({
   const { progress, refreshProgress } = useProgress();
   const { user, updateAutoPlayAudio, expireSession } = useAuth();
   const { backgroundSound, toggleBackgroundSound } = usePreferences();
+  const { emit: emitEffect } = useEffects();
 
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<AnswerMap>({});
@@ -648,6 +659,20 @@ function QuizRound({
     return () => window.clearTimeout(timer);
   }, [celebration]);
 
+  // Results celebration: a fanfare/petal moment scaled by the round's accuracy,
+  // emitted once per finished round. The rate limiter also prevents overlaps.
+  const resultsEffectRef = useRef(false);
+  useEffect(() => {
+    if (!finished || resultsEffectRef.current) return;
+    resultsEffectRef.current = true;
+    emitEffect({
+      type: 'results.complete',
+      accuracy,
+      tone: toneBank,
+      key: `results:${session.id}`,
+    });
+  }, [finished, accuracy, toneBank, emitEffect, session.id]);
+
   // Correct answers auto-advance after a short delay (last question -> results).
   // The 10-combo celebration holds that advance a little longer. Any manual
   // navigation clears autoAdvanceIndex first, which cancels this timer.
@@ -706,8 +731,13 @@ function QuizRound({
       setAnswers((previous) => ({ ...previous, [index]: record }));
       const nextCombo = result.correct ? combo + 1 : 0;
       if (result.correct) {
-        // The background-sound switch mutes feedback chimes only; word audio is separate.
-        if (backgroundSound) playSuccessChime();
+        // One coherent correct-answer moment (sign, chime, petals, haptic). The
+        // Sound effects switch mutes feedback sounds only; word audio is separate.
+        emitEffect({
+          type: 'answer.correct',
+          tone: toneBank,
+          key: `answer:${session.id}:${index}`,
+        });
         setAutoAdvanceIndex(index);
         if (
           shouldCelebrateCombo({
@@ -720,10 +750,20 @@ function QuizRound({
           celebratedMilestonesRef.current.add(nextCombo);
           celebrationIdRef.current += 1;
           setCelebration({ index, id: celebrationIdRef.current, streak: nextCombo });
-          if (backgroundSound) playComboApplause();
+          emitEffect({
+            type: 'combo.milestone',
+            combo: nextCombo,
+            tone: toneBank,
+            key: `combo:${session.id}:${nextCombo}`,
+          });
         }
       } else {
         // A wrong answer breaks the streak; the next streak can celebrate its 10.
+        emitEffect({
+          type: 'answer.wrong',
+          tone: toneBank,
+          key: `answer:${session.id}:${index}`,
+        });
         celebratedMilestonesRef.current.clear();
         setAutoAdvanceIndex(null);
       }
@@ -849,7 +889,7 @@ function QuizRound({
         !finished && question.mode === 'en-zh' && entry.bank !== 'roots' ? entry : undefined
       }
       autoPlay={autoPlayControl}
-      backgroundSound={{ enabled: backgroundSound, onToggle: toggleBackgroundSound }}
+      soundEffects={{ enabled: backgroundSound, onToggle: toggleBackgroundSound }}
     >
       {finished ? (
         <section className="results-card dash-card" aria-labelledby="results-title">

@@ -35,6 +35,15 @@ const speechMocks = vi.hoisted(() => ({
 const audioMocks = vi.hoisted(() => ({
   playSuccessChime: vi.fn(() => 'played' as const),
   playComboApplause: vi.fn(() => 'played' as const),
+  playSoftCorrect: vi.fn(() => 'played' as const),
+  playUiTick: vi.fn(() => 'played' as const),
+  playWrongFeedback: vi.fn(() => 'played' as const),
+  playComboArpeggio: vi.fn(() => 'played' as const),
+  playFullBloomBell: vi.fn(() => 'played' as const),
+  playResultsFanfare: vi.fn(() => 'played' as const),
+  startAmbientSound: vi.fn(() => 'played' as const),
+  pauseAmbientSound: vi.fn(),
+  stopAmbientSound: vi.fn(),
   unlockAudio: vi.fn(() => true),
 }));
 
@@ -44,9 +53,20 @@ vi.mock('../../src/lib/speech', () => ({
   primeSpeech: speechMocks.primeSpeech,
 }));
 
+// v8's EffectsHost imports the audio namespace dynamically and calls these
+// guards, so a complete mock is needed even in tests that only assert on v7 UI.
 vi.mock('../../src/lib/audio', () => ({
   playSuccessChime: audioMocks.playSuccessChime,
   playComboApplause: audioMocks.playComboApplause,
+  playSoftCorrect: audioMocks.playSoftCorrect,
+  playUiTick: audioMocks.playUiTick,
+  playWrongFeedback: audioMocks.playWrongFeedback,
+  playComboArpeggio: audioMocks.playComboArpeggio,
+  playFullBloomBell: audioMocks.playFullBloomBell,
+  playResultsFanfare: audioMocks.playResultsFanfare,
+  startAmbientSound: audioMocks.startAmbientSound,
+  pauseAmbientSound: audioMocks.pauseAmbientSound,
+  stopAmbientSound: audioMocks.stopAmbientSound,
   unlockAudio: audioMocks.unlockAudio,
 }));
 
@@ -131,7 +151,7 @@ describe('UI-14 phone quiz toolbar contract', () => {
     // Every secondary control lives inside the collapsible panel.
     expect(within(panel).getByRole('button', { name: 'Play pronunciation' })).toBeInTheDocument();
     expect(within(panel).getByRole('checkbox', { name: 'Auto-play word audio' })).toBeInTheDocument();
-    expect(within(panel).getByRole('checkbox', { name: 'Background sounds' })).toBeInTheDocument();
+    expect(within(panel).getByRole('checkbox', { name: 'Sound effects' })).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
     expect(within(panel).getByRole('group', { name: 'Language' })).toBeInTheDocument();
 

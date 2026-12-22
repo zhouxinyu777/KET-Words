@@ -8,6 +8,7 @@ import { PreferencesProvider } from './context/PreferencesContext';
 import { GENERATED_VOCAB } from './data/generated';
 import { I18nProvider } from './i18n/I18nContext';
 import { getGloss } from './lib/gloss';
+import { resetEffectRuntime } from './lib/effectsRuntime';
 import type { BankModeStats, Entry, SessionRecord } from './types';
 
 const speechMocks = vi.hoisted(() => ({
@@ -19,7 +20,16 @@ const speechMocks = vi.hoisted(() => ({
 const audioMocks = vi.hoisted(() => ({
   playSuccessChime: vi.fn(() => 'played' as const),
   playComboApplause: vi.fn(() => 'played' as const),
+  playSoftCorrect: vi.fn(() => 'played' as const),
+  playUiTick: vi.fn(() => 'played' as const),
+  playWrongFeedback: vi.fn(() => 'played' as const),
+  playComboArpeggio: vi.fn(() => 'played' as const),
+  playFullBloomBell: vi.fn(() => 'played' as const),
+  playResultsFanfare: vi.fn(() => 'played' as const),
   unlockAudio: vi.fn(() => true),
+  startAmbientSound: vi.fn(() => 'played' as const),
+  pauseAmbientSound: vi.fn(),
+  stopAmbientSound: vi.fn(),
 }));
 
 vi.mock('./lib/speech', () => ({
@@ -31,7 +41,16 @@ vi.mock('./lib/speech', () => ({
 vi.mock('./lib/audio', () => ({
   playSuccessChime: audioMocks.playSuccessChime,
   playComboApplause: audioMocks.playComboApplause,
+  playSoftCorrect: audioMocks.playSoftCorrect,
+  playUiTick: audioMocks.playUiTick,
+  playWrongFeedback: audioMocks.playWrongFeedback,
+  playComboArpeggio: audioMocks.playComboArpeggio,
+  playFullBloomBell: audioMocks.playFullBloomBell,
+  playResultsFanfare: audioMocks.playResultsFanfare,
   unlockAudio: audioMocks.unlockAudio,
+  startAmbientSound: audioMocks.startAmbientSound,
+  pauseAmbientSound: audioMocks.pauseAmbientSound,
+  stopAmbientSound: audioMocks.stopAmbientSound,
 }));
 
 beforeEach(() => {
@@ -40,10 +59,22 @@ beforeEach(() => {
   speechMocks.primeSpeech.mockClear();
   audioMocks.playSuccessChime.mockClear();
   audioMocks.playComboApplause.mockClear();
+  audioMocks.playSoftCorrect.mockClear();
+  audioMocks.playUiTick.mockClear();
+  audioMocks.playWrongFeedback.mockClear();
+  audioMocks.playComboArpeggio.mockClear();
+  audioMocks.playFullBloomBell.mockClear();
+  audioMocks.playResultsFanfare.mockClear();
   audioMocks.unlockAudio.mockClear();
+  audioMocks.startAmbientSound.mockClear();
+  audioMocks.pauseAmbientSound.mockClear();
+  audioMocks.stopAmbientSound.mockClear();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.effectsIntensity;
   document.documentElement.classList.remove('quiz-route');
+  // The effects layer is a module singleton: start each test with a clear rate limiter.
+  resetEffectRuntime();
 });
 
 function spokenForm(term: string): string {
@@ -715,7 +746,7 @@ describe('KET Words auth-first app', () => {
       within(panel).getByRole('checkbox', { name: 'Auto-play word audio' }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByRole('checkbox', { name: 'Background sounds' }),
+      within(panel).getByRole('checkbox', { name: 'Sound effects' }),
     ).toBeInTheDocument();
     expect(
       within(panel).getByRole('button', { name: 'Switch to light mode' }),
@@ -1292,7 +1323,7 @@ describe('KET Words auth-first app', () => {
     expect(audioMocks.unlockAudio).not.toHaveBeenCalled();
     expect(speechMocks.primeSpeech).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('checkbox', { name: 'Background sounds' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sound effects' }));
     expect(audioMocks.unlockAudio).toHaveBeenCalledTimes(1);
     expect(speechMocks.primeSpeech).toHaveBeenCalledTimes(1);
 
@@ -1481,7 +1512,7 @@ describe('KET Words auth-first app', () => {
     if (!session) throw new Error('session missing');
     await waitFor(() => expect(speechMocks.speakWord).toHaveBeenCalledTimes(1));
 
-    const sound = screen.getByRole('checkbox', { name: 'Background sounds' });
+    const sound = screen.getByRole('checkbox', { name: 'Sound effects' });
     expect(sound).toBeChecked();
     await user.click(sound);
     expect(sound).not.toBeChecked();
@@ -1722,13 +1753,13 @@ describe('KET Words auth-first app', () => {
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the 10-answer combo celebration silent when Background sounds are off', async () => {
+  it('keeps the 10-answer combo celebration silent when Sound effects are off', async () => {
     window.localStorage.setItem('ket-words:background-sound', '0');
     const { api, user } = setup('/test/units/unit-01/en-zh?count=10&shuffle=0', {
       user: makeUser(),
     });
     expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Background sounds' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Sound effects' })).not.toBeChecked();
     const session = api.sessions[0];
     if (!session) throw new Error('session missing');
 

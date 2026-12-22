@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DailyStat } from '../types';
+import { usePreferences } from '../context/PreferencesContext';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import {
   buildDailySeries,
@@ -34,9 +36,27 @@ function tickIndexes(days: number, width: number): number[] {
  */
 export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProgressChartProps) {
   const { m, language } = useI18n();
+  const { effectsIntensity } = usePreferences();
+  const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(FALLBACK_WIDTH);
+  // The 30-day curve draws itself once when the chart first appears. After the
+  // initial draw (or immediately under Calm / reduced motion) it stays static,
+  // so data refreshes and language switches never replay the animation.
+  const [drawing, setDrawing] = useState<boolean>(
+    () => !reducedMotion && effectsIntensity !== 'calm',
+  );
   const gradientId = `daily-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  useEffect(() => {
+    if (!drawing) return;
+    const timer = window.setTimeout(() => setDrawing(false), 1300);
+    return () => window.clearTimeout(timer);
+  }, [drawing]);
+
+  useEffect(() => {
+    if (reducedMotion || effectsIntensity === 'calm') setDrawing(false);
+  }, [reducedMotion, effectsIntensity]);
 
   // Track the rendered container width so SVG text keeps a readable pixel size
   // on mobile instead of being scaled down with the viewBox.
@@ -114,7 +134,8 @@ export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProg
       </div>
 
       <svg
-        className="daily-chart__svg"
+        className={`daily-chart__svg${drawing ? ' is-drawing' : ''}`}
+        data-drawing={drawing ? 'true' : 'false'}
         viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
         width="100%"
         height={CHART_HEIGHT}
@@ -165,9 +186,22 @@ export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProg
           );
         })}
 
-        <path className="daily-chart__area" d={areaPath} fill={`url(#${gradientId})`} />
-        <path className="daily-chart__line daily-chart__line--answers" d={answerPath} />
-        <path className="daily-chart__line daily-chart__line--correct" d={correctPath} />
+        <path
+          className="daily-chart__area"
+          d={areaPath}
+          fill={`url(#${gradientId})`}
+          pathLength={1}
+        />
+        <path
+          className="daily-chart__line daily-chart__line--answers"
+          d={answerPath}
+          pathLength={1}
+        />
+        <path
+          className="daily-chart__line daily-chart__line--correct"
+          d={correctPath}
+          pathLength={1}
+        />
 
         {series.map((point, index) => {
           if (point.answered === 0) return null;

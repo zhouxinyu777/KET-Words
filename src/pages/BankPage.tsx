@@ -9,9 +9,11 @@ import type { BankId, ProgressState } from '../types';
 import type { GroupInfo } from '../lib/vocab';
 import { groupPath, quickTestPath } from '../lib/banks';
 import { formatCount, getAnswerSummary, getCollectionStats } from '../lib/stats';
+import { AmbientParticles } from '../components/AmbientParticles';
 import { BankIcon } from '../components/BankIcon';
 import { GardenGarland } from '../components/GardenGarland';
 import { LearnedSummary } from '../components/LearnedSummary';
+import { useFullBloomReveal } from '../hooks/useFullBloomReveal';
 import { getGardenProgress } from '../lib/garden';
 
 function GroupCard({
@@ -123,6 +125,17 @@ export function BankPage({ bank }: { bank: BankId }) {
   const answers = getAnswerSummary(progress, bank);
   const normalizedQuery = query.trim().toLowerCase();
 
+  // One-time full-bloom reveal: groups whose every entry is now learned and
+  // that have not been celebrated on this device yet. The birthday-card
+  // backdrop itself is unchanged; only the effects layer adds the moment.
+  useFullBloomReveal(
+    groups.map((group) => ({
+      id: group.id,
+      bank,
+      fullBloom: getGardenProgress(getCollectionStats(group.entries, progress)).fullBloom,
+    })),
+  );
+
   const filteredGroups = groups.filter((group) => {
     if (!normalizedQuery) return true;
     if (
@@ -156,6 +169,7 @@ export function BankPage({ bank }: { bank: BankId }) {
 
   return (
     <div className={`library-main bank-tone--${bank}`}>
+      <AmbientParticles variant="library" tone={bank} />
       <div className="library-topline">
         <Link className="back-link" to="/">
           <ArrowLeft size={15} aria-hidden="true" /> {m.common.backToHome}

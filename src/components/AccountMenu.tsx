@@ -5,16 +5,30 @@ import type { SessionMode } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useI18n } from '../i18n/I18nContext';
+import { EFFECTS_INTENSITIES } from '../lib/effects';
 import { isSessionMode, normalizeDefaultMode } from '../lib/modes';
 
 /**
  * Top-bar account control: shows the signed-in username, the account's default
- * test mode, the per-user auto-play audio switch, background sound, and Sign
- * out. Settings persist through PATCH /api/auth/settings.
+ * test mode, the per-user auto-play audio switch, and one Effects section
+ * (intensity, sound effects, ambient sound, haptics) plus Sign out. Account
+ * settings persist through PATCH /api/auth/settings; the Effects controls are
+ * device preferences stored locally (the backgroundSound key/semantics are
+ * kept for Sound effects).
  */
 export function AccountMenu() {
   const { user, logout, updateAutoPlayAudio, updateDefaultMode } = useAuth();
-  const { backgroundSound, toggleBackgroundSound } = usePreferences();
+  const {
+    backgroundSound,
+    toggleBackgroundSound,
+    effectsIntensity,
+    setEffectsIntensity,
+    ambientSound,
+    toggleAmbientSound,
+    haptics,
+    toggleHaptics,
+    hapticsSupported,
+  } = usePreferences();
   const { m, formatError } = useI18n();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'toggle' | 'mode' | 'logout' | null>(null);
@@ -160,21 +174,106 @@ export function AccountMenu() {
             </span>
           </label>
 
-          <label className="account-switch">
-            <span className="account-switch__copy">
-              <span className="account-switch__label">{m.account.backgroundLabel}</span>
-              <span className="account-switch__hint">{m.account.backgroundHint}</span>
-            </span>
-            <input
-              type="checkbox"
-              className="switch-input"
-              checked={backgroundSound}
-              onChange={() => toggleBackgroundSound()}
-            />
-            <span className="switch-track" aria-hidden="true">
-              <span className="switch-thumb" />
-            </span>
-          </label>
+          <section
+            className="account-effects"
+            aria-labelledby="account-effects-heading"
+          >
+            <div className="account-effects__head">
+              <h3 id="account-effects-heading" className="account-effects__heading">
+                {m.account.effectsHeading}
+              </h3>
+              <p className="account-effects__hint">{m.account.effectsHint}</p>
+            </div>
+
+            <div className="account-setting account-setting--effects">
+              <span className="account-setting__label" id="account-effects-intensity-label">
+                {m.account.effectsIntensityLabel}
+              </span>
+              <span className="account-setting__hint" id="account-effects-intensity-hint">
+                {m.account.effectsIntensityHint}
+              </span>
+              <div
+                className="segmented account-effects__intensity"
+                role="group"
+                aria-labelledby="account-effects-intensity-label"
+                aria-describedby="account-effects-intensity-hint"
+              >
+                {EFFECTS_INTENSITIES.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`segmented-button${
+                      effectsIntensity === option ? ' is-active' : ''
+                    }`}
+                    aria-pressed={effectsIntensity === option}
+                    onClick={() => setEffectsIntensity(option)}
+                  >
+                    {m.account.intensity[option]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="account-switch">
+              <span className="account-switch__copy">
+                <span className="account-switch__label">{m.account.soundEffectsLabel}</span>
+                <span className="account-switch__hint" id="account-sound-effects-hint">
+                  {m.account.soundEffectsHint}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="switch-input"
+                aria-label={m.account.soundEffectsLabel}
+                aria-describedby="account-sound-effects-hint"
+                checked={backgroundSound}
+                onChange={() => toggleBackgroundSound()}
+              />
+              <span className="switch-track" aria-hidden="true">
+                <span className="switch-thumb" />
+              </span>
+            </label>
+
+            <label className="account-switch">
+              <span className="account-switch__copy">
+                <span className="account-switch__label">{m.account.ambientSoundLabel}</span>
+                <span className="account-switch__hint" id="account-ambient-sound-hint">
+                  {m.account.ambientSoundHint}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="switch-input"
+                aria-label={m.account.ambientSoundLabel}
+                aria-describedby="account-ambient-sound-hint"
+                checked={ambientSound}
+                onChange={() => toggleAmbientSound()}
+              />
+              <span className="switch-track" aria-hidden="true">
+                <span className="switch-thumb" />
+              </span>
+            </label>
+
+            <label className="account-switch">
+              <span className="account-switch__copy">
+                <span className="account-switch__label">{m.account.hapticsLabel}</span>
+                <span className="account-switch__hint" id="account-haptics-hint">
+                  {hapticsSupported ? m.account.hapticsHint : m.account.hapticsUnsupportedHint}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="switch-input"
+                aria-label={m.account.hapticsLabel}
+                aria-describedby="account-haptics-hint"
+                checked={haptics}
+                onChange={() => toggleHaptics()}
+              />
+              <span className="switch-track" aria-hidden="true">
+                <span className="switch-thumb" />
+              </span>
+            </label>
+          </section>
 
           {error !== null && (
             <p className="account-error" role="alert">

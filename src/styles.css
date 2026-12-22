@@ -6498,3 +6498,534 @@ html[data-theme='light'] .group-card-sprout {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   v8 Sensory Garden: effects settings, synthesized palette visuals, ambient
+   layer and one-time progress chart draw. All decorative motion lives in
+   pointer-events-none layers; functional text/ARIA is untouched.
+   ========================================================================== */
+
+/* --- Account menu: one Effects section with all four controls --- */
+.account-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-effects__head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 2px;
+}
+
+.account-effects__heading {
+  margin: 0;
+  color: var(--indigo-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.account-effects__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.account-setting--effects {
+  gap: 5px;
+}
+
+.account-effects__intensity {
+  width: 100%;
+  margin-top: 2px;
+  padding: 2px;
+}
+
+.account-effects__intensity .segmented-button {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 5px 6px;
+  font-size: 11.5px;
+}
+
+.account-effects__intensity .segmented-button:focus-visible {
+  outline: 2px solid var(--indigo-3);
+  outline-offset: 2px;
+}
+
+.account-effects .account-switch {
+  padding: 8px 11px;
+}
+
+.account-panel {
+  max-height: min(78vh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-theme='light'] .account-effects__heading {
+  color: var(--indigo-3);
+}
+
+html[data-theme='light'] .account-effects__intensity {
+  background: rgba(238, 242, 255, 0.9);
+}
+
+/* --- Fixed decorative overlay --- */
+.sensory-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sensory-effect {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.sensory-effect--press {
+  top: var(--sensory-y, 50%);
+  left: var(--sensory-x, 50%);
+}
+
+.sensory-effect--wrong {
+  top: 52%;
+}
+
+.sensory-effect--combo {
+  top: 40%;
+}
+
+.sensory-effect--full-bloom {
+  top: 44%;
+}
+
+.sensory-effect--results {
+  top: 42%;
+}
+
+.sensory-effect__field {
+  position: absolute;
+  inset: 0;
+}
+
+.sensory-effect__core {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--garden-glow, rgba(99, 102, 241, 0.4)) 0%,
+    transparent 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: sensory-core-bloom 1.8s ease-out both;
+}
+
+.sensory-effect--combo .sensory-effect__core {
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+}
+
+.sensory-effect--full-bloom .sensory-effect__core {
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  animation-duration: 2s;
+}
+
+.sensory-effect--results .sensory-effect__core {
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  animation-duration: 2s;
+}
+
+.sensory-press {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border: 1px solid var(--garden-vine, var(--indigo-2));
+  border-radius: 50%;
+  opacity: 0.65;
+  animation: sensory-press-ring 420ms ease-out both;
+}
+
+.sensory-particle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--p-size, 8px);
+  height: calc(var(--p-size, 8px) * 1.5);
+  border-radius: 75% 25% 75% 25%;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(0deg) scale(0.4);
+  animation: sensory-particle-fly var(--p-duration, 1200ms) cubic-bezier(0.2, 0.7, 0.3, 1)
+    var(--p-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+
+.sensory-particle--sparkle {
+  height: var(--p-size, 8px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    #fff7d6,
+    var(--garden-gold, #fbbf24) 55%,
+    transparent 75%
+  );
+  box-shadow: 0 0 10px -1px var(--garden-gold, #fbbf24);
+}
+
+.sensory-particle--petal,
+.sensory-particle--tone-0.sensory-particle--petal {
+  background: linear-gradient(135deg, var(--garden-vine-2, #c7d2fe), var(--garden-vine, #818cf8));
+}
+
+.sensory-particle--tone-1.sensory-particle--petal {
+  background: linear-gradient(135deg, #fde68a, var(--garden-gold, #f59e0b));
+}
+
+.sensory-particle--tone-2.sensory-particle--petal {
+  background: linear-gradient(135deg, #a7f3d0, var(--garden-leaf, #34d399));
+}
+
+.sensory-particle--leaf,
+.sensory-particle--tone-0.sensory-particle--leaf {
+  border-radius: 0 70% 0 70%;
+  background: linear-gradient(135deg, var(--garden-leaf, #6ee7b7), var(--garden-vine, #818cf8));
+}
+
+.sensory-particle--tone-1.sensory-particle--leaf {
+  background: linear-gradient(135deg, #fde68a, var(--garden-gold, #f59e0b));
+}
+
+.sensory-particle--tone-2.sensory-particle--leaf {
+  background: linear-gradient(135deg, var(--garden-vine-2, #c7d2fe), var(--garden-vine, #818cf8));
+}
+
+.sensory-particle--seed {
+  height: calc(var(--p-size, 8px) * 0.8);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--garden-gold, #fbbf24), rgba(180, 83, 9, 0.7));
+}
+
+.sensory-particle--tone-1.sensory-particle--seed {
+  background: radial-gradient(circle at 35% 30%, var(--garden-leaf, #6ee7b7), rgba(5, 150, 105, 0.7));
+}
+
+.sensory-particle--tone-2.sensory-particle--seed {
+  background: radial-gradient(circle at 35% 30%, var(--garden-vine-2, #c7d2fe), rgba(67, 56, 202, 0.7));
+}
+
+.sensory-effect.bank-tone--neutral,
+.ambient-particles.bank-tone--neutral {
+  --garden-vine: var(--indigo-2);
+  --garden-vine-2: var(--indigo-4);
+  --garden-leaf: var(--success);
+  --garden-gold: #fbbf24;
+  --garden-glow: rgba(99, 102, 241, 0.4);
+}
+
+html[data-theme='light'] .sensory-effect.bank-tone--neutral,
+html[data-theme='light'] .ambient-particles.bank-tone--neutral {
+  --garden-vine: var(--indigo-2);
+  --garden-vine-2: var(--indigo-4);
+  --garden-leaf: #059669;
+  --garden-gold: #d97706;
+  --garden-glow: rgba(99, 102, 241, 0.28);
+}
+
+@keyframes sensory-particle-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.35);
+  }
+
+  14% {
+    opacity: 1;
+  }
+
+  72% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--p-x, 0px)),
+        calc(-50% + var(--p-y, -40px))
+      )
+      rotate(var(--p-rotate, 60deg)) scale(1);
+  }
+}
+
+@keyframes sensory-core-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+
+  30% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes sensory-press-ring {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.35);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+/* Calm / reduced motion: static clusters, no fly-in and no core pulse. */
+.sensory-effect.is-static .sensory-particle {
+  opacity: 0.85;
+  transform: translate(
+      calc(-50% + var(--p-x, 0px)),
+      calc(-50% + var(--p-y, 0px))
+    )
+    rotate(var(--p-rotate, 0deg)) scale(1);
+  animation: none;
+}
+
+.sensory-effect.is-static .sensory-effect__core {
+  opacity: 0.5;
+  transform: scale(0.85);
+  animation: none;
+}
+
+.sensory-effect.is-static .sensory-press {
+  opacity: 0.35;
+  transform: scale(0.8);
+  animation: none;
+}
+
+html[data-effects-intensity='calm'] .sensory-effect .sensory-particle,
+html[data-effects-intensity='calm'] .sensory-effect .sensory-effect__core,
+html[data-effects-intensity='calm'] .sensory-effect .sensory-press {
+  animation: none;
+}
+
+html[data-effects-intensity='calm'] .sensory-effect .sensory-particle {
+  opacity: 0.8;
+  transform: translate(
+      calc(-50% + var(--p-x, 0px)),
+      calc(-50% + var(--p-y, 0px))
+    )
+    rotate(var(--p-rotate, 0deg)) scale(1);
+}
+
+/* --- Ambient fireflies / pollen behind Home and library content --- */
+.home-main,
+.library-main {
+  position: relative;
+  isolation: isolate;
+}
+
+.ambient-particles {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-particle {
+  position: absolute;
+  top: var(--a-y, 50%);
+  left: var(--a-x, 50%);
+  width: var(--a-size, 3px);
+  height: var(--a-size, 3px);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ambient-drift var(--a-duration, 12000ms) ease-in-out var(--a-delay, 0ms) infinite;
+  will-change: transform, opacity;
+}
+
+.ambient-particle--firefly {
+  background: radial-gradient(circle at 40% 35%, #fff7d6, var(--garden-gold, #fbbf24) 55%, transparent 78%);
+  box-shadow: 0 0 8px 1px var(--garden-gold, #fbbf24);
+}
+
+.ambient-particle--firefly.ambient-particle--tone-1 {
+  background: radial-gradient(circle at 40% 35%, #ecfdf5, var(--garden-leaf, #6ee7b7) 55%, transparent 78%);
+  box-shadow: 0 0 8px 1px var(--garden-leaf, #6ee7b7);
+}
+
+.ambient-particle--firefly.ambient-particle--tone-2 {
+  background: radial-gradient(circle at 40% 35%, #eef2ff, var(--garden-vine-2, #c7d2fe) 55%, transparent 78%);
+  box-shadow: 0 0 8px 1px var(--garden-vine, #818cf8);
+}
+
+.ambient-particle--pollen {
+  background: radial-gradient(circle, var(--garden-vine-2, var(--indigo-4)) 0%, transparent 72%);
+  opacity: 0.5;
+}
+
+.ambient-particles.is-paused .ambient-particle {
+  animation-play-state: paused;
+}
+
+.ambient-particles.is-static .ambient-particle {
+  opacity: 0.45;
+  transform: none;
+  animation: none;
+}
+
+@keyframes ambient-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.8);
+  }
+
+  15% {
+    opacity: 0.8;
+  }
+
+  50% {
+    opacity: 0.35;
+    transform: translate(calc(var(--a-dx, 0px) * 0.55), calc(var(--a-dy, -24px) * 0.55))
+      scale(1.1);
+  }
+
+  85% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--a-dx, 0px), var(--a-dy, -24px)) scale(0.9);
+  }
+}
+
+html[data-effects-intensity='calm'] .ambient-particles .ambient-particle {
+  opacity: 0.4;
+  transform: none;
+  animation: none;
+}
+
+/* --- One-time 30-day chart draw --- */
+.daily-chart__svg.is-drawing .daily-chart__line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: daily-chart-line-draw 1.1s ease-out forwards;
+}
+
+.daily-chart__svg.is-drawing .daily-chart__line--correct {
+  animation-delay: 0.14s;
+}
+
+.daily-chart__svg.is-drawing .daily-chart__area {
+  animation: daily-chart-area-in 0.9s ease-out 0.25s both;
+}
+
+.daily-chart__svg.is-drawing .daily-chart__point {
+  animation: daily-chart-point-in 0.4s ease-out 0.95s both;
+}
+
+@keyframes daily-chart-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes daily-chart-area-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes daily-chart-point-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-effects-intensity='calm'] .daily-chart__svg .daily-chart__line,
+html[data-effects-intensity='calm'] .daily-chart__svg .daily-chart__area,
+html[data-effects-intensity='calm'] .daily-chart__svg .daily-chart__point {
+  opacity: 1;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+/* --- Reduced motion: static/reduced variants everywhere in this layer --- */
+@media (prefers-reduced-motion: reduce) {
+  .sensory-effect .sensory-particle {
+    opacity: 0.82;
+    transform: translate(
+        calc(-50% + var(--p-x, 0px)),
+        calc(-50% + var(--p-y, 0px))
+      )
+      rotate(var(--p-rotate, 0deg)) scale(1);
+    animation: none;
+  }
+
+  .sensory-effect .sensory-effect__core {
+    opacity: 0.45;
+    transform: scale(0.85);
+    animation: none;
+  }
+
+  .sensory-effect .sensory-press {
+    opacity: 0.3;
+    transform: scale(0.8);
+    animation: none;
+  }
+
+  .ambient-particles .ambient-particle {
+    opacity: 0.4;
+    transform: none;
+    animation: none;
+  }
+
+  .daily-chart__svg .daily-chart__line,
+  .daily-chart__svg .daily-chart__area,
+  .daily-chart__svg .daily-chart__point {
+    opacity: 1;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}

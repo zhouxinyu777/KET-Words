@@ -160,6 +160,36 @@ describe('full list mobile layout and language visibility', () => {
   });
 });
 
+describe('v8 sensory effects layer styling', () => {
+  it('keeps the decorative layers fixed, non-blocking and capped off the layout', () => {
+    expect(css).toMatch(/\.sensory-layer\s*\{[^}]*position:\s*fixed;[^}]*pointer-events:\s*none;/);
+    expect(css).toMatch(/\.sensory-effect\s*\{[^}]*pointer-events:\s*none;/);
+    expect(css).toMatch(/\.ambient-particles\s*\{[^}]*position:\s*absolute;[^}]*pointer-events:\s*none;/);
+    expect(css).toMatch(/\.home-main,\s*\.library-main\s*\{[^}]*position:\s*relative;/);
+    // No continuous blur on the new particle layers.
+    expect(css).not.toMatch(/\.sensory-particle[^{]*\{[^}]*filter:\s*blur/);
+    expect(css).not.toMatch(/\.ambient-particle[^{]*\{[^}]*filter:\s*blur/);
+  });
+
+  it('styles the Effects settings section and the one-time chart draw', () => {
+    expect(css).toMatch(/\.account-effects\s*\{/);
+    expect(css).toMatch(/\.account-effects__intensity\s*\{/);
+    expect(css).toMatch(/\.account-effects__intensity\s+\.segmented-button\s*\{[^}]*flex:\s*1 1 0;/);
+    expect(css).toMatch(/\.daily-chart__svg\.is-drawing\s+\.daily-chart__line\s*\{[^}]*stroke-dasharray:\s*1;/);
+    expect(css).toMatch(/@keyframes\s+daily-chart-line-draw/);
+  });
+
+  it('pauses ambient motion when hidden and reduces/static under Calm and reduced motion', () => {
+    expect(css).toMatch(/\.ambient-particles\.is-paused\s+\.ambient-particle\s*\{\s*animation-play-state:\s*paused;/);
+    expect(css).toMatch(/\.ambient-particles\.is-static\s+\.ambient-particle\s*\{[^}]*animation:\s*none;/);
+    expect(css).toMatch(/\.sensory-effect\.is-static\s+\.sensory-particle\s*\{[^}]*animation:\s*none;/);
+    expect(css).toMatch(/html\[data-effects-intensity='calm'\]\s+\.ambient-particles\s+\.ambient-particle\s*\{[^}]*animation:\s*none;/);
+    expect(reducedMotion).toMatch(/\.sensory-effect\s+\.sensory-particle\s*\{[^}]*animation:\s*none;/);
+    expect(reducedMotion).toMatch(/\.ambient-particles\s+\.ambient-particle\s*\{[^}]*animation:\s*none;/);
+    expect(reducedMotion).toMatch(/\.daily-chart__svg\s+\.daily-chart__line[\s\S]*?animation:\s*none;/);
+  });
+});
+
 describe('sprouting garden styling', () => {
   it('has a dedicated, theme-aware stage between growing and full bloom', () => {
     expect(css).toMatch(/\.group-card-wrap\.is-sprouting > \.group-card\s*\{[^}]*border-color:\s*var\(--garden-vine-soft\);/);

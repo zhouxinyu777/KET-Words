@@ -8,6 +8,7 @@ import { BANK_ORDER, bankPath } from '../lib/banks';
 import { formatCount, getCollectionStats, getEntryOfTheDay, getOverview } from '../lib/stats';
 import type { VocabStore } from '../lib/vocab';
 import type { BankId } from '../types';
+import { AmbientParticles } from '../components/AmbientParticles';
 import { AudioButton } from '../components/AudioButton';
 import { BankIcon } from '../components/BankIcon';
 import { Metric } from '../components/Metric';
@@ -78,6 +79,7 @@ export function HomePage() {
 
   return (
     <div className="home-main">
+      <AmbientParticles variant="home" />
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-pill">
           <span className="hero-pill-dot" aria-hidden="true" />

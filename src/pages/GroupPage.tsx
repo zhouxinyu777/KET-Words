@@ -9,7 +9,9 @@ import type { BankId, Entry, EntryStatus } from '../types';
 import { getEntryStatus } from '../lib/progress';
 import { getCollectionStats, formatCount } from '../lib/stats';
 import { getGloss } from '../lib/gloss';
+import { getGardenProgress } from '../lib/garden';
 import { bankPath } from '../lib/banks';
+import { useFullBloomReveal } from '../hooks/useFullBloomReveal';
 import { AudioButton } from '../components/AudioButton';
 import { StreakPips, StatusPill } from '../components/ProgressUi';
 import { LearnedSummary } from '../components/LearnedSummary';
@@ -147,6 +149,19 @@ export function GroupPage({ bank }: { bank: BankId }) {
   const group = store.getGroupInfo(bank, groupId);
 
   useDocumentTitle(group ? `${group.title} · ${meta.title}` : meta.title);
+
+  // One-time full-bloom celebration when this group is (now) all-learned.
+  useFullBloomReveal(
+    group
+      ? [
+          {
+            id: group.id,
+            bank,
+            fullBloom: getGardenProgress(getCollectionStats(group.entries, progress)).fullBloom,
+          },
+        ]
+      : [],
+  );
 
   const searchId = useId();
   const [query, setQuery] = useState('');

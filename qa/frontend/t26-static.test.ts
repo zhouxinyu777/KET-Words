@@ -143,7 +143,9 @@ describe('UI-14 mobile quiz toolbar CSS (static)', () => {
     const panelJsx = quiz.slice(panelStart, panelEnd);
     expect(panelJsx).toContain('<AudioButton');
     expect(panelJsx).toContain('m.quiz.autoPlayAria');
-    expect(panelJsx).toContain('m.quiz.backgroundAria');
+    // v8 renamed "Background sounds" to the clearer "Sound effects" while keeping
+    // the same backgroundSound preference and quiz-toolbar placement.
+    expect(panelJsx).toContain('m.quiz.soundEffectsAria');
     expect(panelJsx).toContain('<ThemeToggle plain />');
     expect(panelJsx).toContain('<LanguageToggle />');
     const beforePanel = quiz.slice(quiz.indexOf('<nav className="toolbar quiz-toolbar"'), panelStart);
