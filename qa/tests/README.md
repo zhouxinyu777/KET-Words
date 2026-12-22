@@ -23,7 +23,7 @@ Node built-in test runner (`node:test`) + `node:assert/strict`. No npm dependenc
   port, runs all files serially (`--test-concurrency=1`), stops the backend, and checks
   that `ket_words` was untouched.
 
-## Files → plan areas (47 t7 tests + 1 v3 shuffle test = 48, all passing)
+## Files → plan areas (currently 11 test files / 55 tests, all passing)
 
 | File | Cases |
 |---|---|
@@ -37,6 +37,8 @@ Node built-in test runner (`node:test`) + `node:assert/strict`. No npm dependenc
 | `streak.test.mjs` | STREAK-03 (no day-streak keys in any response; only `user_entry_progress.correct_streak` column), STREAK-04 API side (no daily-practice gate; fresh user with 0 today can start/complete) |
 | `robustness.test.mjs` | API-01 (malformed JSON, non-object bodies, 413, unknown fields, wrong types, unknown routes/methods, malformed URL, SQLi-shaped inputs, no leakage, no-store, nothing written) |
 | `shuffle.test.mjs` | v3 SHUFFLE-01 (optional `shuffle` boolean accepts true/false, defaults false; randomizes saved order for All/library/mistakes without changing the selected set; strict boolean validation) |
+| `default-mode.test.mjs` | v4 DATA-09, AUTH-13, AUTH-14 (default test mode column/API/settings persistence) |
+| `priority.test.mjs` | v6 COUNT-08 (New → Learning → Learned selection/order for group/library 10/20/All, tier fill-up, shuffle only within tiers, zero-seen rows = New, mistakes re-tests unchanged). Group tiers are staged through the real answer API; library tiers stage `user_entry_progress` rows in `ket_words_test` to reach the tier boundaries; all assertions go through `/api/sessions` and `/api/mistakes`. |
 
 Browser-only parts of cases (UI-*, NAV-*, COUNT-01…04, ANS-01/02/06/07, COMBO-01,
 AUDIO-01/03/04/06, STREAK-01/02/04-copy/05, AUTH-11, UI portions of COUNT-07/PROG-02/

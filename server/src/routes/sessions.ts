@@ -20,6 +20,7 @@ import type { SessionMode } from '../types.ts';
 interface ScopeEntryRow extends RowDataPacket {
   id: string;
   learned: number | boolean;
+  seenCount: number | string | null;
 }
 
 interface ScopeIdRow extends RowDataPacket {
@@ -78,8 +79,17 @@ function parseOptionalId(
  * When fewer entries exist than requested, plannedCount resolves to the pool size.
  *
  * Optional `shuffle` (boolean, default false): when true, the saved question
- * order is randomized. The selected set is the same either way; shuffle only
- * changes its order. The app sends shuffle=true by default (the UI switch).
+ * order is randomized within each learning tier. The selected set is the same
+ * either way; shuffle only changes its order. The app sends shuffle=true by
+ * default (the UI switch).
+ *
+ * Library and group sessions always order entries by learning priority:
+ *   New      (no progress row, or seen_count = 0)
+ *   Learning (seen at least once, learned = 0)
+ *   Learned  (learned = 1)
+ * Limited 10/20 selections fill New first, then Learning, then Learned, and
+ * only take from a lower tier to reach the target. Shuffle never moves an
+ * entry into another tier. Mistake re-tests keep their own ordering.
  */
 export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
@@ -222,7 +232,8 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
       } else {
         const params: unknown[] = [userId, libraryId];
         let sql =
-          'SELECT e.`id`, COALESCE(p.`learned`, 0) AS `learned` FROM `entries` e ' +
+          'SELECT e.`id`, COALESCE(p.`learned`, 0) AS `learned`, ' +
+          'COALESCE(p.`seen_count`, 0) AS `seenCount` FROM `entries` e ' +
           'LEFT JOIN `user_entry_progress` p ON p.`user_id` = ? AND p.`entry_id` = e.`id` ' +
           'WHERE e.`library_id` = ?';
         if (validScope === 'group') {
@@ -233,28 +244,36 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
         const [rows] = await pool.query<ScopeEntryRow[]>(sql, params);
         const allIds = rows.map((row) => row.id);
 
+        // Tier 0 = New, 1 = Learning, 2 = Learned. Rows arrive in source order,
+        // so each tier list is in source order too.
+        const tiers: [string[], string[], string[]] = [[], [], []];
+        for (const row of rows) {
+          const tier =
+            Number(row.learned) === 1 ? 2 : Number(row.seenCount) > 0 ? 1 : 0;
+          tiers[tier].push(row.id);
+        }
+
         if (validScope === 'group' && (rawPlanned === 'all' || rawPlanned === null)) {
-          entryIds = shuffle ? shuffled(allIds) : allIds;
+          // All: every entry, always grouped New -> Learning -> Learned.
+          entryIds = shuffle ? tiers.flatMap((tier) => shuffled(tier)) : tiers.flat();
         } else {
           const requested = rawPlanned === 20 ? 20 : 10;
-          const notLearned: string[] = [];
-          const learned: string[] = [];
-          for (const row of rows) {
-            if (Number(row.learned) === 0) notLearned.push(row.id);
-            else learned.push(row.id);
-          }
-          // Pick a random subset, preferring entries not yet LEARNED and topping
-          // up with learned entries. Shuffle only changes the saved order: with
-          // shuffle off the chosen entries stay in source order.
-          const selected = [...shuffled(notLearned), ...shuffled(learned)].slice(
-            0,
-            Math.min(requested, allIds.length),
-          );
-          if (shuffle) {
-            entryIds = selected;
-          } else {
-            const chosen = new Set(selected);
-            entryIds = allIds.filter((id) => chosen.has(id));
+          let remaining = Math.min(requested, allIds.length);
+          entryIds = [];
+          for (const tier of tiers) {
+            if (remaining === 0) break;
+            const take = Math.min(remaining, tier.length);
+            if (take === 0) continue;
+            // Random selection within a tier does not depend on shuffle; shuffle
+            // only controls whether the picked tier is saved in random or source order.
+            const picked = shuffled(tier).slice(0, take);
+            if (shuffle) {
+              entryIds.push(...picked);
+            } else {
+              const chosen = new Set(picked);
+              entryIds.push(...tier.filter((id) => chosen.has(id)));
+            }
+            remaining -= take;
           }
         }
         if (entryIds.length === 0) {

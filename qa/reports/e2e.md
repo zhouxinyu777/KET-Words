@@ -345,3 +345,16 @@ content box (`scrollWidth > clientWidth`), so labels are checked individually; r
 motion's global 0.01 ms transition rule computes as `1e-05s`; the title color settles
 ~100 ms after the theme flip, so the check waits for the final `rgb(120, 53, 15)`. No
 pre-existing test needed a change for the garden work.
+
+### v6 note (t23, 2026-12-22) — browser suite NOT re-run
+
+t23 verified the t21/t22 changes (priority selection, every-10 combo, shared
+AudioContext/speech priming, sprouting garden stage, quiz mobile fixes) **without any
+browser automation**, by instruction: Node API/DB tests, 142 Vitest/jsdom tests,
+typecheck/build and CSS static review. The browser suite was not executed, no e2e log was
+written, and all 150 existing QA screenshots are byte-identical to the phase baseline.
+The t18 GARDEN-02/03/04 results above remain historical evidence for the old
+once-per-round cadence and per-call AudioContext; the current v6 criteria are specified in
+the acceptance-test-plan v6 addendum (COMBO-02, GARDEN-05, UI-13, AUDIO-07) and verified
+in `qa/reports/t23-priority-quiz.md` (with low-severity test-depth gaps listed there).
+`docs/screenshots/` and the root README were not modified by t23.

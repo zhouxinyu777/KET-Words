@@ -93,6 +93,7 @@ export const en = {
     groupLearned: (learned: string) => `${learned} learned`,
     groupExplored: (practised: string, total: string) => `${practised} of ${total} explored`,
     groupFullBloom: 'Full bloom: every entry learned',
+    groupSprouting: 'Sprouting: every entry explored, not all learned yet',
   },
   groupPage: {
     testTitle: (title: string) => `Test ${title}`,
@@ -287,6 +288,8 @@ export const en = {
     backgroundTitle: 'Mute background sounds (feedback chimes); word audio still plays',
     backgroundLabel: 'Background',
     backgroundAria: 'Background sounds',
+    settings: 'Settings',
+    settingsTitle: 'Show or hide test settings',
     exit: 'Exit',
     exitAria: (exitLabel: string) => `Exit test and return to ${exitLabel}`,
     loadingTitle: 'Building your round…',
@@ -326,9 +329,11 @@ export const en = {
     metricAccuracy: 'Accuracy',
     metricCombo: 'Combo',
     metricLearned: 'Learned',
-    comboCelebrationTitle: '10 in a row!',
-    comboCelebrationBody: 'Ten correct answers in a row. Keep blooming!',
-    comboCelebrationAria: 'Combo milestone: 10 correct answers in a row',
+    comboCelebrationTitle: (count: number) => `${count} in a row!`,
+    comboCelebrationBody: (count: number) =>
+      `${count} correct answers in a row. Keep blooming!`,
+    comboCelebrationAria: (count: number) =>
+      `Combo milestone: ${count} correct answers in a row`,
     scoreRingAria: (accuracy: number) => `Score: ${accuracy} percent`,
     resultsCompleteEyebrow: (scopeLabel: string) => `Test complete · ${scopeLabel}`,
     resultsAnswered: {

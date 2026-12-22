@@ -38,17 +38,26 @@ function GroupCard({
     m.bankPage.groupLearned(formatCount(stats.learnedCount)),
     m.bankPage.groupExplored(formatCount(garden.explored), formatCount(garden.total)),
     ...(garden.fullBloom ? [m.bankPage.groupFullBloom] : []),
+    ...(garden.sprouting ? [m.bankPage.groupSprouting] : []),
   ].join(' · ');
 
   return (
     <div
-      className={`group-card-wrap${garden.fullBloom ? ' is-full-bloom' : ''}`}
+      className={`group-card-wrap${garden.fullBloom ? ' is-full-bloom' : ''}${
+        garden.sprouting ? ' is-sprouting' : ''
+      }`}
       data-garden-state={garden.state}
+      data-garden-stage={
+        garden.fullBloom ? 'full-bloom' : garden.sprouting ? 'sprouting' : garden.state
+      }
     >
       {garden.fullBloom && <span className="group-card-bloom" aria-hidden="true" />}
+      {garden.sprouting && <span className="group-card-sprout" aria-hidden="true" />}
 
       <Link
-        className={`group-card dash-card${garden.fullBloom ? ' is-full-bloom' : ''}`}
+        className={`group-card dash-card${garden.fullBloom ? ' is-full-bloom' : ''}${
+          garden.sprouting ? ' is-sprouting' : ''
+        }`}
         to={groupPath(bank, group.id)}
         aria-label={ariaLabel}
       >

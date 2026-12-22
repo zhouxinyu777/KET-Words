@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -11,12 +12,14 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   CircleX,
   LoaderCircle,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -92,7 +95,14 @@ interface QuizFrameProps {
   children: ReactNode;
 }
 
-/** Full-screen quiz shell: brand, round toolbar (scope/mode/audio/auto-play/Exit), and main area. */
+/**
+ * Full-screen quiz shell: brand, round toolbar, and main area.
+ *
+ * On phones the secondary controls (audio, auto-play, background sound, theme,
+ * language) sit behind a settings toggle so the scope, mode and Exit stay on
+ * one compact row. On wider screens the same controls are always expanded and
+ * the toggle is hidden by CSS.
+ */
 function QuizFrame({
   toneBank,
   scopeLabel,
@@ -105,6 +115,8 @@ function QuizFrame({
   children,
 }: QuizFrameProps) {
   const { m, formatError } = useI18n();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsId = useId();
 
   return (
     <div className={`app-shell bank-tone--${toneBank}`}>
@@ -117,46 +129,72 @@ function QuizFrame({
           <span className="toolbar-label">{scopeLabel}</span>
           <span className="toolbar-label">{toolbarLabel}</span>
           <span className="toolbar-divider" aria-hidden="true" />
-          {audioEntry && (
-            <AudioButton
-              text={audioEntry.term}
-              label={m.quiz.playPronunciation}
-              size={19}
+          <button
+            type="button"
+            className="quiz-settings-toggle"
+            aria-expanded={settingsOpen}
+            aria-controls={settingsId}
+            title={m.quiz.settingsTitle}
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>{m.quiz.settings}</span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={settingsOpen ? 'is-open' : undefined}
             />
-          )}
-          {autoPlay && (
-            <label className="quiz-autoplay" title={m.quiz.autoPlayTitle}>
-              <span className="quiz-autoplay__label">{m.quiz.autoPlayLabel}</span>
-              <input
-                type="checkbox"
-                className="switch-input"
-                aria-label={m.quiz.autoPlayAria}
-                checked={autoPlay.enabled}
-                disabled={autoPlay.busy}
-                onChange={autoPlay.onToggle}
+          </button>
+          <div
+            id={settingsId}
+            className={`quiz-toolbar__settings${settingsOpen ? ' is-open' : ''}`}
+          >
+            {audioEntry && (
+              <AudioButton
+                text={audioEntry.term}
+                label={m.quiz.playPronunciation}
+                size={19}
               />
-              <span className="switch-track" aria-hidden="true">
-                <span className="switch-thumb" />
+            )}
+            {autoPlay && (
+              <label className="quiz-autoplay" title={m.quiz.autoPlayTitle}>
+                <span className="quiz-autoplay__label">{m.quiz.autoPlayLabel}</span>
+                <input
+                  type="checkbox"
+                  className="switch-input"
+                  aria-label={m.quiz.autoPlayAria}
+                  checked={autoPlay.enabled}
+                  disabled={autoPlay.busy}
+                  onChange={autoPlay.onToggle}
+                />
+                <span className="switch-track" aria-hidden="true">
+                  <span className="switch-thumb" />
+                </span>
+              </label>
+            )}
+            {backgroundSound && (
+              <label className="quiz-autoplay" title={m.quiz.backgroundTitle}>
+                <span className="quiz-autoplay__label">{m.quiz.backgroundLabel}</span>
+                <input
+                  type="checkbox"
+                  className="switch-input"
+                  aria-label={m.quiz.backgroundAria}
+                  checked={backgroundSound.enabled}
+                  onChange={backgroundSound.onToggle}
+                />
+                <span className="switch-track" aria-hidden="true">
+                  <span className="switch-thumb" />
+                </span>
+              </label>
+            )}
+            <ThemeToggle plain />
+            <LanguageToggle />
+            {autoPlay?.error !== undefined && (
+              <span className="toolbar-alert" role="alert">
+                {formatError(autoPlay.error)}
               </span>
-            </label>
-          )}
-          {backgroundSound && (
-            <label className="quiz-autoplay" title={m.quiz.backgroundTitle}>
-              <span className="quiz-autoplay__label">{m.quiz.backgroundLabel}</span>
-              <input
-                type="checkbox"
-                className="switch-input"
-                aria-label={m.quiz.backgroundAria}
-                checked={backgroundSound.enabled}
-                onChange={backgroundSound.onToggle}
-              />
-              <span className="switch-track" aria-hidden="true">
-                <span className="switch-thumb" />
-              </span>
-            </label>
-          )}
-          <ThemeToggle plain />
-          <LanguageToggle />
+            )}
+          </div>
           <Link
             className="btn-muted"
             to={exitPath}
@@ -164,11 +202,6 @@ function QuizFrame({
           >
             {m.quiz.exit}
           </Link>
-          {autoPlay?.error !== undefined && (
-            <span className="toolbar-alert" role="alert">
-              {formatError(autoPlay.error)}
-            </span>
-          )}
         </nav>
       </header>
 
@@ -195,19 +228,20 @@ const COMBO_PETALS = Array.from({ length: 14 }, (_, index) => {
 });
 
 /**
- * Non-blocking 10-answer combo praise: a floating ribbon plus a petal burst.
- * The wrapper ignores pointer events, so NEXT / OK and the answers stay usable
- * underneath, and nothing here changes the quiz layout. Reduced-motion styles
- * keep the ribbon and show the petals as a still burst instead of animating.
+ * Non-blocking combo praise for every 10-answer milestone: a floating ribbon
+ * plus a petal burst. The wrapper ignores pointer events, so NEXT / OK and the
+ * answers stay usable underneath, and nothing here changes the quiz layout.
+ * Reduced-motion styles keep the ribbon and show the petals as a still burst
+ * instead of animating.
  */
-function ComboCelebration({ m }: { m: Messages }) {
+function ComboCelebration({ m, streak }: { m: Messages; streak: number }) {
   return (
     <div
       className="combo-celebration"
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      aria-label={m.quiz.comboCelebrationAria}
+      aria-label={m.quiz.comboCelebrationAria(streak)}
     >
       <div className="combo-celebration__petals" aria-hidden="true">
         {COMBO_PETALS.map((petal, index) => (
@@ -232,8 +266,8 @@ function ComboCelebration({ m }: { m: Messages }) {
           <Sparkles size={20} />
         </span>
         <div className="combo-celebration__copy">
-          <p className="combo-celebration__title">{m.quiz.comboCelebrationTitle}</p>
-          <p className="combo-celebration__body">{m.quiz.comboCelebrationBody}</p>
+          <p className="combo-celebration__title">{m.quiz.comboCelebrationTitle(streak)}</p>
+          <p className="combo-celebration__body">{m.quiz.comboCelebrationBody(streak)}</p>
         </div>
       </div>
     </div>
@@ -488,16 +522,22 @@ function QuizRound({
   const [audioError, setAudioError] = useState<unknown | null>(null);
   const [savingAudio, setSavingAudio] = useState(false);
   const [autoAdvanceIndex, setAutoAdvanceIndex] = useState<number | null>(null);
-  // `index` is the question whose answer earned the 10-combo celebration.
-  const [celebration, setCelebration] = useState<{ index: number; id: number } | null>(null);
+  // `index` is the question whose answer earned the combo celebration; `streak`
+  // is the achieved run (10, 20, 30, ...) shown in the ribbon.
+  const [celebration, setCelebration] = useState<{
+    index: number;
+    id: number;
+    streak: number;
+  } | null>(null);
 
   const pendingRef = useRef(false);
   const finishingRef = useRef(false);
-  // Combo-10 cadence is once per round, tracked across revisits/language switches.
-  const bestComboRef = useRef(0);
-  const celebratedRef = useRef(false);
+  // Milestones (10, 20, ...) already celebrated in the current correct streak.
+  // Cleared when a wrong answer breaks the streak, so the next 10 can celebrate.
+  const celebratedMilestonesRef = useRef<Set<number>>(new Set());
   const celebrationIdRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const answerAreaRef = useRef<HTMLDivElement>(null);
   const okRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -565,6 +605,16 @@ function QuizRound({
       nextRef.current?.focus({ preventScroll: true });
     }
   }, [finished, current, index, autoAdvanceIndex]);
+
+  // A new question starts clean: drop any focus left in the answer area (for
+  // example on the option just clicked). Option buttons are also remounted per
+  // question through their keys, so no hover or focus ring can carry over.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && answerAreaRef.current?.contains(active)) {
+      active.blur();
+    }
+  }, [index]);
 
   // Focus the spelling input for each new unanswered spelling question.
   useEffect(() => {
@@ -658,21 +708,21 @@ function QuizRound({
         if (
           shouldCelebrateCombo({
             combo: nextCombo,
-            bestCombo: bestComboRef.current,
-            alreadyCelebrated: celebratedRef.current,
+            celebrated: celebratedMilestonesRef.current,
           })
         ) {
-          // Once per round: mark it before any state update so a revisit or a
-          // language switch re-render can never trigger a second celebration.
-          celebratedRef.current = true;
+          // Mark the milestone before any state update so a revisit or a
+          // language switch re-render can never trigger it a second time.
+          celebratedMilestonesRef.current.add(nextCombo);
           celebrationIdRef.current += 1;
-          setCelebration({ index, id: celebrationIdRef.current });
+          setCelebration({ index, id: celebrationIdRef.current, streak: nextCombo });
           if (backgroundSound) playComboApplause();
         }
       } else {
+        // A wrong answer breaks the streak; the next streak can celebrate its 10.
+        celebratedMilestonesRef.current.clear();
         setAutoAdvanceIndex(null);
       }
-      bestComboRef.current = Math.max(bestComboRef.current, nextCombo);
       // Reconcile progress/mistakes in the background; feedback never waits on it.
       void refreshProgress().catch(() => undefined);
     } catch (error) {
@@ -890,8 +940,18 @@ function QuizRound({
           </h1>
 
           <section className="quiz-stage" aria-busy={submitting || undefined}>
-            <div className="question-mark">
-              {m.quiz.questionCounter(index + 1, questions.length)}
+            <div className="quiz-progress-wrap">
+              <div className="quiz-progress-label">
+                <span>{m.quiz.roundProgress}</span>
+                <span>
+                  {roundProgress} / {questions.length}
+                </span>
+              </div>
+              <ProgressBar
+                value={roundProgress}
+                max={questions.length}
+                label={m.quiz.roundProgress}
+              />
             </div>
 
             {isMeaningPrompt ? (
@@ -979,6 +1039,7 @@ function QuizRound({
                 </div>
               )}
 
+            <div className="answer-area" ref={answerAreaRef}>
             {isSpelling ? (
               <>
                 <p className="spelling-hint" id="spelling-hint">
@@ -991,11 +1052,17 @@ function QuizRound({
                   </span>
                 </p>
 
-                <form className="spelling-form" onSubmit={handleSpellingSubmit} noValidate>
+                <form
+                  key={`spelling-form-${index}`}
+                  className="spelling-form"
+                  onSubmit={handleSpellingSubmit}
+                  noValidate
+                >
                   <label className="sr-only" htmlFor="spelling-answer">
                     {m.quiz.spellingLabel}
                   </label>
                   <input
+                    key={`spelling-input-${index}`}
                     ref={inputRef}
                     id="spelling-answer"
                     className={`spelling-input${
@@ -1040,7 +1107,9 @@ function QuizRound({
 
                   return (
                     <button
-                      key={`${option.value}-${optionIndex}`}
+                      // Remount every option on each new question: no focus,
+                      // hover or selected styling can carry over from the last one.
+                      key={`q${index}-${option.value}-${optionIndex}`}
                       type="button"
                       className={`answer${isCorrectOption ? ' is-correct' : ''}${
                         isWrongOption ? ' is-wrong' : ''
@@ -1069,6 +1138,7 @@ function QuizRound({
                 })}
               </div>
             )}
+            </div>
 
             {actionError !== null && (
               <p className="inline-alert" role="alert">
@@ -1076,18 +1146,8 @@ function QuizRound({
               </p>
             )}
 
-            <div className="quiz-progress-wrap">
-              <div className="quiz-progress-label">
-                <span>{m.quiz.roundProgress}</span>
-                <span>
-                  {roundProgress} / {questions.length}
-                </span>
-              </div>
-              <ProgressBar
-                value={roundProgress}
-                max={questions.length}
-                label={m.quiz.roundProgress}
-              />
+            <div className="question-mark">
+              {m.quiz.questionCounter(index + 1, questions.length)}
             </div>
 
             <div className="quiz-nav" role="group" aria-label={m.quiz.questionNavAria}>
@@ -1124,7 +1184,9 @@ function QuizRound({
             <Metric value={formatCount(overview.learnedCount)} label={m.quiz.metricLearned} />
           </section>
 
-          {celebration && <ComboCelebration key={celebration.id} m={m} />}
+          {celebration && (
+            <ComboCelebration key={celebration.id} m={m} streak={celebration.streak} />
+          )}
         </>
       )}
     </QuizFrame>

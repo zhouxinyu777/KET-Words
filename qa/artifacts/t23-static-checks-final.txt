@@ -1,0 +1,31 @@
+﻿t23 static checks (final) 2026-12-22T11:31:20.2584267+08:00
+--- git diff --name-only HEAD -- docs README.md docs/screenshots ---
+(none)
+--- git status --porcelain -- docs README.md docs/screenshots qa/artifacts/screenshots qa/e2e qa/artifacts/e2e-summary.json qa/artifacts/e2e-summary-t14-final.json qa/artifacts/e2e-summary-t18-final.json ---
+(none)
+--- QA screenshot hash comparison vs phase baseline ---
+identical (150 screenshots, count 150)
+--- t23 logs/artifacts mentioning browser automation tools ---
+(none)
+--- e2e logs modified in the last 60 minutes (cutoff 2026-12-22T02:31:20.8842038Z) ---
+(none)
+--- qa files changed/untracked vs HEAD ---
+ M qa/README.md
+ M qa/reports/api.md
+ M qa/reports/e2e.md
+ M qa/tests/README.md
+ M qa/tools/check-plan.mjs
+ M qa/traceability/acceptance-test-plan.md
+ M qa/traceability/requirements-matrix.md
+?? qa/artifacts/t23-api-priority-final.txt
+?? qa/artifacts/t23-api-tests-final.txt
+?? qa/artifacts/t23-baseline-screenshots-final.txt
+?? qa/artifacts/t23-build-final.txt
+?? qa/artifacts/t23-db-reset-final.txt
+?? qa/artifacts/t23-guards-final.txt
+?? qa/artifacts/t23-plan-final.txt
+?? qa/artifacts/t23-typecheck-final.txt
+?? qa/artifacts/t23-verification-summary-final.txt
+?? qa/artifacts/t23-vitest-final.txt
+?? qa/reports/t23-priority-quiz.md
+?? qa/tests/priority.test.mjs

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { playComboApplause, playSuccessChime } from './audio';
+import {
+  playComboApplause,
+  playSuccessChime,
+  resetAudioSession,
+  unlockAudio,
+} from './audio';
 
 class FakeGain {
   ramp: Array<[string, number, number]> = [];
@@ -130,6 +135,8 @@ class FakeNoiseAudioContext extends FakeAudioContext {
 }
 
 afterEach(() => {
+  // Close and forget the shared context so each test starts fresh.
+  resetAudioSession();
   vi.unstubAllGlobals();
   created.contexts.length = 0;
   created.oscillators.length = 0;
@@ -156,6 +163,77 @@ describe('success chime (Web Audio)', () => {
     expect(created.oscillators.every((oscillator) => oscillator.startedAt !== null && oscillator.stoppedAt !== null)).toBe(true);
     expect(created.gains.every((gain) => gain.ramp.length === 3)).toBe(true);
     expect(created.gains.every((gain) => gain.connectedTo === created.contexts[0]?.destination)).toBe(true);
+    // The shared context stays open for the next chime/applause.
+    expect(created.contexts[0]?.closed).toBe(0);
+  });
+
+  it('reuses one shared AudioContext across chimes and applause', () => {
+    vi.stubGlobal('AudioContext', FakeNoiseAudioContext);
+    expect(playSuccessChime()).toBe('played');
+    expect(playSuccessChime()).toBe('played');
+    expect(playComboApplause()).toBe('played');
+
+    expect(created.contexts).toHaveLength(1);
+    expect(created.contexts[0]?.closed).toBe(0);
+    // Two chimes (3 oscillators each) plus the three applause sparkle notes.
+    expect(created.oscillators).toHaveLength(9);
+  });
+
+  it('resumes a suspended context each time it is used and never throws', () => {
+    class SuspendedContext extends FakeAudioContext {
+      state = 'suspended';
+    }
+    vi.stubGlobal('AudioContext', SuspendedContext);
+    expect(playSuccessChime()).toBe('played');
+    expect(created.contexts[0]?.resumed).toBe(1);
+    expect(created.oscillators).toHaveLength(3);
+    expect(playComboApplause()).toBe('played');
+    expect(created.contexts[0]?.resumed).toBe(2);
+    expect(created.contexts).toHaveLength(1);
+  });
+
+  it('recreates the shared context if the browser closed it', () => {
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    expect(playSuccessChime()).toBe('played');
+    const first = created.contexts[0] as FakeAudioContext;
+    first.state = 'closed';
+    expect(playSuccessChime()).toBe('played');
+    expect(created.contexts).toHaveLength(2);
+    expect(created.contexts[1]?.closed).toBe(0);
+  });
+
+  it('unlocks and resumes the shared context from a user gesture', () => {
+    class SuspendedContext extends FakeAudioContext {
+      state = 'suspended';
+    }
+    vi.stubGlobal('AudioContext', SuspendedContext);
+
+    expect(unlockAudio()).toBe(true);
+    expect(created.contexts).toHaveLength(1);
+    expect(created.contexts[0]?.resumed).toBe(1);
+
+    // Chime and applause reuse the context unlocked by the gesture.
+    expect(playSuccessChime()).toBe('played');
+    expect(playComboApplause()).toBe('played');
+    expect(created.contexts).toHaveLength(1);
+    expect(created.contexts[0]?.resumed).toBe(3);
+  });
+
+  it('reports unsupported for unlock when Web Audio is missing', () => {
+    vi.stubGlobal('AudioContext', undefined);
+    vi.stubGlobal('webkitAudioContext', undefined);
+    expect(unlockAudio()).toBe(false);
+    expect(playSuccessChime()).toBe('unsupported');
+    expect(playComboApplause()).toBe('unsupported');
+
+    class BrokenContext {
+      constructor() {
+        throw new Error('audio blocked');
+      }
+    }
+    vi.stubGlobal('AudioContext', BrokenContext);
+    expect(unlockAudio()).toBe(false);
+    expect(playSuccessChime()).toBe('failed');
   });
 
   it('resumes a suspended context and never throws', () => {

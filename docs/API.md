@@ -375,14 +375,17 @@ Unknown fields -> `400 VALIDATION_ERROR`.
 
 | `scopeType` | `libraryId` | `groupId` | `mode` | `plannedCount` | Pool / behavior |
 |---|---|---|---|---|---|
-| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10` or `20` only; `"all"`, `null`, missing -> 400 | all entries of the library; prefers entries not yet learned, picks randomly within learned/unlearned, fills from learned if needed; size = min(requested, pool size); saved order is source order when `shuffle` is false and randomized when true |
-| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20 use the same learned-deprioritised selection; All selects every entry; saved order is source order when `shuffle` is false and randomized when true; size = min(requested, group size) or full group size |
+| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10` or `20` only; `"all"`, `null`, missing -> 400 | all entries of the library; ordered New (unseen) -> Learning (seen, not learned) -> Learned. A 10/20 selection fills New first, then Learning, then Learned, taking lower tiers only to reach the size; picks randomly within each tier, and selection does not depend on `shuffle`. Size = min(requested, pool size); saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true |
+| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20 use the same New -> Learning -> Learned priority selection; All selects every entry and orders them New -> Learning -> Learned; saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true; size = min(requested, group size) or full group size |
 | `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/10/20/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
 
 - `shuffle` (optional boolean): when `true`, the saved question order is
-  randomized; when omitted or `false`, the order is deterministic (source
-  order for library/group, newest-first for mistakes). Shuffle only changes the
-  order, never which entries are selected. `entryIds` are already in question
+  randomized **within each learning tier** for library/group sessions (for
+  group All, every entry is still included and tiers are never interleaved);
+  for mistakes it randomizes the whole pool. When omitted or `false`, the order
+  is deterministic (tier order then source order for library/group,
+  newest-first for mistakes). Shuffle never changes which entries are selected,
+  and never moves an entry into another tier. `entryIds` are already in question
   order, so the client renders them as returned. The app sends `shuffle`
   explicitly and defaults it to **On** in the UI.
 - Non-boolean `shuffle` values -> `400 VALIDATION_ERROR`.

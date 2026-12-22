@@ -28,9 +28,22 @@ const GARDEN_LEAVES: readonly GardenLeaf[] = [
 ];
 
 /**
+ * Little shoots that appear once every word has been explored but the group
+ * is not fully learned yet. They sit between the leaves, on the card edge.
+ */
+const GARDEN_SPROUTS: readonly GardenLeaf[] = [
+  { x: '36%', y: '-1px', rotate: '-14deg', at: 0 },
+  { x: '64%', y: '-1px', rotate: '14deg', at: 0 },
+  { x: 'calc(100% + 1px)', y: '64%', rotate: '92deg', at: 0 },
+  { x: 'calc(0% - 1px)', y: '54%', rotate: '84deg', at: 0 },
+];
+
+/**
  * Botanical garland around a group card. The ring is a masked conic gradient
  * driven by `--garden-progress` (0-100), and each leaf unfolds once the vine
- * reaches its spot. A complete loop grows two small blossoms.
+ * reaches its spot. A complete loop stays green while the group is sprouting
+ * (every entry explored, not all learned); only a fully learned group grows
+ * the two small blossoms, so full bloom stays exclusive to all-learned cards.
  */
 export function GardenGarland({
   progress,
@@ -43,7 +56,9 @@ export function GardenGarland({
 
   return (
     <span
-      className={`garden-garland garden-garland--${progress.state}`}
+      className={`garden-garland garden-garland--${progress.state}${
+        progress.sprouting ? ' garden-garland--sprouting' : ''
+      }${progress.fullBloom ? ' garden-garland--full-bloom' : ''}`}
       style={style}
       role="progressbar"
       aria-label={label}
@@ -68,7 +83,23 @@ export function GardenGarland({
           aria-hidden="true"
         />
       ))}
-      {progress.state === 'complete' && (
+      {progress.sprouting &&
+        GARDEN_SPROUTS.map((sprout, index) => (
+          <span
+            key={`sprout-${index}`}
+            className="garden-garland__sprout"
+            style={
+              {
+                '--leaf-x': sprout.x,
+                '--leaf-y': sprout.y,
+                '--leaf-rotate': sprout.rotate,
+                '--sprout-delay': `${index * 160}ms`,
+              } as CSSProperties
+            }
+            aria-hidden="true"
+          />
+        ))}
+      {progress.fullBloom && (
         <>
           <span className="garden-garland__blossom garden-garland__blossom--a" aria-hidden="true" />
           <span className="garden-garland__blossom garden-garland__blossom--b" aria-hidden="true" />

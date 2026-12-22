@@ -233,3 +233,26 @@ further QA.
 PROG-01 and STREAK-03 now assert the exact summary key inventory without `dailyGoal`, and
 `summary.today` / `dailyStats` remain informational. The full API/DB suite passed again:
 **10 files / 51 tests**; no product defects.
+
+### v6 addendum (t23, 2026-12-22) — session priority selection (R14)
+
+New API/DB tests: `qa/tests/priority.test.mjs` — 4 `[COUNT-08]` tests proving that
+library and group sessions select and order **New → Learning → Learned** for 10/20/All,
+fill from lower tiers only when the higher tier is exhausted, keep tier order with
+`shuffle` on/off (shuffle reorders only within a tier and does not change the selected set
+at a tier boundary), treat zero-seen progress rows as New, cap at scope size, and leave
+mistakes re-tests unchanged (all active mistakes, newest-first, shuffle randomizes the
+pool). Group tiers are staged through the real answer API; library tiers stage
+`user_entry_progress` rows in `ket_words_test`; assertions run through
+`POST /api/sessions` and `GET /api/mistakes`.
+
+- Run: `node qa/tools/run-api-tests.mjs --file qa/tests/priority.test.mjs` → **exit 0,
+  4/4**; then the full suite `node qa/tools/run-api-tests.mjs` → **exit 0, 11 files /
+  55 tests, 55 pass**, `ket_words` unchanged before/after, backend 3101 started/stopped.
+  Logs: `qa/artifacts/logs/t23-api-priority-iter1.log`, `t23-api-full.log`.
+- No pre-existing API test needed changes; the 51 earlier tests still pass with the new
+  selection semantics. The runner reset `ket_words_test` before the runs; after t23 the
+  test DB was reset again (`node qa/tools/reset-test-db.mjs --json` → 3 / 76 / 2,843,
+  user tables empty, `protectedUnchanged: true`; `t23-db-reset-final.log`).
+- Result: **0 backend defects** in the priority-selection change. Full details, frontend
+  R15 results, gaps and the no-browser evidence are in `qa/reports/t23-priority-quiz.md`.

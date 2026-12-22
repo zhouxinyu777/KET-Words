@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, EntryProgress, ProgressState } from '../types';
 import { getCollectionStats } from './stats';
-import { getGardenProgress, isFullBloom, shouldCelebrateCombo } from './garden';
+import { getGardenProgress, isFullBloom, isSprouting, shouldCelebrateCombo } from './garden';
 
 const entries: Entry[] = [
   { id: 'e:a', bank: 'units', groupId: 'g', term: 'apple', variants: ['apple'], pos: ['n'], clue: '苹果' },
@@ -36,6 +36,7 @@ describe('garden garland progress', () => {
       percent: 0,
       state: 'dormant',
       fullBloom: false,
+      sprouting: false,
     });
   });
 
@@ -51,6 +52,7 @@ describe('garden garland progress', () => {
       percent: 50,
       state: 'growing',
       fullBloom: false,
+      sprouting: false,
     });
   });
 
@@ -73,6 +75,7 @@ describe('garden garland progress', () => {
       percent: 100,
       state: 'complete',
       fullBloom: false,
+      sprouting: true,
     });
   });
 
@@ -85,6 +88,7 @@ describe('garden garland progress', () => {
       percent: 0,
       state: 'dormant',
       fullBloom: false,
+      sprouting: false,
     });
   });
 
@@ -98,6 +102,7 @@ describe('garden garland progress', () => {
       percent: 100,
       state: 'complete',
       fullBloom: true,
+      sprouting: false,
     });
   });
 });
@@ -135,6 +140,7 @@ describe('full-bloom detection', () => {
       percent: 100,
       state: 'complete',
       fullBloom: false,
+      sprouting: true,
     });
 
     const partiallyLearned = getCollectionStats(
@@ -151,52 +157,85 @@ describe('full-bloom detection', () => {
       learned: 3,
       percent: 100,
       fullBloom: false,
+      sprouting: true,
+    });
+
+    const halfExplored = getCollectionStats(
+      entries,
+      progressWith({ 'e:a': row(1, 0), 'e:b': row(1, 0) }),
+    );
+    expect(getGardenProgress(halfExplored)).toMatchObject({
+      explored: 2,
+      learned: 0,
+      fullBloom: false,
+      sprouting: false,
     });
   });
 });
 
-describe('10-answer combo celebration cadence', () => {
-  it('fires when a run first reaches 10 and not before', () => {
-    expect(
-      shouldCelebrateCombo({ combo: 9, bestCombo: 9, alreadyCelebrated: false }),
-    ).toBe(false);
-    expect(
-      shouldCelebrateCombo({ combo: 10, bestCombo: 9, alreadyCelebrated: false }),
-    ).toBe(true);
-    expect(
-      shouldCelebrateCombo({ combo: 11, bestCombo: 9, alreadyCelebrated: false }),
-    ).toBe(true);
+describe('sprouting stage', () => {
+  it('needs every entry explored but not all learned', () => {
+    expect(isSprouting({ practiced: 4, totalEntries: 4, learnedCount: 0 })).toBe(true);
+    expect(isSprouting({ practiced: 4, totalEntries: 4, learnedCount: 3 })).toBe(true);
+    expect(isSprouting({ practiced: 4, totalEntries: 4, learnedCount: 4 })).toBe(false);
+    expect(isSprouting({ practiced: 3, totalEntries: 4, learnedCount: 3 })).toBe(false);
+    expect(isSprouting({ practiced: 0, totalEntries: 0, learnedCount: 0 })).toBe(false);
+    expect(isSprouting({ practiced: 9, totalEntries: 4, learnedCount: 4 })).toBe(false);
   });
 
-  it('never fires again once this round has celebrated', () => {
-    expect(
-      shouldCelebrateCombo({ combo: 10, bestCombo: 9, alreadyCelebrated: true }),
-    ).toBe(false);
-    expect(
-      shouldCelebrateCombo({ combo: 10, bestCombo: 0, alreadyCelebrated: true }),
-    ).toBe(false);
+  it('full bloom and sprouting never both apply', () => {
+    const allLearned = getGardenProgress({
+      practised: 4,
+      totalEntries: 4,
+      learnedCount: 4,
+    });
+    expect(allLearned.fullBloom).toBe(true);
+    expect(allLearned.sprouting).toBe(false);
+
+    const allExplored = getGardenProgress({
+      practised: 4,
+      totalEntries: 4,
+      learnedCount: 2,
+    });
+    expect(allExplored.fullBloom).toBe(false);
+    expect(allExplored.sprouting).toBe(true);
+  });
+});
+
+describe('combo celebration cadence (every 10)', () => {
+  it('fires at every positive multiple of 10 and nowhere else', () => {
+    for (const combo of [1, 5, 9, 11, 15, 19, 21, 29, 31]) {
+      expect(shouldCelebrateCombo({ combo })).toBe(false);
+    }
+    for (const combo of [10, 20, 30, 40, 50]) {
+      expect(shouldCelebrateCombo({ combo })).toBe(true);
+    }
   });
 
-  it('does not fire when the streak has already reached 10 earlier in the round', () => {
-    // e.g. the round already hit 10, broke the streak with a wrong answer, and
-    // climbed back to 10 later: bestCombo remembers the earlier run.
-    expect(
-      shouldCelebrateCombo({ combo: 10, bestCombo: 12, alreadyCelebrated: false }),
-    ).toBe(false);
-    expect(
-      shouldCelebrateCombo({ combo: 10, bestCombo: 10, alreadyCelebrated: false }),
-    ).toBe(false);
-    expect(
-      shouldCelebrateCombo({ combo: 9, bestCombo: 10, alreadyCelebrated: false }),
-    ).toBe(false);
+  it('honours a custom milestone and rejects zero or negative runs', () => {
+    expect(shouldCelebrateCombo({ combo: 15, milestone: 5 })).toBe(true);
+    expect(shouldCelebrateCombo({ combo: 15, milestone: 10 })).toBe(false);
+    expect(shouldCelebrateCombo({ combo: 0 })).toBe(false);
+    expect(shouldCelebrateCombo({ combo: -10 })).toBe(false);
   });
 
-  it('does not fire on a wrong answer or below the milestone', () => {
-    expect(
-      shouldCelebrateCombo({ combo: 0, bestCombo: 9, alreadyCelebrated: false }),
-    ).toBe(false);
-    expect(
-      shouldCelebrateCombo({ combo: 5, bestCombo: 4, alreadyCelebrated: false }),
-    ).toBe(false);
+  it('fires once for each milestone within the same streak', () => {
+    const celebrated = new Set<number>();
+    for (const combo of [10, 10, 20, 20, 30]) {
+      if (shouldCelebrateCombo({ combo, celebrated })) celebrated.add(combo);
+    }
+    expect([...celebrated]).toEqual([10, 20, 30]);
+  });
+
+  it('lets a new streak celebrate 10 again after the set is cleared on a wrong answer', () => {
+    const celebrated = new Set<number>();
+    expect(shouldCelebrateCombo({ combo: 10, celebrated })).toBe(true);
+    celebrated.add(10);
+    expect(shouldCelebrateCombo({ combo: 10, celebrated })).toBe(false);
+
+    // A wrong answer breaks the streak: the quiz clears the set of milestones.
+    celebrated.clear();
+    expect(shouldCelebrateCombo({ combo: 10, celebrated })).toBe(true);
+    expect(shouldCelebrateCombo({ combo: 20, celebrated })).toBe(true);
   });
 });

@@ -1,7 +1,10 @@
 /**
  * Feedback chimes built with the Web Audio API (no recorded audio assets).
- * The success chime is a short, bright three-note arpeggio; any missing or
- * restricted AudioContext degrades silently so the quiz never breaks.
+ * One shared AudioContext is created lazily, unlocked/resumed from the first
+ * user gesture (see AudioUnlock), and reused for the success chime and the
+ * combo applause so mobile browsers keep the output permitted after the
+ * gesture. Any missing or restricted AudioContext degrades silently so the
+ * quiz never breaks.
  */
 const SUCCESS_NOTES = [880, 1174.66, 1567.98] as const;
 
@@ -57,6 +60,8 @@ interface BiquadFilterLike {
 
 type AudioContextCtor = new () => AudioContextLike;
 
+let sharedContext: AudioContextLike | null = null;
+
 function getAudioContextCtor(): AudioContextCtor | null {
   const scope = globalThis as typeof globalThis & {
     AudioContext?: AudioContextCtor;
@@ -72,75 +77,56 @@ function swallow(value: Promise<void> | void): void {
   }
 }
 
-/** Plays the bright correct-answer chime. Safe to call when audio is unavailable. */
-export function playSuccessChime(): ChimeResult {
+/**
+ * Returns the shared context, recreating it if the browser closed it. Returns
+ * null when the Web Audio API is unavailable or construction throws. Callers
+ * that need to report engine-level failures should use `getOrCreateContext`.
+ */
+function getOrCreateContext(): AudioContextLike | null {
+  if (sharedContext && sharedContext.state !== 'closed') return sharedContext;
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return null;
+  sharedContext = new Ctor();
+  return sharedContext;
+}
+
+/** Resumes a suspended/interrupted context; safe to call at any time. */
+function ensureRunning(context: AudioContextLike): void {
+  if (context.state === 'running' || typeof context.resume !== 'function') return;
   try {
-    const Ctor = getAudioContextCtor();
-    if (!Ctor) return 'unsupported';
-    const context = new Ctor();
-
-    if (context.state === 'suspended' && typeof context.resume === 'function') {
-      try {
-        swallow(context.resume());
-      } catch {
-        // A rejected resume must not prevent the rest of the quiz from working.
-      }
-    }
-
-    const start = context.currentTime + 0.02;
-    for (const [index, frequency] of SUCCESS_NOTES.entries()) {
-      const noteStart = start + index * 0.065;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-
-      oscillator.type = 'triangle';
-      oscillator.frequency.setValueAtTime(frequency, noteStart);
-      gain.gain.setValueAtTime(0.0001, noteStart);
-      gain.gain.exponentialRampToValueAtTime(0.16, noteStart + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.32);
-
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start(noteStart);
-      oscillator.stop(noteStart + 0.34);
-    }
-
-    try {
-      setTimeout(() => {
-        try {
-          swallow(context.close?.());
-        } catch {
-          // Closing is best-effort cleanup only.
-        }
-      }, 900);
-    } catch {
-      // Timers are unavailable in some test environments.
-    }
-    return 'played';
+    swallow(context.resume());
   } catch {
-    return 'failed';
+    // A rejected resume must not prevent the rest of the quiz from working.
   }
 }
 
-const APPLAUSE_LAYERS = [
-  { at: 0, gain: 0.075, frequency: 1700, q: 0.7, duration: 1.1 },
-  { at: 0.11, gain: 0.06, frequency: 2300, q: 0.9, duration: 0.95 },
-  { at: 0.24, gain: 0.05, frequency: 1300, q: 0.6, duration: 0.9 },
-] as const;
-
-const APPLAUSE_SPARKLE = [1046.5, 1318.51, 1567.98] as const;
-
-function scheduleCleanup(context: AudioContextLike, delayMs: number): void {
+/**
+ * Unlocks the shared AudioContext from a user gesture: creates it if needed and
+ * resumes it when suspended. Returns false when Web Audio is unavailable.
+ */
+export function unlockAudio(): boolean {
   try {
-    setTimeout(() => {
-      try {
-        swallow(context.close?.());
-      } catch {
-        // Closing is best-effort cleanup only.
-      }
-    }, delayMs);
+    const context = getOrCreateContext();
+    if (!context) return false;
+    ensureRunning(context);
+    return true;
   } catch {
-    // Timers are unavailable in some test environments.
+    sharedContext = null;
+    return false;
+  }
+}
+
+/**
+ * Release the shared context. The app itself never needs this; it exists for
+ * teardown and test isolation so each test starts with a fresh context.
+ */
+export function resetAudioSession(): void {
+  const context = sharedContext;
+  sharedContext = null;
+  try {
+    swallow(context?.close?.());
+  } catch {
+    // Closing is best-effort cleanup only.
   }
 }
 
@@ -164,24 +150,55 @@ function playApplauseNote(
   oscillator.stop(start + duration + 0.02);
 }
 
+/** Plays the bright correct-answer chime. Safe to call when audio is unavailable. */
+export function playSuccessChime(): ChimeResult {
+  try {
+    const context = getOrCreateContext();
+    if (!context) return 'unsupported';
+    ensureRunning(context);
+
+    const start = context.currentTime + 0.02;
+    for (const [index, frequency] of SUCCESS_NOTES.entries()) {
+      const noteStart = start + index * 0.065;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(frequency, noteStart);
+      gain.gain.setValueAtTime(0.0001, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.16, noteStart + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.32);
+
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(noteStart);
+      oscillator.stop(noteStart + 0.34);
+    }
+
+    return 'played';
+  } catch {
+    return 'failed';
+  }
+}
+
+const APPLAUSE_LAYERS = [
+  { at: 0, gain: 0.075, frequency: 1700, q: 0.7, duration: 1.1 },
+  { at: 0.11, gain: 0.06, frequency: 2300, q: 0.9, duration: 0.95 },
+  { at: 0.24, gain: 0.05, frequency: 1300, q: 0.6, duration: 0.9 },
+] as const;
+
+const APPLAUSE_SPARKLE = [1046.5, 1318.51, 1567.98] as const;
+
 /**
- * Soft synthesized applause for the 10-answer combo: three overlapping bands
- * of shaped noise (clap-like, not a recorded asset) with a quiet sparkle on
- * top. Contexts without buffer/filter nodes fall back to the sparkle notes.
+ * Soft synthesized applause for a combo milestone: three overlapping bands of
+ * shaped noise (clap-like, not a recorded asset) with a quiet sparkle on top.
+ * Contexts without buffer/filter nodes fall back to the sparkle notes.
  */
 export function playComboApplause(): ChimeResult {
   try {
-    const Ctor = getAudioContextCtor();
-    if (!Ctor) return 'unsupported';
-    const context = new Ctor();
-
-    if (context.state === 'suspended' && typeof context.resume === 'function') {
-      try {
-        swallow(context.resume());
-      } catch {
-        // A rejected resume must not break the celebration.
-      }
-    }
+    const context = getOrCreateContext();
+    if (!context) return 'unsupported';
+    ensureRunning(context);
 
     const start = context.currentTime + 0.02;
     const canMakeNoise =
@@ -240,7 +257,6 @@ export function playComboApplause(): ChimeResult {
       );
     });
 
-    scheduleCleanup(context, 2200);
     return 'played';
   } catch {
     return 'failed';

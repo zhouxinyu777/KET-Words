@@ -1465,3 +1465,144 @@ main `ket_words` database is snapshotted before/after and must not change. Evide
   `garden-04-combo-10-zh-light-reduced-desktop.png`,
   `garden-04-results-zh-desktop.png`.
 - Evidence: check log, `qa/reports/word-garden.md`.
+
+---
+
+## v6 addendum (t23) — priority selection + quiz refinements (R14, R15)
+
+The t21/t22 changes supersede parts of the t18 GARDEN-02/03/04 expectations above:
+the combo celebration now fires at **every** 10th consecutive correct answer (10, 20,
+30, …), not only the first 10; the success chime + combo applause now share one
+`AudioContext` unlocked by the first gesture (so a milestone adds zero new contexts);
+and fully explored but not fully learned groups now render a sprouting stage instead of
+plain completion. GARDEN-01–GARDEN-04 remain the historical t18 browser results;
+GARDEN-05, COMBO-02, UI-13, AUDIO-07 and COUNT-08 below describe the current v6
+criteria. t23 verified these **without any browser automation**: Node API/DB tests,
+Vitest/jsdom, CSS static tests and source review.
+
+### COUNT-08 — Priority selection: library/group sessions fill New → Learning → Learned; shuffle within tiers; mistakes unchanged (R14)
+- Type: API/DB (Node test + real backend + `ket_words_test`). Priority: P0.
+- Steps: (group, API-driven state) Answer 6 entries once (Learning), 5 entries twice
+  (Learned) and leave 8 New in `roots` / `prefixes`. 1. Start All with `shuffle:false`:
+  expect every entry in New (source order) → Learning (source order) → Learned (source
+  order); `plannedCount:null` behaves the same. 2. Start All with `shuffle:true`: same
+  19 entries, slices 8/6/5 stay New/Learning/Learned, order inside each tier randomized.
+  3. Start 10: all 8 New first, then 2 of the 6 Learning in source order, no Learned.
+  4. Start 20 on the 19-entry group: resolves to 19, full tier order. 5. Fresh user with
+  3 New + 4 Learning + 12 Learned: 10 = 3 New + 4 Learning + 3 of 12 Learned, ordered
+  New → Learning → Learned, shuffle keeps the tiers contiguous. (library, staged DB rows)
+  6. `roots` with 8 New (2 as zero-seen progress rows) + 12 Learning + 84 Learned:
+  10 = 8 New + 2 Learning; 20 = 8 New + 12 Learning exactly (same selected set with
+  `shuffle:false` and `shuffle:true`; only within-tier order changes). 7. `roots` with
+  4 New + 6 Learning + 94 Learned: 10 = 4 New + 6 Learning; 20 = 4 New + 6 Learning +
+  10 Learned in source order. 8. Mistakes: wrong A, make B learned then wrong, wrong
+  C, leave D learned-and-never-wrong; a re-test returns all 3 active mistakes
+  newest-first (C, B, A), matches `GET /api/mistakes`, excludes D, and `shuffle:true`
+  keeps the same pool.
+- Expected: tier priority is applied to selection and ordering for library and group
+  scopes, 10/20/All and both shuffle settings; shuffle never crosses tiers or changes
+  the selection at a tier boundary; zero-seen rows count as New; mistakes re-tests keep
+  their previous semantics.
+- Evidence: `qa/tests/priority.test.mjs` (`[COUNT-08]`, 4 tests, 4/4 pass),
+  `qa/artifacts/logs/t23-api-full.log` (full suite 11 files / 55 tests pass),
+  `qa/reports/t23-priority-quiz.md`.
+
+### UI-13 — Per-question option reset, progress/counter order, collapsible phone settings and compact quiz CSS (R15)
+- Type: Vitest/jsdom + CSS static tests (no browser). Priority: P0/P1.
+- Steps: 1. In a jsdom quiz round, focus the first option, answer correctly, NEXT to Q2:
+  expect the option button nodes are all new (remounted), none has `is-correct`,
+  `is-wrong` or `is-dimmed`, none is focused, no feedback remains, and focus is not in
+  the answer group; PREVIOUS still reopens the recorded feedback read-only. 2. Check
+  the DOM order within `.quiz-stage`: `.quiz-progress-wrap` → prompt → `.answers` →
+  `.question-mark` → `.quiz-nav`; the progressbar's aria values and "1 / 10" label
+  advance with the round; the counter reads "Question N of M". 3. Open the Settings
+  button (`aria-expanded` false→true→false, `aria-controls` points at the panel with
+  `.is-open`), with scope/mode/Exit outside the panel and Play pronunciation, Auto-play,
+  Background sounds, theme and language inside it. 4. CSS static tests: `.answer:hover`
+  rules exist only inside `@media (hover: hover)` (exactly two rules, dark + light),
+  touch uses `@media (hover: none)` `:active`; `.quiz-settings-toggle` is hidden by
+  default/desktop and inline-flex at ≤920px where `.quiz-toolbar__settings` is
+  `display:none`, becomes flex with `.is-open`, wraps (`order:10`, `flex-basis:100%`);
+  compact spacing rules and hidden scrollbars (`scrollbar-width:none`,
+  `-ms-overflow-style:none`, `::-webkit-scrollbar` display none for `.quiz-main` and
+  `html:has(.quiz-main)`) exist without `overflow:hidden` on `.quiz-main`.
+- Expected: no state carries over between questions; progress is above the prompt and
+  the counter below the answers; mobile settings remain accessible behind the toggle;
+  the CSS is limited to hover-capable devices and keeps the page scrollable.
+- Evidence: `src/App.test.tsx` (`starts each new question with fresh options…`,
+  `places round progress above…`, `collapses the secondary quiz controls…`),
+  `src/styles.test.ts` (hover/mobile/compact/sprouting suites); t23 `pnpm test` 13
+  files / 142 tests pass; CSS source review; `qa/reports/t23-priority-quiz.md`.
+
+### COMBO-02 — Every-10 combo milestones (10/20/30), new streak, no revisit/language retrigger, 1600ms hold, sound and reduced motion (R13, R15)
+- Type: Vitest/jsdom + CSS static tests (no browser). Priority: P0/P1.
+- Steps: 1. `shouldCelebrateCombo` returns false for 1/5/9/11/15/19/21/29/31 and true
+  for 10/20/30/40/50; with a `celebrated` set, 10/10/20/20/30 fires once per milestone;
+  clearing the set (wrong answer) lets a new streak fire 10 again. 2. jsdom: 10
+  consecutive correct answers show "10 in a row!" with role=status, aria-live=polite,
+  aria-label "Combo milestone: 10 correct answers in a row", 14 petals, applause once;
+  PREVIOUS then NEXT, and switching to 中文, do not re-show it. 3. 20-question round:
+  celebration at 10 and 20 with dynamic count copy/aria, applause twice; NEXT usable
+  during the hold and finishes the round. 4. Wrong answer at the would-be 10th clears
+  the streak (x0, no celebration); questions 11–20 form a new 10 streak that celebrates
+  again. 5. With Q10 correct, auto-advance to Q11 takes ≥1500ms (design constant
+  `COMBO_CELEBRATION_ADVANCE_MS = 1600`) and <4000ms; the celebration is gone. 6.
+  Background sounds off: the 10-answer celebration still shows, with no chime/applause
+  calls. 7. CSS static review + existing rules: `@media (prefers-reduced-motion:
+  reduce)` sets `.combo-celebration__ribbon` and `.combo-petal` `animation:none` and a
+  static petal transform/opacity 0.85.
+- Expected: exactly one celebration per 10-milestone within a correct streak, again in
+  a fresh streak after a wrong answer, never on revisit/language switch; auto-advance
+  held 1600ms; sound follows the Background switch; reduced motion yields a still
+  announcement.
+- Evidence: `src/lib/garden.test.ts` (combo cadence suite), `src/App.test.tsx`
+  (`celebrates…once per round…`, `…silent when Background sounds are off`,
+  `…every 10th…`, `…new streak…`, `…holds auto-advance for 1600ms…`);
+  `src/styles.css` reduced-motion block; t23 `pnpm test`; `qa/reports/t23-priority-quiz.md`.
+  Note: the 30-milestone is covered at the pure-decision level (10/20 are covered in
+  the component test); combo reduced motion is covered by CSS static review, not by a
+  jsdom assertion.
+
+### AUDIO-07 — First-gesture unlock of one shared AudioContext and SpeechSynthesis priming/voice selection (R15)
+- Type: Vitest/jsdom + unit tests (no browser). Priority: P0/P1.
+- Steps: 1. `audio.test.ts`: a success chime creates one context and three triangle
+  oscillators (880 / 1174.66 / 1567.98 Hz) with gain envelopes; repeated chimes and
+  applause reuse the same context (no close, one context for 2 chimes + applause);
+  a suspended context is resumed each time it is used; a closed context is recreated;
+  `unlockAudio()` creates/resumes the shared context and later chime/applause reuse
+  it; missing Web Audio → `unsupported`, broken constructor → `failed`/`false`
+  without throwing. 2. `speech.test.ts`: prefer en-GB, then en-US, then any English
+  voice, then lang hint; `primeSpeech` resumes once, loads voices asynchronously via
+  `voiceschanged`, speaks one silent (`volume 0`) utterance, is idempotent; later
+  `speakWord` reuses the selected voice, cancels the previous utterance and sets
+  rate 0.85; missing API/errors return false without throwing. 3. `App.test.tsx`:
+  rendering the quiz does not call unlock/prime; the first user click calls each
+  exactly once; later clicks do not re-prime; manual Play pronunciation still calls
+  `speakWord`; auto-play speech is gated to en-zh and to the per-user setting.
+- Expected: mobile browsers receive the unlock/prime inside the first real gesture;
+  a single AudioContext and a selected English voice are reused afterwards; failures
+  degrade silently.
+- Evidence: `src/lib/audio.test.ts`, `src/lib/speech.test.ts`, `src/App.test.tsx`
+  (first-gesture and auto-play tests), `src/components/AudioUnlock.tsx`,
+  `src/lib/audio.ts`, `src/lib/speech.ts` source review; t23 `pnpm test`;
+  `qa/reports/t23-priority-quiz.md`.
+
+### GARDEN-05 — Sprouting stage for fully explored but not fully learned groups; full bloom stays exclusive (R13, R15)
+- Type: Vitest/jsdom + CSS static tests (no browser). Priority: P1.
+- Steps: 1. Unit: `getGardenProgress` for 3/3 explored, 0 learned → state complete,
+  fullBloom false, sprouting true; all learned → fullBloom true, sprouting false;
+  partial explored → neither; empty group → neither; `isSprouting` needs practiced ≥
+  total and learned < total. 2. jsdom `/units` cards: unit-01 all learned → full-bloom
+  card + 2 blossoms, no sprout class/backdrop/shoots; unit-04 fully explored once but
+  not learned → `is-sprouting`, `data-garden-stage="sprouting"`, sprout backdrop,
+  4 garland shoots, zero blossoms, ARIA label contains the sprouting copy, "0 learned"
+  + "n of n explored"; unit-02 half explored → growing, neither sprouting nor bloom;
+  unit-03 untouched → dormant; switching to 中文 localizes labels while the bloom
+  stays. 3. CSS static tests: dedicated theme-aware sprouting border/sprout/shoot
+  rules (incl. light theme), reduced-motion disables the sprout animations.
+- Expected: the intermediate sprouting stage appears only when every entry is explored
+  and at least one is not learned; full bloom remains exclusive to all-learned groups.
+- Evidence: `src/lib/garden.test.ts`, `src/App.test.tsx` (`grows an explore garland…`),
+  `src/styles.test.ts` (sprouting suite), `src/lib/garden.ts`,
+  `src/components/GardenGarland.tsx`, `src/pages/BankPage.tsx`; t23 `pnpm test`;
+  `qa/reports/t23-priority-quiz.md`.

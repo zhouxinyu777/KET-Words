@@ -13,28 +13,34 @@ import type { BankModeStats, Entry, SessionRecord } from './types';
 const speechMocks = vi.hoisted(() => ({
   canSpeak: vi.fn(() => true),
   speakWord: vi.fn(),
+  primeSpeech: vi.fn(() => true),
 }));
 
 const audioMocks = vi.hoisted(() => ({
   playSuccessChime: vi.fn(() => 'played' as const),
   playComboApplause: vi.fn(() => 'played' as const),
+  unlockAudio: vi.fn(() => true),
 }));
 
 vi.mock('./lib/speech', () => ({
   canSpeak: speechMocks.canSpeak,
   speakWord: speechMocks.speakWord,
+  primeSpeech: speechMocks.primeSpeech,
 }));
 
 vi.mock('./lib/audio', () => ({
   playSuccessChime: audioMocks.playSuccessChime,
   playComboApplause: audioMocks.playComboApplause,
+  unlockAudio: audioMocks.unlockAudio,
 }));
 
 beforeEach(() => {
   speechMocks.canSpeak.mockReturnValue(true);
   speechMocks.speakWord.mockClear();
+  speechMocks.primeSpeech.mockClear();
   audioMocks.playSuccessChime.mockClear();
   audioMocks.playComboApplause.mockClear();
+  audioMocks.unlockAudio.mockClear();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
 });
@@ -577,6 +583,142 @@ describe('KET Words auth-first app', () => {
     expect(answerCalls(api)).toHaveLength(1);
   });
 
+  it('starts each new question with fresh options and clears focus/selection carry-over', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=10', { user: makeUser() });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+
+    const firstOptions = answerOptions();
+    (firstOptions[0] as HTMLElement).focus();
+    expect(firstOptions[0]).toHaveFocus();
+
+    await user.click(correctOptionFor(getGeneratedEntry(session.entryIds[0] ?? '')));
+    expect(await screen.findByText('Correct!')).toBeInTheDocument();
+    expect(firstOptions.some((option) => option.classList.contains('is-correct'))).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Question 2 of 10')).toBeInTheDocument();
+
+    const secondOptions = answerOptions();
+    // Buttons are remounted per question, so nothing carries over.
+    for (const previous of firstOptions) expect(secondOptions).not.toContain(previous);
+    for (const option of secondOptions) {
+      expect(option).toBeEnabled();
+      expect(option).not.toHaveClass('is-correct');
+      expect(option).not.toHaveClass('is-wrong');
+      expect(option).not.toHaveClass('is-dimmed');
+      expect(option).not.toBe(document.activeElement);
+    }
+    expect(document.querySelector('.feedback')).toBeNull();
+    // No focus remains in the answer area on the new question.
+    const answerGroup = screen.getByRole('group', { name: 'Answer choices' });
+    expect(answerGroup.contains(document.activeElement)).toBe(false);
+
+    // PREVIOUS still reopens the recorded feedback intentionally.
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    expect(screen.getByText('Correct!')).toBeInTheDocument();
+    expect(answerOptions().some((option) => option.classList.contains('is-correct'))).toBe(true);
+    for (const option of answerOptions()) expect(option).toBeDisabled();
+  });
+
+  it('places round progress above the prompt and the question counter below the answers, before navigation', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=10', { user: makeUser() });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    const follows = (before: Element, after: Element) =>
+      Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    const readOrder = () => {
+      const stage = document.querySelector('.quiz-stage') as HTMLElement;
+      const progress = stage.querySelector('.quiz-progress-wrap') as HTMLElement;
+      const prompt = stage.querySelector('.prompt-row') as HTMLElement;
+      const answers = stage.querySelector('.answers') as HTMLElement;
+      const counter = stage.querySelector('.question-mark') as HTMLElement;
+      const nav = stage.querySelector('.quiz-nav') as HTMLElement;
+      expect(progress).not.toBeNull();
+      expect(prompt).not.toBeNull();
+      expect(answers).not.toBeNull();
+      expect(counter).not.toBeNull();
+      expect(nav).not.toBeNull();
+      expect(follows(progress, prompt)).toBe(true);
+      expect(follows(prompt, answers)).toBe(true);
+      expect(follows(answers, counter)).toBe(true);
+      expect(follows(counter, nav)).toBe(true);
+      return { progress, prompt, answers, counter, nav };
+    };
+
+    const first = readOrder();
+    const firstBar = within(first.progress).getByRole('progressbar', {
+      name: 'Round progress',
+    });
+    expect(firstBar).toHaveAttribute('aria-valuemin', '0');
+    expect(firstBar).toHaveAttribute('aria-valuenow', '1');
+    expect(firstBar).toHaveAttribute('aria-valuemax', '10');
+    expect(within(first.progress).getByText('1 / 10')).toBeInTheDocument();
+    expect(within(first.counter).getByText('Question 1 of 10')).toBeInTheDocument();
+
+    await user.click(correctOptionFor(getGeneratedEntry(session.entryIds[0] ?? '')));
+    await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Question 2 of 10')).toBeInTheDocument();
+
+    const second = readOrder();
+    const secondBar = within(second.progress).getByRole('progressbar', {
+      name: 'Round progress',
+    });
+    expect(secondBar).toHaveAttribute('aria-valuenow', '2');
+    expect(within(second.progress).getByText('2 / 10')).toBeInTheDocument();
+    expect(within(second.counter).getByText('Question 2 of 10')).toBeInTheDocument();
+  });
+
+  it('collapses the secondary quiz controls behind an accessible settings toggle on mobile', async () => {
+    const { user } = setup('/test/units/unit-01/en-zh?count=10', { user: makeUser() });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+
+    const toggle = screen.getByRole('button', { name: 'Settings' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const controlsId = toggle.getAttribute('aria-controls');
+    expect(controlsId).toBeTruthy();
+    const panel = document.getElementById(controlsId as string) as HTMLElement;
+    expect(panel).toHaveClass('quiz-toolbar__settings');
+    expect(panel).not.toHaveClass('is-open');
+
+    // Scope, mode and Exit stay outside the collapsible panel.
+    const toolbar = screen.getByRole('navigation', { name: 'Test controls' });
+    expect(within(toolbar).getByText('Unit 01')).toBeInTheDocument();
+    expect(within(toolbar).getByText('Meaning match')).toBeInTheDocument();
+    expect(
+      within(toolbar).getByRole('link', { name: 'Exit test and return to Unit 01' }),
+    ).toHaveAttribute('href', '/units/unit-01');
+
+    // Every secondary control is reachable inside the controlled panel.
+    expect(within(panel).getByRole('button', { name: 'Play pronunciation' })).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('checkbox', { name: 'Auto-play word audio' }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('checkbox', { name: 'Background sounds' }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('button', { name: 'Switch to light mode' }),
+    ).toBeInTheDocument();
+    expect(within(panel).getByRole('group', { name: 'Language' })).toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toHaveClass('is-open');
+    expect(
+      panel.contains(screen.getByRole('checkbox', { name: 'Auto-play word audio' })),
+    ).toBe(true);
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).not.toHaveClass('is-open');
+  });
+
   it('auto-advances after a correct answer once the success sign has been shown', async () => {
     const { api, user } = setup('/test/units/unit-01/en-zh?count=10', { user: makeUser() });
 
@@ -873,6 +1015,31 @@ describe('KET Words auth-first app', () => {
     expect(speechMocks.speakWord).toHaveBeenCalledTimes(2);
   });
 
+  it('primes Web Audio and speech on the first user gesture and keeps manual pronunciation working', async () => {
+    const { user } = setup('/test/units/unit-01/en-zh?count=10', {
+      user: makeUser({ autoPlayAudio: false }),
+    });
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+
+    // Rendering the quiz must not touch audio: browsers need a real gesture.
+    expect(audioMocks.unlockAudio).not.toHaveBeenCalled();
+    expect(speechMocks.primeSpeech).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Background sounds' }));
+    expect(audioMocks.unlockAudio).toHaveBeenCalledTimes(1);
+    expect(speechMocks.primeSpeech).toHaveBeenCalledTimes(1);
+
+    // Later gestures do not re-prime; the engine is already unlocked.
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(audioMocks.unlockAudio).toHaveBeenCalledTimes(1);
+    expect(speechMocks.primeSpeech).toHaveBeenCalledTimes(1);
+
+    // Manual pronunciation still speaks after the first gesture.
+    await user.click(screen.getByRole('button', { name: 'Play pronunciation' }));
+    expect(speechMocks.speakWord).toHaveBeenCalledTimes(1);
+    expect(speechMocks.speakWord).toHaveBeenLastCalledWith(expect.stringMatching(/\S/));
+  });
+
   it('auto-speaks only the en-zh prompts in a mixed round and keeps all modes answerable', async () => {
     const { api, user } = setup('/test/topics/topic-14/mixed?count=all', {
       user: makeUser({ autoPlayAudio: true }),
@@ -1136,9 +1303,17 @@ describe('KET Words auth-first app', () => {
     expect(fullCard).toHaveClass('group-card', 'dash-card', 'is-full-bloom');
     const fullWrap = fullCard.closest('.group-card-wrap') as HTMLElement;
     expect(fullWrap).toHaveClass('is-full-bloom');
+    expect(fullWrap).not.toHaveClass('is-sprouting');
     expect(fullWrap.querySelector('.group-card-bloom')).not.toBeNull();
+    expect(fullWrap.querySelector('.group-card-sprout')).toBeNull();
+    expect(fullWrap.querySelectorAll('.garden-garland__sprout')).toHaveLength(0);
     const fullGarland = fullWrap.querySelector('.garden-garland') as HTMLElement;
-    expect(fullGarland).toHaveClass('garden-garland', 'garden-garland--complete');
+    expect(fullGarland).toHaveClass(
+      'garden-garland',
+      'garden-garland--complete',
+      'garden-garland--full-bloom',
+    );
+    expect(fullGarland).not.toHaveClass('garden-garland--sprouting');
     expect(fullGarland).toHaveAttribute('role', 'progressbar');
     expect(fullGarland).toHaveAttribute('aria-valuenow', String(unit1.length));
     expect(fullGarland).toHaveAttribute('aria-valuemax', String(unit1.length));
@@ -1192,18 +1367,38 @@ describe('KET Words auth-first app', () => {
     );
     expect(untouchedWrap.querySelectorAll('.garden-garland__leaf.is-grown')).toHaveLength(0);
 
-    // 100% explored is not enough for full bloom until every entry is learned.
+    // 100% explored is not enough for full bloom until every entry is learned:
+    // the card enters the intermediate sprouting stage.
     const exploredCard = screen.getByRole('link', { name: /Unit 04/ });
+    expect(exploredCard).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('Sprouting: every entry explored, not all learned yet'),
+    );
     const exploredWrap = exploredCard.closest('.group-card-wrap') as HTMLElement;
     expect(exploredWrap).not.toHaveClass('is-full-bloom');
+    expect(exploredWrap).toHaveClass('is-sprouting');
+    expect(exploredWrap).toHaveAttribute('data-garden-stage', 'sprouting');
     expect(exploredWrap.querySelector('.group-card-bloom')).toBeNull();
-    expect(exploredWrap.querySelector('.garden-garland')).toHaveClass(
+    expect(exploredWrap.querySelector('.group-card-sprout')).not.toBeNull();
+    expect(exploredCard).toHaveClass('is-sprouting');
+    const exploredGarland = exploredWrap.querySelector('.garden-garland') as HTMLElement;
+    expect(exploredGarland).toHaveClass(
       'garden-garland--complete',
+      'garden-garland--sprouting',
     );
+    expect(exploredGarland).not.toHaveClass('garden-garland--full-bloom');
+    // Small blossoms belong to full bloom only; the sprouting stage gets shoots.
+    expect(exploredWrap.querySelectorAll('.garden-garland__blossom')).toHaveLength(0);
+    expect(exploredWrap.querySelectorAll('.garden-garland__sprout')).toHaveLength(4);
     expect(within(exploredCard).getByText('0 learned')).toBeInTheDocument();
     expect(
       within(exploredCard).getByText(`${unit4.length} of ${unit4.length} explored`),
     ).toBeInTheDocument();
+
+    // A partially explored card neither sprouts nor blooms.
+    expect(partialWrap).not.toHaveClass('is-sprouting');
+    expect(partialWrap.querySelector('.group-card-sprout')).toBeNull();
+    expect(partialWrap.querySelectorAll('.garden-garland__sprout')).toHaveLength(0);
 
     // Bilingual labels and aria text follow a live language switch.
     await user.click(screen.getByRole('button', { name: '中文' }));
@@ -1242,7 +1437,7 @@ describe('KET Words auth-first app', () => {
     expect(celebration).toHaveAttribute('role', 'status');
     expect(celebration).toHaveAttribute('aria-live', 'polite');
     expect(celebration).toHaveAttribute('aria-label', 'Combo milestone: 10 correct answers in a row');
-    expect(within(celebration).getByText('Ten correct answers in a row. Keep blooming!')).toBeInTheDocument();
+    expect(within(celebration).getByText('10 correct answers in a row. Keep blooming!')).toBeInTheDocument();
     expect(celebration.querySelectorAll('.combo-petal')).toHaveLength(14);
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
 
@@ -1283,5 +1478,132 @@ describe('KET Words auth-first app', () => {
     expect(document.querySelector('.combo-celebration')).not.toBeNull();
     expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
     expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
+  });
+
+  it('celebrates every 10th consecutive correct answer once per milestone', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=20&shuffle=0', {
+      user: makeUser(),
+    });
+    expect(await screen.findByText('Question 1 of 20')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    const entryAt = (index: number) => getGeneratedEntry(session.entryIds[index] ?? '');
+    const next = () => screen.getByRole('button', { name: 'Next' });
+
+    for (let index = 0; index < 20; index += 1) {
+      await user.click(correctOptionFor(entryAt(index)));
+      await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+      expect(screen.getByText(`x${index + 1}`)).toBeInTheDocument();
+
+      if (index === 9) {
+        expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
+        const celebration = document.querySelector('.combo-celebration') as HTMLElement;
+        expect(celebration).toHaveAttribute(
+          'aria-label',
+          'Combo milestone: 10 correct answers in a row',
+        );
+        expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+      } else if (index === 19) {
+        expect(await screen.findByText('20 in a row!')).toBeInTheDocument();
+        const celebration = document.querySelector('.combo-celebration') as HTMLElement;
+        expect(celebration).toHaveAttribute(
+          'aria-label',
+          'Combo milestone: 20 correct answers in a row',
+        );
+        expect(within(celebration).getByText('20 correct answers in a row. Keep blooming!')).toBeInTheDocument();
+        expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(2);
+      } else {
+        expect(document.querySelector('.combo-celebration')).toBeNull();
+        if (index < 9) {
+          expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
+        } else {
+          // Still only the 10-combo milestone has sounded so far.
+          expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+        }
+      }
+
+      if (index < 19) {
+        await user.click(next());
+        expect(await screen.findByText(`Question ${index + 2} of 20`)).toBeInTheDocument();
+      }
+    }
+
+    // NEXT stays usable during the 20-combo celebration and finishes the round.
+    await user.click(next());
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Perfect round!' }),
+    ).toBeInTheDocument();
+    expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets a new streak after a wrong answer celebrate 10 again', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=20&shuffle=0', {
+      user: makeUser(),
+    });
+    expect(await screen.findByText('Question 1 of 20')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    const entryAt = (index: number) => getGeneratedEntry(session.entryIds[index] ?? '');
+
+    for (let index = 0; index < 20; index += 1) {
+      const entry = entryAt(index);
+      if (index === 9) {
+        // The 10th answer is wrong: the 9-answer run resets and never reaches 10.
+        await user.click(wrongOptionFor(entry));
+        expect(await screen.findByText('Not quite.')).toBeInTheDocument();
+        expect(screen.queryByText('10 in a row!')).not.toBeInTheDocument();
+        expect(screen.getByText('x0')).toBeInTheDocument();
+        expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
+        await user.click(screen.getByRole('button', { name: 'OK' }));
+      } else {
+        await user.click(correctOptionFor(entry));
+        await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+        if (index === 19) {
+          // Questions 11-20 form a fresh 10-answer streak: it celebrates again.
+          expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
+          expect(screen.getByText('x10')).toBeInTheDocument();
+          expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+        } else {
+          expect(document.querySelector('.combo-celebration')).toBeNull();
+          expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
+        }
+        await user.click(screen.getByRole('button', { name: 'Next' }));
+      }
+      if (index < 19) {
+        expect(await screen.findByText(`Question ${index + 2} of 20`)).toBeInTheDocument();
+      }
+    }
+
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds auto-advance for 1600ms when a milestone celebration is showing', async () => {
+    const { api, user } = setup('/test/units/unit-01/en-zh?count=20&shuffle=0', {
+      user: makeUser(),
+    });
+    expect(await screen.findByText('Question 1 of 20')).toBeInTheDocument();
+    const session = api.sessions[0];
+    if (!session) throw new Error('session missing');
+    const entryAt = (index: number) => getGeneratedEntry(session.entryIds[index] ?? '');
+    const next = () => screen.getByRole('button', { name: 'Next' });
+
+    for (let index = 0; index < 9; index += 1) {
+      await user.click(correctOptionFor(entryAt(index)));
+      await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+      await user.click(next());
+      expect(await screen.findByText(`Question ${index + 2} of 20`)).toBeInTheDocument();
+    }
+
+    const started = Date.now();
+    await user.click(correctOptionFor(entryAt(9)));
+    expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Question 11 of 20', undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    const elapsed = Date.now() - started;
+    expect(elapsed).toBeGreaterThanOrEqual(1500);
+    expect(elapsed).toBeLessThan(4000);
+    expect(document.querySelector('.combo-celebration')).toBeNull();
   });
 });

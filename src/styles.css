@@ -621,11 +621,6 @@ svg {
     box-shadow 0.16s ease;
 }
 
-.answer:hover {
-  border-color: rgba(129, 140, 248, 0.45);
-  background: rgba(99, 102, 241, 0.1);
-}
-
 .answer-letter {
   display: grid;
   place-items: center;
@@ -3962,10 +3957,6 @@ button:disabled {
   transition: border-color 0.15s ease;
 }
 
-.quiz-autoplay:hover {
-  border-color: var(--line-indigo);
-}
-
 .quiz-autoplay:focus-within {
   outline: 2px solid var(--indigo-3);
   outline-offset: 2px;
@@ -4871,11 +4862,6 @@ html[data-theme='light'] .answer {
   background: rgba(255, 255, 255, 0.9);
 }
 
-html[data-theme='light'] .answer:hover {
-  border-color: rgba(99, 102, 241, 0.42);
-  background: #f5f5ff;
-}
-
 html[data-theme='light'] .answer.is-correct {
   border-color: #34d399;
   background: #ecfdf5;
@@ -4987,8 +4973,7 @@ html[data-theme='light'] .auth-notice {
 }
 
 html[data-theme='light'] .account-switch,
-html[data-theme='light'] .toggle-switch:hover,
-html[data-theme='light'] .quiz-autoplay:hover {
+html[data-theme='light'] .toggle-switch:hover {
   border-color: var(--line-indigo);
 }
 
@@ -5905,5 +5890,387 @@ html[data-theme='light'] .combo-celebration__body {
         calc(-50% + var(--petal-static-y, 0px))
       )
       rotate(var(--petal-rotate, 0deg)) scale(0.85);
+  }
+}
+
+/* ==========================================================================
+   t22: per-question option reset, compact mobile quiz, progress/counter swap,
+   every-10 combo and the sprouting garden stage
+   ========================================================================== */
+
+/* Answer area wraps either the option grid or the spelling input. It keeps the
+   same centred column layout the quiz stage used before. */
+.answer-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Hover styling is only for hover-capable devices, so a tap on a phone cannot
+   leave an option looking selected after the next question appears. Touch
+   devices get a pressed state instead. */
+@media (hover: hover) {
+  .answer:hover:not(:disabled) {
+    border-color: rgba(129, 140, 248, 0.45);
+    background: rgba(99, 102, 241, 0.1);
+  }
+
+  html[data-theme='light'] .answer:hover:not(:disabled) {
+    border-color: rgba(99, 102, 241, 0.42);
+    background: #f5f5ff;
+  }
+
+  .quiz-autoplay:hover {
+    border-color: var(--line-indigo);
+  }
+
+  html[data-theme='light'] .quiz-autoplay:hover {
+    border-color: var(--line-indigo);
+  }
+}
+
+@media (hover: none) {
+  .answer:active:not(:disabled) {
+    border-color: rgba(129, 140, 248, 0.45);
+    background: rgba(99, 102, 241, 0.1);
+  }
+
+  html[data-theme='light'] .answer:active:not(:disabled) {
+    border-color: rgba(99, 102, 241, 0.42);
+    background: #f5f5ff;
+  }
+}
+
+/* Progress sits above the prompt; Question N of N sits below the answers or
+   spelling input, just before the PREVIOUS/NEXT navigation. */
+.quiz-progress-wrap {
+  margin: 0 0 20px;
+}
+
+.quiz-progress-label {
+  margin-bottom: 8px;
+}
+
+.question-mark {
+  margin: 14px 0 0;
+}
+
+.quiz-nav {
+  margin-top: 14px;
+}
+
+/* Quiz settings: expanded on desktop, behind a toggle on phones. */
+.quiz-settings-toggle {
+  display: none;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(17, 24, 39, 0.35);
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.quiz-settings-toggle:focus-visible {
+  outline: 2px solid var(--indigo-3);
+  outline-offset: 2px;
+}
+
+.quiz-settings-toggle svg {
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.quiz-settings-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.quiz-settings-toggle[aria-expanded='true'] {
+  border-color: var(--line-indigo);
+  color: #eef2ff;
+}
+
+html[data-theme='light'] .quiz-settings-toggle {
+  border-color: rgba(55, 65, 81, 0.16);
+  background: #ffffff;
+  color: #4b5563;
+}
+
+.quiz-toolbar__settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (max-width: 920px) {
+  .quiz-settings-toggle {
+    display: inline-flex;
+  }
+
+  .quiz-toolbar {
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Collapsed by default on phones; `.is-open` (set by the toggle) reveals
+     the audio, auto-play, background, theme and language controls. */
+  .quiz-toolbar__settings {
+    display: none;
+    order: 10;
+    flex-basis: 100%;
+    width: 100%;
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+
+  .quiz-toolbar__settings.is-open {
+    display: flex;
+  }
+
+  .quiz-toolbar .toolbar-label {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quiz-toolbar > .btn-muted {
+    flex-shrink: 0;
+  }
+
+  /* Compact word area: tighter stage padding, prompt margins, answer gaps and
+     progress margins, so the question fits without scrolling on a phone. */
+  .quiz-main {
+    padding-top: 10px;
+    padding-bottom: 22px;
+  }
+
+  .quiz-stage {
+    padding: 6px 0 10px;
+  }
+
+  .quiz-progress-wrap {
+    margin: 0 0 14px;
+  }
+
+  .quiz-progress-label {
+    margin-bottom: 6px;
+  }
+
+  .prompt-word {
+    margin: 0.18em 0;
+  }
+
+  .prompt-gloss-block {
+    margin: 2px 0;
+  }
+
+  .prompt-gloss {
+    line-height: 1.15;
+  }
+
+  .answers {
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .spelling-hint {
+    margin-top: 12px;
+  }
+
+  .spelling-form {
+    margin-top: 12px;
+  }
+
+  .question-mark {
+    margin-top: 8px;
+  }
+
+  .quiz-nav {
+    margin-top: 10px;
+  }
+
+  .feedback {
+    bottom: 10px;
+  }
+
+  /* The quiz scrolls, but its page scrollbar indicator is hidden on phones
+     (the content stays scrollable and reachable). */
+  .quiz-main {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .quiz-main::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  html:has(.quiz-main) {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html:has(.quiz-main)::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .quiz-toolbar .toolbar-divider {
+    display: none;
+  }
+
+  .quiz-stage {
+    padding: 4px 0 8px;
+  }
+
+  .prompt-word {
+    margin: 0.12em 0;
+    font-size: clamp(34px, 10.5vw, 52px);
+  }
+
+  .answers {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .answer {
+    padding: 11px 12px;
+  }
+
+  .quiz-progress-wrap {
+    margin-bottom: 12px;
+  }
+
+  .quiz-nav {
+    margin-top: 8px;
+  }
+
+  .feedback {
+    bottom: 8px;
+  }
+}
+
+/* Sprouting garden: every word explored, not all learned yet. It sits between
+   the growing garland and the full-bloom meadow, which stays exclusive to
+   fully learned groups. */
+.group-card-wrap.is-sprouting > .group-card {
+  border-color: var(--garden-vine-soft);
+}
+
+.group-card-sprout {
+  position: absolute;
+  inset: -6px;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 21px;
+  background:
+    radial-gradient(52% 68% at 6% 106%, var(--garden-vine-soft), transparent 70%),
+    radial-gradient(50% 62% at 95% 104%, var(--garden-vine-soft), transparent 72%);
+  box-shadow: 0 0 34px -12px var(--garden-glow);
+  opacity: 0.86;
+  pointer-events: none;
+  animation: garden-sprout-breathe 7s ease-in-out infinite;
+}
+
+.group-card-sprout::before,
+.group-card-sprout::after {
+  position: absolute;
+  bottom: -12%;
+  width: 36%;
+  height: 56%;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, var(--garden-vine-soft), transparent 72%);
+  content: '';
+  opacity: 0.9;
+}
+
+.group-card-sprout::before {
+  left: -6%;
+  transform: rotate(-14deg);
+}
+
+.group-card-sprout::after {
+  right: -7%;
+  transform: rotate(18deg) scaleX(-1);
+}
+
+html[data-theme='light'] .group-card-sprout {
+  opacity: 0.72;
+}
+
+.garden-garland__sprout {
+  position: absolute;
+  top: var(--leaf-y, 0);
+  left: var(--leaf-x, 50%);
+  width: 8px;
+  height: 12px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, var(--garden-vine-2), var(--garden-leaf));
+  box-shadow: 0 0 10px -1px var(--garden-glow);
+  opacity: 0.95;
+  transform: translate(-50%, -50%) rotate(var(--leaf-rotate, 0deg));
+  transform-origin: 50% 100%;
+  animation: garden-sprout-sway 3.4s ease-in-out infinite;
+  animation-delay: var(--sprout-delay, 0ms);
+}
+
+@keyframes garden-sprout-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+
+  50% {
+    opacity: 0.94;
+  }
+}
+
+@keyframes garden-sprout-sway {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(var(--leaf-rotate, 0deg) - 6deg));
+  }
+
+  50% {
+    transform: translate(-50%, -50%) rotate(calc(var(--leaf-rotate, 0deg) + 6deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-card-sprout,
+  .garden-garland__sprout {
+    animation: none;
+  }
+
+  .group-card-sprout {
+    opacity: 0.86;
+  }
+
+  .garden-garland__sprout {
+    transform: translate(-50%, -50%) rotate(var(--leaf-rotate, 0deg));
+  }
+
+  .quiz-settings-toggle svg {
+    transition: none;
   }
 }

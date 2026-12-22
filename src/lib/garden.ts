@@ -17,6 +17,11 @@ export interface GardenProgress {
   state: GardenState;
   /** True only when the group has entries and every one of them is learned. */
   fullBloom: boolean;
+  /**
+   * True when no word is New anymore (every entry has been answered at least
+   * once) but the group is not fully learned: the garden is sprouting.
+   */
+  sprouting: boolean;
 }
 
 export interface GardenStatsInput {
@@ -36,6 +41,7 @@ export function getGardenProgress(stats: GardenStatsInput): GardenProgress {
   const percent = total > 0 ? Math.round((explored / total) * 1000) / 10 : 0;
   const state: GardenState =
     explored <= 0 ? 'dormant' : explored >= total ? 'complete' : 'growing';
+  const fullBloom = isFullBloom({ totalEntries: total, learnedCount: learned });
 
   return {
     explored,
@@ -43,7 +49,8 @@ export function getGardenProgress(stats: GardenStatsInput): GardenProgress {
     learned,
     percent,
     state,
-    fullBloom: isFullBloom({ totalEntries: total, learnedCount: learned }),
+    fullBloom,
+    sprouting: isSprouting({ practiced: explored, totalEntries: total, learnedCount: learned }),
   };
 }
 
@@ -52,26 +59,40 @@ export function isFullBloom(stats: Pick<GardenStatsInput, 'totalEntries' | 'lear
   return stats.totalEntries > 0 && stats.learnedCount === stats.totalEntries;
 }
 
+/** Intermediate stage: no New words left, but not every word is learned yet. */
+export function isSprouting(stats: {
+  practiced: number;
+  totalEntries: number;
+  learnedCount: number;
+}): boolean {
+  const total = Math.max(0, stats.totalEntries);
+  return (
+    total > 0 &&
+    stats.learnedCount < total &&
+    Math.min(total, Math.max(0, stats.practiced)) >= total
+  );
+}
+
 export interface ComboCelebrationInput {
   /** The current consecutive-correct run after the latest answer. */
   combo: number;
-  /** The highest combo already reached earlier in this round. */
-  bestCombo: number;
-  /** Whether the round has already shown its one 10-combo celebration. */
-  alreadyCelebrated: boolean;
+  /** Milestones already celebrated earlier in this same streak. */
+  celebrated?: ReadonlySet<number>;
   milestone?: number;
 }
 
 /**
- * Celebration cadence: once per round, on the first run that reaches the
- * milestone. Revisits, language switches, and a later second 10-streak do not
- * retrigger it.
+ * Celebration cadence: every positive multiple of the milestone (10, 20, 30,
+ * ...) celebrates once when the run reaches it. Revisits and language switches
+ * never call this again; a wrong answer starts a new streak (with an empty
+ * `celebrated` set), so that streak can celebrate its own 10 again.
  */
 export function shouldCelebrateCombo({
   combo,
-  bestCombo,
-  alreadyCelebrated,
+  celebrated,
   milestone = COMBO_MILESTONE,
 }: ComboCelebrationInput): boolean {
-  return !alreadyCelebrated && bestCombo < milestone && combo >= milestone;
+  if (!Number.isInteger(combo) || combo <= 0 || milestone <= 0) return false;
+  if (combo % milestone !== 0) return false;
+  return !celebrated?.has(combo);
 }

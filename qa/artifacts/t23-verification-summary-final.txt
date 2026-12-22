@@ -1,0 +1,8 @@
+﻿pnpm test -> exit 0
+Test Files  13 passed (13) | Tests  142 passed (142)
+pnpm typecheck -> exit 0
+pnpm build -> exit 0
+dist/index.html                   1.19 kB │ gzip:   0.62 kB | dist/assets/index-De02xQ-I.css   87.11 kB │ gzip:  16.35 kB | dist/assets/index-6aBPAK_U.js   395.07 kB │ gzip: 121.65 kB | ✓ built in 527ms
+node qa/tools/check-guards.mjs -> exit 0 (GUARDS PASS (28 checks))
+node qa/tools/check-plan.mjs -> exit 0
+requirements: 15/15 present in matrix and plan | case IDs: 94 detailed cases, matrix and plan agree

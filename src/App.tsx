@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AudioUnlock } from './components/AudioUnlock';
 import { Layout } from './components/Layout';
 import { GuestRoute, ProtectedRoute } from './components/RouteGuards';
 import { AuthedApp } from './context/AuthedApp';
@@ -27,6 +28,7 @@ function ScrollToTop() {
 export function AppRoutes() {
   return (
     <>
+      <AudioUnlock />
       <ScrollToTop />
       <Routes>
         <Route

@@ -2,6 +2,20 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **v6 addendum (2026-12-22, t23 — priority selection + quiz refinements, R14/R15):** the
+> traceability matrix/plan now cover **R14** (library/group sessions prioritize New →
+> Learning → Learned; COUNT-08, API/DB) and **R15** (per-question option reset,
+> progress/counter order, collapsible phone settings/compact quiz, every-10 combo, shared
+> AudioContext + speech priming, sprouting garden stage; UI-13, COMBO-02, AUDIO-07,
+> GARDEN-05) alongside R1–R13 (`.\qa\qa.cmd plan` → 15/15 requirements, 94 cases,
+> E01–E25). `qa/tests/priority.test.mjs` adds 4 `[COUNT-08]` tests (full API suite
+> **11 files / 55 tests**, all pass); the R15 cases are verified **without browser
+> automation** via `pnpm test` (13 files / 142 tests), `pnpm typecheck` (exit 0) and
+> `pnpm build` (exit 0), plus CSS static review. No Playwright/Chromium/browser suite was
+> run in t23, no screenshot was regenerated, and `docs/screenshots/` was not modified;
+> `ket_words` stayed unchanged and `ket_words_test` was reset by the runner. Evidence:
+> `qa/reports/t23-priority-quiz.md`, logs `qa/artifacts/logs/t23-*.log`.
+>
 > **v3 addendum (2026-12-21):** the API suite grew to **48 tests** (adds `SHUFFLE-01` for the optional `shuffle` session field) and the browser suite was **53 runs / 673 checks** after aligning its selectors and POST-body assertions with the v3 Shuffle default, the second account-menu switch and the scoped `PreferencesContext` UI-preference storage. The five v3 features (feedback slot, Shuffle, daily curve, light theme, background-sound switch) also have dedicated frontend Vitest and integration browser coverage described in the root README; the original ten requirements and case IDs below remain the traceability baseline.
 >
 > **v4 addendum (2026-12-21, t14):** the traceability matrix/plan now cover **R11** (global English / Chinese language switch, browser-only: UI-09/UI-10) and **R12** (account default test mode en-zh/zh-en/spelling/mixed, default en-zh: DATA-09, AUTH-13, AUTH-14, UI-11, UI-12) alongside R1–R10 (`qa\qa.cmd plan` → 12/12 requirements, 85 cases, 21 edge cases). `qa/tests/default-mode.test.mjs` adds the three API/DB cases; `qa/e2e/specs/i18n-default-mode.mjs` adds the four browser cases (each at 1440×960 and 390×844) and is registered in the runner. `run-api-tests` now runs 10 test files; the API suite is **51 tests** and the browser suite is **61 runs**. Traceability: `qa/reports/v4-language-default-mode.md` + the v4 addenda in `qa/reports/api.md`, `qa/reports/e2e.md`. No test ever touches `ket_words`, ports 3001/3002, or the user Vite on 5173.
@@ -26,8 +40,8 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **Compact quiz follow-up (2026-12-21):** the quiz prompt's POS/instruction meta line was removed (no `.prompt-meta`, `.prompt-hint`, `.pos-tag`), and correct/wrong feedback is now a fixed floating `.feedback` card (no `.feedback-slot` reserved height; click-through background, clickable OK button). Unit tests, QA traceability, UI-02/UI-03/UI-10 and ANS-01/ANS-02 assertions, and screenshots were updated to match; the browser suite remains **61 runs / 911 checks**.
 
-- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 10
-  requirements + 19 edge cases mapped to case IDs.
+- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 15
+  requirements + 25 edge cases mapped to case IDs.
 - **[traceability/acceptance-test-plan.md](traceability/acceptance-test-plan.md)** — the
   executable test plan (every case: type, priority, steps, expected result, evidence).
 - **[traceability/fixtures.md](traceability/fixtures.md)** — users, entries, groups,
