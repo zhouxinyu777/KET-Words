@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { testPath } from '../lib/banks';
 import {
+  GROUP_SESSION_COUNTS,
+  SESSION_COUNTS,
   getModeDescription,
   normalizeDefaultMode,
   type RequestedCount,
@@ -29,8 +31,10 @@ interface CountChoice {
 }
 
 /**
- * The test builder shared by library pages and group pages. Group scopes offer
- * 10, 20 and All (every entry in the group); whole-library scopes keep 10/20.
+ * The test builder shared by library pages and group pages. Whole-library
+ * scopes offer 10, 20, 30 and 50 questions; group scopes offer 10, 20, 30 and
+ * All (every entry in the group). The options come from SESSION_COUNTS and
+ * GROUP_SESSION_COUNTS so the buttons cannot drift from the shared allow-list.
  * It only builds the URL; the quiz page starts the server session.
  *
  * The selected mode follows the account's default mode until the learner picks
@@ -51,11 +55,13 @@ export function TestLauncher({ bank, scopeId, scopeEntries, title, intro }: Test
   const allowsAll = scopeId !== 'all';
   const usedCount =
     requestedCount === 'all' ? available : Math.min(requestedCount, available);
-  const countChoices: CountChoice[] = [
-    { value: 10, used: Math.min(10, available) },
-    { value: 20, used: Math.min(20, available) },
-    ...(allowsAll ? [{ value: 'all' as const, used: available }] : []),
-  ];
+  const countValues: readonly RequestedCount[] = allowsAll
+    ? [...GROUP_SESSION_COUNTS, 'all']
+    : SESSION_COUNTS;
+  const countChoices: CountChoice[] = countValues.map((value) => ({
+    value,
+    used: value === 'all' ? available : Math.min(value, available),
+  }));
   const minutes = Math.max(1, Math.round(usedCount * 0.2));
   const scopeNoun = m.banks[bank].scopeNoun;
 

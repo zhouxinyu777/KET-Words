@@ -1,5 +1,4 @@
 import { useMemo, type CSSProperties } from 'react';
-import { usePreferences } from '../context/PreferencesContext';
 import { usePageHidden } from '../hooks/usePageHidden';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import {
@@ -24,9 +23,9 @@ function ambientStyle(particle: AmbientParticle): CSSProperties {
 /**
  * Subtle ambient fireflies/pollen behind Home and library content. Purely
  * decorative (aria-hidden), pointer-events-none, absolutely positioned inside
- * a relatively-positioned page wrapper so it never changes layout. The count
- * scales with the Effects intensity, Calm/reduced-motion show a static
- * handful, and the layer pauses while the tab is hidden.
+ * a relatively-positioned page wrapper so it never changes layout. The rich
+ * profile shows 14 particles, reduced motion shows a static handful, and the
+ * layer pauses while the tab is hidden.
  */
 export function AmbientParticles({
   variant,
@@ -35,10 +34,9 @@ export function AmbientParticles({
   variant: 'home' | 'library';
   tone?: EffectsTone;
 }) {
-  const { effectsIntensity } = usePreferences();
   const reducedMotion = usePrefersReducedMotion();
   const hidden = usePageHidden();
-  const count = getAmbientParticleCount(effectsIntensity, reducedMotion);
+  const count = getAmbientParticleCount(reducedMotion);
   const particles = useMemo(
     () => buildAmbientParticles(count, variant === 'home' ? 11 : 29),
     [count, variant],

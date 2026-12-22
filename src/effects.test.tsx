@@ -152,7 +152,6 @@ beforeEach(() => {
   resetEffectRuntime();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
-  delete document.documentElement.dataset.effectsIntensity;
   document.documentElement.classList.remove('quiz-route');
 });
 
@@ -176,62 +175,46 @@ async function openAccountMenu(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('Effects settings (account menu, device-local)', () => {
-  it('groups intensity, sound effects, ambient sound and haptics with a clear explanation, and persists them', async () => {
+  it('shows one fixed rich profile with sound effects, ambient sound and haptics controls that persist', async () => {
     const vibrate = stubVibrate();
     const first = setup('/', { user: makeUser() });
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
     await openAccountMenu(first.user);
 
     const section = screen.getByRole('region', { name: 'Effects' });
-    const intensity = within(section).getByRole('group', { name: 'Effects intensity' });
     const sound = within(section).getByRole('checkbox', { name: 'Sound effects' });
     const ambient = within(section).getByRole('checkbox', { name: 'Ambient sound' });
     const haptics = within(section).getByRole('checkbox', { name: 'Haptics' });
 
-    // Defaults: standard intensity, sound on (existing backgroundSound), ambient off,
-    // haptics on where the device supports vibration.
-    expect(within(intensity).getByRole('button', { name: 'Standard' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(within(intensity).getByRole('button', { name: 'Calm' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    // There is no intensity selector or stored intensity preference anymore.
+    expect(within(section).queryByRole('group', { name: 'Effects intensity' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Calm' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Standard' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Festive' })).toBeNull();
+    expect(window.localStorage.getItem('ket-words:effects-intensity')).toBeNull();
+    expect(document.documentElement.getAttribute('data-effects-intensity')).toBeNull();
+
+    // Defaults: sound on (existing backgroundSound), ambient off, haptics on
+    // where the device supports vibration.
     expect(sound).toBeChecked();
     expect(ambient).not.toBeChecked();
     expect(haptics).toBeChecked();
     expect(section).toHaveTextContent(
-      /Sound effects covers feedback and game sounds only\. Word pronunciation and Auto-play audio are separate\./,
+      /One rich effects profile is always on\. Sound effects covers feedback and game sounds only\. Word pronunciation and Auto-play audio are separate\./,
     );
     // Auto-play (pronunciation) is its own control, outside the Effects section.
     expect(screen.getByRole('checkbox', { name: /Auto-play audio/i })).toBeInTheDocument();
     expect(within(section).queryByRole('checkbox', { name: /Auto-play audio/i })).toBeNull();
 
-    await waitFor(() =>
-      expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('standard'),
-    );
     expect(window.localStorage.getItem(PREFERENCE_KEYS.backgroundSound)).toBe('1');
     expect(window.localStorage.getItem(PREFERENCE_KEYS.ambientSound)).toBe('0');
     expect(window.localStorage.getItem(PREFERENCE_KEYS.haptics)).toBe('1');
-    expect(document.documentElement.dataset.effectsIntensity).toBe('standard');
 
-    // Festive intensity persists and is mirrored for CSS.
-    await first.user.click(within(intensity).getByRole('button', { name: 'Festive' }));
-    expect(within(intensity).getByRole('button', { name: 'Festive' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('festive');
-    expect(document.documentElement.dataset.effectsIntensity).toBe('festive');
-
-    // Ambient sound is opt-in and starts at the current intensity.
+    // Ambient sound is opt-in and starts the single rich loop.
     await first.user.click(ambient);
     expect(ambient).toBeChecked();
     expect(window.localStorage.getItem(PREFERENCE_KEYS.ambientSound)).toBe('1');
-    await waitFor(() =>
-      expect(audioMocks.startAmbientSound).toHaveBeenCalledWith('festive'),
-    );
+    await waitFor(() => expect(audioMocks.startAmbientSound).toHaveBeenCalledWith());
 
     // Sound effects off keeps the existing background-sound key and mutes ambient.
     await first.user.click(sound);
@@ -257,14 +240,36 @@ describe('Effects settings (account menu, device-local)', () => {
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
     await openAccountMenu(second.user);
     const restored = screen.getByRole('region', { name: 'Effects' });
-    expect(
-      within(restored)
-        .getByRole('group', { name: 'Effects intensity' })
-        .querySelector('[aria-pressed="true"]'),
-    ).toHaveTextContent('Festive');
+    expect(within(restored).queryByRole('group', { name: 'Effects intensity' })).toBeNull();
     expect(within(restored).getByRole('checkbox', { name: 'Sound effects' })).not.toBeChecked();
     expect(within(restored).getByRole('checkbox', { name: 'Ambient sound' })).not.toBeChecked();
     expect(within(restored).getByRole('checkbox', { name: 'Haptics' })).not.toBeChecked();
+  });
+
+  it('ignores a stale stored intensity and always uses the rich profile', async () => {
+    window.localStorage.setItem('ket-words:effects-intensity', 'calm');
+    const { container } = render(
+      <PreferencesProvider>
+        <SensoryLayer />
+        <AmbientParticles variant="home" />
+      </PreferencesProvider>,
+    );
+    await waitFor(() => expect(container.querySelector('.ambient-particles')).not.toBeNull());
+    expect(container.querySelector('.ambient-particles')?.getAttribute('data-ambient-count')).toBe(
+      '14',
+    );
+    expect(document.documentElement.getAttribute('data-effects-intensity')).toBeNull();
+
+    act(() => {
+      dispatchEffectEvent(
+        { type: 'combo.milestone', combo: 30, tone: 'units' },
+        { soundEffects: false, haptics: false },
+      );
+    });
+    const combo = container.querySelector('.sensory-effect--combo') as HTMLElement;
+    expect(combo).not.toHaveClass('is-static');
+    expect(combo.querySelectorAll('.sensory-particle')).toHaveLength(34);
+    expect(container.querySelector('.sensory-effect')?.textContent).toBe('');
   });
 
   it('defaults haptics off on devices without vibration and says so', async () => {
@@ -371,13 +376,13 @@ describe('Effects in the quiz', () => {
     expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
     expect(audioMocks.playComboArpeggio).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playComboArpeggio).toHaveBeenCalledWith(10, 'standard');
+    expect(audioMocks.playComboArpeggio).toHaveBeenCalledWith(10);
     const celebration = document.querySelector('.combo-celebration') as HTMLElement;
     expect(celebration).toHaveAttribute('data-combo-tier', '10');
     expect(celebration.querySelectorAll('.combo-petal')).toHaveLength(14);
     const overlay = document.querySelector('.sensory-effect--combo') as HTMLElement;
     expect(overlay).toHaveAttribute('data-effect-tier', '10');
-    expect(overlay.querySelectorAll('.sensory-particle').length).toBe(8);
+    expect(overlay.querySelectorAll('.sensory-particle').length).toBe(18);
   });
 
   it('celebrates results by performance once when a round finishes', async () => {
@@ -408,9 +413,7 @@ describe('Effects in the quiz', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Outstanding work!' }),
     ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(audioMocks.playResultsFanfare).toHaveBeenCalledWith('great', 'standard'),
-    );
+    await waitFor(() => expect(audioMocks.playResultsFanfare).toHaveBeenCalledWith('great'));
     expect(audioMocks.playResultsFanfare).toHaveBeenCalledTimes(1);
     const overlay = document.querySelector('.sensory-effect--results') as HTMLElement;
     expect(overlay).not.toBeNull();
@@ -427,7 +430,7 @@ describe('Visual layer DOM and accessibility', () => {
     act(() => {
       dispatchEffectEvent(
         { type: 'answer.correct', tone: 'units' },
-        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+        { soundEffects: false, haptics: false },
       );
     });
     expect(container.querySelector('.sensory-effect--correct')).toBeNull();
@@ -435,7 +438,7 @@ describe('Visual layer DOM and accessibility', () => {
     act(() => {
       dispatchEffectEvent(
         { type: 'combo.milestone', combo: 10, tone: 'units' },
-        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+        { soundEffects: false, haptics: false },
       );
     });
     expect(container.querySelectorAll('.sensory-layer')).toHaveLength(1);
@@ -444,7 +447,7 @@ describe('Visual layer DOM and accessibility', () => {
     expect(layer.textContent).toBe('');
     const effect = layer.querySelector('.sensory-effect--combo') as HTMLElement;
     expect(effect).toHaveClass('bank-tone--units');
-    expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(8);
+    expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(18);
     expect(layer.querySelectorAll('.sensory-particle').length).toBeLessThanOrEqual(MAX_PARTICLES);
     expect(layer.querySelectorAll('button, a, input, select, [tabindex]')).toHaveLength(0);
   });
@@ -467,15 +470,15 @@ describe('Visual layer DOM and accessibility', () => {
     act(() => {
       dispatchEffectEvent(
         { type: 'answer.correct' },
-        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+        { soundEffects: false, haptics: false },
       );
       dispatchEffectEvent(
         { type: 'ui.tick' },
-        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+        { soundEffects: false, haptics: false },
       );
       dispatchEffectEvent(
         { type: 'combo.milestone', combo: 10 },
-        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+        { soundEffects: false, haptics: false },
       );
     });
     const effect = document.querySelector('.sensory-effect--combo') as HTMLElement;
@@ -486,8 +489,7 @@ describe('Visual layer DOM and accessibility', () => {
     expect(document.querySelector('.sensory-effect--correct')).toBeNull();
   });
 
-  it('scales and pauses the ambient Home/library layer and keeps it decorative', async () => {
-    window.localStorage.setItem(PREFERENCE_KEYS.effectsIntensity, 'festive');
+  it('shows the rich ambient Home/library layer, pauses it while hidden and keeps it decorative', async () => {
     const { container } = render(
       <PreferencesProvider>
         <AmbientParticles variant="home" />
@@ -496,7 +498,7 @@ describe('Visual layer DOM and accessibility', () => {
     await waitFor(() => expect(container.querySelector('.ambient-particles')).not.toBeNull());
     const layer = container.querySelector('.ambient-particles') as HTMLElement;
     expect(layer).toHaveAttribute('aria-hidden', 'true');
-    expect(layer.getAttribute('data-ambient-count')).toBe('22');
+    expect(layer.getAttribute('data-ambient-count')).toBe('14');
     expect(layer.querySelectorAll('.ambient-particle').length).toBeLessThanOrEqual(
       MAX_AMBIENT_PARTICLES,
     );
@@ -524,7 +526,7 @@ describe('One-time full-bloom reveal and progress-chart draw', () => {
     const first = setup('/units', { user: makeUser(), entries });
     await screen.findByRole('heading', { level: 1, name: 'Unit Words' });
     await waitFor(() => expect(audioMocks.playFullBloomBell).toHaveBeenCalledTimes(1));
-    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith('standard');
+    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith();
     const overlay = document.querySelector('.sensory-effect--full-bloom');
     expect(overlay).not.toBeNull();
     const seen = JSON.parse(
@@ -553,8 +555,20 @@ describe('One-time full-bloom reveal and progress-chart draw', () => {
     expect(svg).toHaveAttribute('data-drawing', 'false');
   });
 
-  it('skips the progress-chart draw under Calm', async () => {
-    window.localStorage.setItem(PREFERENCE_KEYS.effectsIntensity, 'calm');
+  it('skips the progress-chart draw under prefers-reduced-motion', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('prefers-reduced-motion'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
     setup('/progress', { user: makeUser() });
     await screen.findByRole('heading', { level: 1, name: 'Progress' });
     const svg = document.querySelector('.daily-chart__svg') as HTMLElement;

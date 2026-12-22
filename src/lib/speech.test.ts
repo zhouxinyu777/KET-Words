@@ -152,6 +152,113 @@ describe('SpeechSynthesis support', () => {
     expect(spoken.lang).toBe('en-GB');
   });
 
+  it('prefers a known female English voice, en-GB first, then other English locales', async () => {
+    const synth = new FakeSynth();
+    synth.voices = [
+      makeVoice('en-US', 'Samantha'),
+      makeVoice('en-GB', 'Daniel'),
+      makeVoice('en-GB', 'Google UK English Female'),
+      makeVoice('en-US', 'Google US English'),
+    ];
+    installSpeech(synth);
+    const { pickEnglishVoice, speakWord } = await loadSpeech();
+    expect(pickEnglishVoice(synth.voices)).toBe(synth.voices[2]);
+    expect(speakWord('apple')).toBe(true);
+    const utterance = synth.spoken[0] as FakeUtterance;
+    expect(utterance.voice).toBe(synth.voices[2]);
+    expect(utterance.lang).toBe('en-GB');
+    expect(utterance.rate).toBe(0.85);
+  });
+
+  it('excludes known male voices and selects a female voice in another English locale', async () => {
+    const synth = new FakeSynth();
+    synth.voices = [
+      makeVoice('en-GB', 'Daniel'),
+      makeVoice('en-GB', 'Microsoft Ryan Online (Natural)'),
+      makeVoice('en-US', 'Samantha'),
+    ];
+    installSpeech(synth);
+    const { pickEnglishVoice } = await loadSpeech();
+    expect(pickEnglishVoice(synth.voices)?.name).toBe('Samantha');
+
+    for (const male of [
+      'Daniel',
+      'Alex',
+      'Fred',
+      'David',
+      'Mark',
+      'George',
+      'Guy',
+      'Ryan',
+      'Christopher',
+      'Eric',
+      'Brian',
+      'Roger',
+      'Steffan',
+    ]) {
+      expect(
+        pickEnglishVoice([
+          makeVoice('en-GB', male),
+          makeVoice('en-US', 'Samantha'),
+        ])?.name,
+      ).toBe('Samantha');
+    }
+  });
+
+  it('uses an unknown-gender English voice before any known male voice', async () => {
+    const synth = new FakeSynth();
+    synth.voices = [
+      makeVoice('en-GB', 'Daniel'),
+      makeVoice('en-AU', 'Australian'),
+      makeVoice('en-GB', 'Fiona'),
+    ];
+    installSpeech(synth);
+    const { pickEnglishVoice } = await loadSpeech();
+    // Fiona is known female and en-GB, so she still wins over unknown/male.
+    expect(pickEnglishVoice(synth.voices)?.name).toBe('Fiona');
+
+    const noFemale = [makeVoice('en-GB', 'Daniel'), makeVoice('en-AU', 'Australian')];
+    expect(pickEnglishVoice(noFemale)?.name).toBe('Australian');
+  });
+
+  it('leaves the voice unset with the en-GB hint when only known male voices exist', async () => {
+    const synth = new FakeSynth();
+    synth.voices = [makeVoice('en-GB', 'Daniel'), makeVoice('en-US', 'Alex')];
+    installSpeech(synth);
+    const { pickEnglishVoice, primeSpeech, speakWord } = await loadSpeech();
+    expect(pickEnglishVoice(synth.voices)).toBeNull();
+
+    expect(primeSpeech()).toBe(true);
+    const primer = synth.spoken[0] as FakeUtterance;
+    expect(primer.voice).toBeNull();
+    expect(primer.lang).toBe('en-GB');
+
+    expect(speakWord('apple')).toBe(true);
+    const utterance = synth.spoken[1] as FakeUtterance;
+    expect(utterance.voice).toBeNull();
+    expect(utterance.lang).toBe('en-GB');
+    expect(utterance.rate).toBe(0.85);
+  });
+
+  it('discovers a female voice asynchronously after an initial male-only list', async () => {
+    const synth = new FakeSynth();
+    synth.voices = [makeVoice('en-GB', 'Daniel')];
+    installSpeech(synth);
+    const { primeSpeech, speakWord } = await loadSpeech();
+
+    expect(primeSpeech()).toBe(true);
+    expect((synth.spoken[0] as FakeUtterance).voice).toBeNull();
+    expect(synth.listeners.get('voiceschanged') ?? []).toHaveLength(1);
+
+    synth.voices = [makeVoice('en-GB', 'Daniel'), makeVoice('en-GB', 'Fiona')];
+    synth.emit('voiceschanged');
+    expect(speakWord('hello')).toBe(true);
+    const spoken = synth.spoken[1] as FakeUtterance;
+    expect(spoken.voice).toBe(synth.voices[1]);
+    expect(spoken.lang).toBe('en-GB');
+    expect(spoken.rate).toBe(0.85);
+  });
+
   it('returns false instead of throwing when the speech engine errors', async () => {
     class BrokenSynth extends FakeSynth {
       override getVoices(): FakeVoice[] {

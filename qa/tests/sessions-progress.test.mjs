@@ -65,7 +65,7 @@ test('[COUNT-05] session start: valid scopes/counts resolved; invalid payloads r
   const unit01Pool = new Set(unit01Ids);
   const unitAll = (bank) => vocab[bank].entries.map((e) => e.id);
 
-  // --- valid library scopes: 10 / 20 only ---
+  // --- valid library scopes: 10 / 20 / 30 / 50 only (R18) ---
   const lib10 = await startSession(client, { scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 10 });
   assert.equal(lib10.scopeType, 'library');
   assert.equal(lib10.scopeId, 'all');
@@ -83,13 +83,31 @@ test('[COUNT-05] session start: valid scopes/counts resolved; invalid payloads r
   assert.equal(lib20.plannedCount, 20);
   assert.equal(lib20.entryIds.length, 20);
   assertUniqueSubset(lib20.entryIds, unitAll('units'), 'library units 20');
+  // t34 / R18: whole-library Quick Test also accepts 30 and 50 questions.
+  for (const count of [30, 50]) {
+    const lib = await startSession(client, {
+      scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: count,
+    });
+    assert.equal(lib.scopeType, 'library');
+    assert.equal(lib.scopeId, 'all');
+    assert.equal(lib.groupId, null);
+    assert.equal(lib.plannedCount, count, `library units ${count} plannedCount`);
+    assert.equal(lib.entryIds.length, count, `library units ${count} entryIds`);
+    assert.equal(new Set(lib.entryIds).size, count, `library units ${count} unique`);
+    assertUniqueSubset(lib.entryIds, unitAll('units'), `library units ${count}`);
+  }
+  // A library has only 104 entries here, so 50 still resolves to exactly 50
+  // (min(requested, available)); the cap is covered by the group cases below.
   for (const bank of ['topics', 'roots']) {
     const s = await startSession(client, { scopeType: 'library', libraryId: bank, mode: 'spelling', plannedCount: 10 });
     assert.equal(s.plannedCount, 10);
     assertUniqueSubset(s.entryIds, unitAll(bank), `library ${bank} 10`);
+    const s50 = await startSession(client, { scopeType: 'library', libraryId: bank, mode: 'mixed', plannedCount: 50 });
+    assert.equal(s50.plannedCount, 50, `library ${bank} 50`);
+    assertUniqueSubset(s50.entryIds, unitAll(bank), `library ${bank} 50`);
   }
 
-  // --- valid group scopes: 10 / 20 / all / null, capped at group size ---
+  // --- valid group scopes: 10 / 20 / 30 / all / null, capped at group size ---
   const g10 = await startSession(client, { scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 10 });
   assert.equal(g10.scopeType, 'group');
   assert.equal(g10.scopeId, 'unit-01');
@@ -102,6 +120,12 @@ test('[COUNT-05] session start: valid scopes/counts resolved; invalid payloads r
   assert.equal(g20.plannedCount, 20);
   assert.equal(g20.entryIds.length, 20);
   assertUniqueSubset(g20.entryIds, unit01Ids, 'group unit-01 20');
+  // t34 / R18: group scopes also accept 30 questions.
+  const g30 = await startSession(client, { scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 30 });
+  assert.equal(g30.plannedCount, 30);
+  assert.equal(g30.entryIds.length, 30);
+  assert.equal(new Set(g30.entryIds).size, 30, 'group 30: no duplicates');
+  assertUniqueSubset(g30.entryIds, unit01Ids, 'group unit-01 30');
   const gAll = await startSession(client, { scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 'all' });
   assert.equal(gAll.plannedCount, 58, 'All resolves to the whole group');
   assert.deepEqual(gAll.entryIds, unit01Ids, 'All returns every group entry in source order');
@@ -117,6 +141,15 @@ test('[COUNT-05] session start: valid scopes/counts resolved; invalid payloads r
   assert.equal(t14.plannedCount, 6, '10 requested on a 6-entry group resolves to 6');
   assert.equal(t14.entryIds.length, 6);
   assert.deepEqual([...t14.entryIds].sort(), [...(await groupIds('topics', 'topic-14'))].sort());
+  // 30 requested on a 6-entry group resolves to the available 6 (min cap).
+  const t14g30 = await startSession(client, { scopeType: 'group', libraryId: 'topics', groupId: 'topic-14', mode: 'en-zh', plannedCount: 30 });
+  assert.equal(t14g30.plannedCount, 6, '30 requested on a 6-entry group resolves to 6');
+  assert.equal(t14g30.entryIds.length, 6);
+  assert.deepEqual([...t14g30.entryIds].sort(), [...(await groupIds('topics', 'topic-14'))].sort());
+  // 30 requested on the 19-entry prefixes group resolves to all 19.
+  const pref30 = await startSession(client, { scopeType: 'group', libraryId: 'roots', groupId: 'prefixes', mode: 'en-zh', plannedCount: 30 });
+  assert.equal(pref30.plannedCount, 19, '30 requested on a 19-entry group resolves to 19');
+  assert.equal(new Set(pref30.entryIds).size, 19);
   const t7 = await startSession(client, { scopeType: 'group', libraryId: 'topics', groupId: 'topic-07', mode: 'en-zh', plannedCount: 'all' });
   assert.equal(t7.plannedCount, 87);
   assert.deepEqual(t7.entryIds, await groupIds('topics', 'topic-07'));
@@ -153,9 +186,16 @@ test('[COUNT-05] session start: valid scopes/counts resolved; invalid payloads r
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 0 }, 400, 'VALIDATION_ERROR', 'library 0'],
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: -1 }, 400, 'VALIDATION_ERROR', 'library -1'],
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 21 }, 400, 'VALIDATION_ERROR', 'library 21'],
+    [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 40 }, 400, 'VALIDATION_ERROR', 'library 40'],
+    [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 51 }, 400, 'VALIDATION_ERROR', 'library 51'],
+    [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 25 }, 400, 'VALIDATION_ERROR', 'library 25'],
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 1000 }, 400, 'VALIDATION_ERROR', 'library 1000'],
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: '10' }, 400, 'VALIDATION_ERROR', 'library "10" string'],
+    [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: '30' }, 400, 'VALIDATION_ERROR', 'library "30" string'],
+    [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: '50' }, 400, 'VALIDATION_ERROR', 'library "50" string'],
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 10.5 }, 400, 'VALIDATION_ERROR', 'library 10.5'],
+    [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 30.5 }, 400, 'VALIDATION_ERROR', 'library 30.5'],
+    [{ scopeType: 'library', libraryId: 'nope', mode: 'en-zh', plannedCount: 30 }, 404, 'LIBRARY_NOT_FOUND', 'unknown library 30'],
     [{ scopeType: 'library', libraryId: 'units', mode: 'en-zh', plannedCount: 10, groupId: 'unit-01' }, 400, 'VALIDATION_ERROR', 'library with groupId'],
     [{ scopeType: 'library', libraryId: 'nope', mode: 'en-zh', plannedCount: 10 }, 404, 'LIBRARY_NOT_FOUND', 'unknown library'],
     // group
@@ -163,7 +203,13 @@ test('[COUNT-05] session start: valid scopes/counts resolved; invalid payloads r
     [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 0 }, 400, 'VALIDATION_ERROR', 'group 0'],
     [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 11 }, 400, 'VALIDATION_ERROR', 'group 11'],
     [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 21 }, 400, 'VALIDATION_ERROR', 'group 21'],
+    [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 25 }, 400, 'VALIDATION_ERROR', 'group 25'],
+    [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 31 }, 400, 'VALIDATION_ERROR', 'group 31'],
+    [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 40 }, 400, 'VALIDATION_ERROR', 'group 40'],
+    [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 50 }, 400, 'VALIDATION_ERROR', 'group 50'],
     [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: '10' }, 400, 'VALIDATION_ERROR', 'group "10" string'],
+    [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: '30' }, 400, 'VALIDATION_ERROR', 'group "30" string'],
+    [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 30.5 }, 400, 'VALIDATION_ERROR', 'group 30.5'],
     [{ scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh' }, 400, 'VALIDATION_ERROR', 'group missing count'],
     [{ scopeType: 'group', libraryId: 'units', groupId: 'no-such-group', mode: 'en-zh', plannedCount: 10 }, 404, 'GROUP_NOT_FOUND', 'unknown group'],
     [{ scopeType: 'group', libraryId: 'units', mode: 'en-zh', plannedCount: 10 }, 400, 'VALIDATION_ERROR', 'group missing groupId'],
@@ -208,7 +254,7 @@ test('[COUNT-06] question sets: unique entryIds, correct scope membership, exact
   }
   for (const bank of ['units', 'topics', 'roots']) {
     const pool = bankIds(bank);
-    for (const [mode, count] of [['en-zh', 10], ['mixed', 20], ['spelling', 20]]) {
+    for (const [mode, count] of [['en-zh', 10], ['mixed', 20], ['spelling', 20], ['en-zh', 30], ['mixed', 50]]) {
       const s = await startSession(client, { scopeType: 'library', libraryId: bank, mode, plannedCount: count });
       assert.equal(s.entryIds.length, count, `${bank} ${mode} ${count}`);
       assertUniqueSubset(s.entryIds, pool, `${bank} ${mode} ${count}`);

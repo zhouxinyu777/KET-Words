@@ -256,3 +256,59 @@ pool). Group tiers are staged through the real answer API; library tiers stage
   user tables empty, `protectedUnchanged: true`; `t23-db-reset-final.log`).
 - Result: **0 backend defects** in the priority-selection change. Full details, frontend
   R15 results, gaps and the no-browser evidence are in `qa/reports/t23-priority-quiz.md`.
+
+### v9 addendum (t34/t36, 2026-12-22) — Quick Test 30/50/group 30 (R18) and the shared guest migration (R22)
+
+New/extended API and DB coverage, run against the real backend on port 3101 and the
+isolated `ket_words_test` (53 existing tests kept green; **13 files / 66 tests** total):
+
+| File | What it proves in v9 |
+|---|---|
+| `qa/tests/sessions-progress.test.mjs` (extended) | `[COUNT-05]` library 30/50 succeed with exact unique counts; library invalid counts now include 25/40/51/`"30"`/`"50"`/30.5 plus the existing 5/0/-1/21/1000/`"10"`/10.5/`"all"`/`null`/missing (all 400 VALIDATION_ERROR, no session rows); group 30 on unit-01 → 30, topic-14 → 6, prefixes → 19; group invalid counts include 25/31/40/50/`"30"`/30.5; `[COUNT-06]` includes library 30/50 unique/scope checks. |
+| `qa/tests/priority.test.mjs` (extended) | `[COUNT-08]` now also covers library 30/50 tiered selection (30 = 8 New + 12 Learning + 10 Learned; 50 = 8 New + 12 Learning + 30 Learned; shuffle stays within tiers) and new `[COUNT-09]` group 30 = 12 New + 18 Learning exactly at the boundary (shuffle only reorders; repeated request same set); mistakes re-test test unchanged. |
+| `qa/tests/guest.test.mjs` (new, 7 tests) | `[GUEST-01]` migration 003 exact row (reserved UUID, guest, guest@guest.com, bcrypt cost-10 hash of 12345678, auto_play_audio 0, default_mode en-zh) and `schema_migrations` once; login by username/email (any case) + wrong password 401; shared settings/progress across independent sessions; hand SQL rerun and `pnpm db:migrate` rerun no-ops preserving guest changes; registration collisions (case-insensitive) → 409 USERNAME_TAKEN/EMAIL_TAKEN; isolated scratch `ket_words_test_guestu/gueste/guesti` (001+002 only) conflict runs fail clearly via `uq_users_username`/`uq_users_email`/`PRIMARY`, record no 003 and leave the existing row unchanged; clean `ket_words_test_guestok` applies 003 once, records it, and a rerun after guest changes is a no-op. Scratch DBs are dropped in `finally`. |
+| `qa/tests/docs-contract.test.mjs` (new, 3 tests) | `[R18]` `server/API.md` documents library 10/20/30/50 + group 10/20/30/all/null + min(requested,size) + mistakes rules and no stale "10 or 20" wording; `[R22]` docs cover guest credentials/UUID/idempotency/conflict keys/no schema change and 003 is a single INSERT-only `WHERE NOT EXISTS` statement; frontend source/comments have no stale 10/20-only Quick Test or signed-in email claims. |
+| `qa/tests/data.test.mjs`, `qa/tests/default-mode.test.mjs` (updated) | Migration inventory is now 3 (`001_initial_schema`, `002_default_mode`, `003_guest_account`) instead of 2; no other expectation changed. |
+
+Run evidence: `qa/artifacts/logs/t36-api-targeted.log` (guest/docs/data/default-mode
+4 files / 21 tests pass) and `qa/artifacts/logs/t36-api-full.log` (**13 files / 66
+tests, 66 pass, 0 fail; backend stopped; `ket_words` unchanged before/after**). The
+runner reset `ket_words_test` at the start; a final `node qa/tools/reset-test-db.mjs`
+returns the DB to a clean 3/76/2,843 seed (`t36-reset-db-final.log`).
+
+Observations (not defects): the library "requested > available" cap cannot be
+exercised via the seeded libraries (>50 entries each; ≤50 allowed), so the shared
+numeric cap is proven on groups; the first product `pnpm test` run had a transient
+`src/i18n/i18n.test.tsx` title race (passed alone and on rerun) — details in
+`qa/reports/t36-v9-corrections.md` (O1/O2). Final verdict: **0 API/DB defects; 66/66
+pass**. Full report: `qa/reports/t36-v9-corrections.md`.
+
+### t41 addendum (2026-12-22) — F1/F3 repair verification and F2 docs-contract guards
+
+- qa/tests/docs-contract.test.mjs grew from 3 to **5 tests** (full API/DB run:
+  **13 files / 68 tests, 0 fail**):
+  - [R18/R22] now checks the Quick Test hint in the **i18n catalogs** (EN/ZH exact
+    copy), that the removed 10/20-only copy is absent from both catalogs, that
+    TestLauncher derives its buttons from SESSION_COUNTS/GROUP_SESSION_COUNTS
+    (no hard-coded array) and that src/lib/modes.ts declares the expected values;
+    the old wrong-file grep of QuickTestPage.tsx was removed.
+  - [R18/F1] pins the updated Chinese hint in the legacy (un-run)
+    qa/e2e/specs/i18n-default-mode.mjs.
+  - [R17/R19/F2] requires the R17/E27 matrix rows and FX-01…FX-04 plan headings to
+    be marked SUPERSEDED, and fails if a current matrix row or prose block presents
+    Calm/Standard/Festive or Effects intensity as current behavior (allowed wording:
+    superseded / removed / ignored / no intensity). It also rejects the pre-v9 count
+    strings (whole-library stays 10/20 only, scope all stays 10/20,
+    only 10/20 count choices, library = 10/20 only).
+- qa/frontend/t41-quick-test-copy.test.tsx (new, 4 tests) is the rendered proof for
+  F1/F3: all three /quick-test/:bank pages in EN and ZH, count buttons equal to
+  SESSION_COUNTS, exact localized hints, absence of the stale copy, 30/50 Start
+  hrefs, and the group 10/20/30/All launcher. QA frontend suite: **8 files / 144
+  tests** pass. qa/frontend/t26-static.test.ts [UI-16] was updated for the t40
+  constant-derived launcher (it previously asserted the removed hard-coded choices).
+- Traceability cleanup: R17 row, E27 row, the v8 addendum banner and FX-01…FX-04
+  headings are marked SUPERSEDED (v8 historical; replaced by R19 / FX-05 / FX-06 /
+  E30); pre-v9 count/POS claims in R6/R16/E08/E26 and COUNT-04/05/06, UI-01/11/12/16
+  were amended. qa/tests/README.md and the v8 qa/README.md addendum were updated.
+- No Playwright/Chromium/e2e run; no screenshots; no product/README/docs edits. Full
+  report: qa/reports/t41-verify-hint-constants.md; logs qa/artifacts/t41-*.

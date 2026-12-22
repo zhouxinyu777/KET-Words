@@ -32,10 +32,11 @@ import {
 } from '../../src/test/mockApi';
 
 /**
- * Independent QA verification for the v8 "Sensory Garden" effects layer (t31,
- * R17). jsdom + Testing Library only: the real components, contexts, effect
- * mapper/controller and runtime are used, while Web Audio, speech and the
- * Vibration API are mocked at the browser boundary. No Playwright/Chromium.
+ * Independent QA verification for the Sensory Garden effects layer (t31, R17;
+ * v9 single rich profile corrections in t36, R19). jsdom + Testing Library
+ * only: the real components, contexts, effect mapper/controller and runtime are
+ * used, while Web Audio, speech and the Vibration API are mocked at the browser
+ * boundary. No Playwright/Chromium.
  */
 
 const speechMocks = vi.hoisted(() => ({
@@ -139,7 +140,7 @@ function restoreVisibility() {
 function runtimeSettings(
   overrides: Partial<EffectRuntimeSettings> = {},
 ): EffectRuntimeSettings {
-  return { soundEffects: true, effectsIntensity: 'standard', haptics: true, ...overrides };
+  return { soundEffects: true, haptics: true, ...overrides };
 }
 
 function renderApp(path: string, options: MockApiOptions = {}) {
@@ -168,18 +169,11 @@ function PreferencesProbe() {
   const pref = usePreferences();
   return (
     <div>
-      <output data-testid="intensity">{pref.effectsIntensity}</output>
       <output data-testid="background">{String(pref.backgroundSound)}</output>
       <output data-testid="sound-effects">{String(pref.soundEffects)}</output>
       <output data-testid="ambient">{String(pref.ambientSound)}</output>
       <output data-testid="haptics">{String(pref.haptics)}</output>
       <output data-testid="haptics-supported">{String(pref.hapticsSupported)}</output>
-      <button type="button" onClick={() => pref.setEffectsIntensity('calm')}>
-        set-calm
-      </button>
-      <button type="button" onClick={() => pref.setEffectsIntensity('festive')}>
-        set-festive
-      </button>
       <button type="button" onClick={() => pref.toggleBackgroundSound()}>
         toggle-sound
       </button>
@@ -238,8 +232,10 @@ beforeEach(() => {
   speechMocks.canSpeak.mockReturnValue(true);
   clearVibrate();
   delete document.documentElement.dataset.theme;
-  delete document.documentElement.dataset.effectsIntensity;
   document.documentElement.classList.remove('quiz-route');
+  // There is no intensity preference any more; the html attribute must never
+  // be reintroduced by mounting the providers.
+  delete document.documentElement.dataset.effectsIntensity;
 });
 
 afterEach(() => {
@@ -254,12 +250,16 @@ afterEach(() => {
    -------------------------------------------------------------------------- */
 
 describe('R17 Effects preferences (device-local)', () => {
-  it('defaults to Standard intensity, sounds on, ambient off, haptics off without vibration', async () => {
+  it('has no intensity preference: sounds on, ambient off, haptics off without vibration', async () => {
     const fetchSpy = vi.fn(() => Promise.reject(new Error('unexpected network')));
     vi.stubGlobal('fetch', fetchSpy);
     const { user, unmount } = renderPreferences();
 
-    expect(screen.getByTestId('intensity')).toHaveTextContent('standard');
+    // The removed intensity setting is gone from the preference keys and the
+    // usePreferences API, and nothing mirrors it onto <html>.
+    expect('effectsIntensity' in PREFERENCE_KEYS).toBe(false);
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
+    expect(screen.queryByTestId('intensity')).toBeNull();
     expect(screen.getByTestId('background')).toHaveTextContent('true');
     // "Sound effects" is the same switch as the existing backgroundSound.
     expect(screen.getByTestId('sound-effects')).toHaveTextContent('true');
@@ -268,22 +268,12 @@ describe('R17 Effects preferences (device-local)', () => {
     expect(screen.getByTestId('haptics-supported')).toHaveTextContent('false');
 
     await waitFor(() =>
-      expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('standard'),
+      expect(window.localStorage.getItem(PREFERENCE_KEYS.backgroundSound)).toBe('1'),
     );
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.backgroundSound)).toBe('1');
     expect(window.localStorage.getItem(PREFERENCE_KEYS.ambientSound)).toBe('0');
     expect(window.localStorage.getItem(PREFERENCE_KEYS.haptics)).toBe('0');
-    expect(document.documentElement.dataset.effectsIntensity).toBe('standard');
-
-    await user.click(screen.getByRole('button', { name: 'set-calm' }));
-    expect(screen.getByTestId('intensity')).toHaveTextContent('calm');
-    expect(document.documentElement.dataset.effectsIntensity).toBe('calm');
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('calm');
-
-    await user.click(screen.getByRole('button', { name: 'set-festive' }));
-    expect(screen.getByTestId('intensity')).toHaveTextContent('festive');
-    expect(document.documentElement.dataset.effectsIntensity).toBe('festive');
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('festive');
+    expect(window.localStorage.getItem('ket-words:effects-intensity')).toBeNull();
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
 
     await user.click(screen.getByRole('button', { name: 'toggle-ambient' }));
     await user.click(screen.getByRole('button', { name: 'toggle-haptics' }));
@@ -294,13 +284,13 @@ describe('R17 Effects preferences (device-local)', () => {
     expect(screen.getByTestId('background')).toHaveTextContent('false');
     expect(screen.getByTestId('sound-effects')).toHaveTextContent('false');
 
-    // Remount: every device preference is restored from localStorage.
+    // Remount: every remaining device preference is restored from localStorage.
     unmount();
     renderPreferences();
-    expect(screen.getByTestId('intensity')).toHaveTextContent('festive');
     expect(screen.getByTestId('ambient')).toHaveTextContent('true');
     expect(screen.getByTestId('haptics')).toHaveTextContent('true');
     expect(screen.getByTestId('background')).toHaveTextContent('false');
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
 
     // None of the effects settings ever calls the backend.
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -326,34 +316,40 @@ describe('R17 Effects preferences (device-local)', () => {
     expect(screen.getByTestId('haptics')).toHaveTextContent('false');
   });
 
-  it('reads legacy backgroundSound and invalid/corrupted values safely', async () => {
+  it('reads legacy backgroundSound and invalid/corrupted values safely, ignoring a stale intensity', async () => {
     stubVibrate();
     window.localStorage.setItem('ket-words:theme', 'light');
     window.localStorage.setItem('ket-words:background-sound', '0');
+    // A stale v8 intensity value must be ignored entirely (no read-side effect,
+    // no html attribute, no rewrite under a new key).
     window.localStorage.setItem('ket-words:effects-intensity', 'loud');
     window.localStorage.setItem('ket-words:ambient-sound', 'maybe');
     window.localStorage.setItem('ket-words:haptics', 'sometimes');
     window.localStorage.setItem('ket-words:other-preference', 'keep-me');
 
     renderPreferences();
-    expect(screen.getByTestId('intensity')).toHaveTextContent('standard');
     expect(screen.getByTestId('background')).toHaveTextContent('false');
     expect(screen.getByTestId('ambient')).toHaveTextContent('false');
     // Invalid haptics value falls back to the capability default.
     expect(screen.getByTestId('haptics')).toHaveTextContent('true');
     await waitFor(() =>
-      expect(document.documentElement.dataset.effectsIntensity).toBe('standard'),
+      expect(window.localStorage.getItem(PREFERENCE_KEYS.backgroundSound)).toBe('0'),
     );
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('standard');
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.backgroundSound)).toBe('0');
     expect(window.localStorage.getItem(PREFERENCE_KEYS.ambientSound)).toBe('0');
     expect(window.localStorage.getItem(PREFERENCE_KEYS.haptics)).toBe('1');
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
+    // The stale key is left untouched and unused; no new intensity key exists.
+    expect(window.localStorage.getItem('ket-words:effects-intensity')).toBe('loud');
+    expect(Object.keys(PREFERENCE_KEYS).sort()).toEqual(
+      ['ambientSound', 'backgroundSound', 'haptics', 'theme'],
+    );
     // Existing unrelated preferences are untouched, and the theme still works.
     expect(window.localStorage.getItem('ket-words:other-preference')).toBe('keep-me');
     expect(window.localStorage.getItem('ket-words:theme')).toBe('light');
     expect(document.documentElement.dataset.theme).toBe('light');
 
-    // A valid stored intensity is honored verbatim.
+    // A legacy stored 'calm' value is not honored either: ambient/haptics are
+    // still restored normally and the old key never becomes an html attribute.
     window.localStorage.setItem('ket-words:effects-intensity', 'calm');
     window.localStorage.setItem('ket-words:ambient-sound', '1');
     window.localStorage.setItem('ket-words:haptics', '0');
@@ -362,10 +358,10 @@ describe('R17 Effects preferences (device-local)', () => {
         <PreferencesProbe />
       </PreferencesProvider>,
     );
-    const probes = screen.getAllByTestId('intensity');
-    expect(probes.at(-1)).toHaveTextContent('calm');
     expect(screen.getAllByTestId('ambient').at(-1)).toHaveTextContent('true');
     expect(screen.getAllByTestId('haptics').at(-1)).toHaveTextContent('false');
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
+    expect(screen.queryByTestId('intensity')).toBeNull();
   });
 
   it('keeps working from memory when localStorage reads and writes throw', async () => {
@@ -377,17 +373,18 @@ describe('R17 Effects preferences (device-local)', () => {
     });
     try {
       const { user } = renderPreferences();
-      expect(screen.getByTestId('intensity')).toHaveTextContent('standard');
       expect(screen.getByTestId('background')).toHaveTextContent('true');
       expect(screen.getByTestId('ambient')).toHaveTextContent('false');
       expect(screen.getByTestId('haptics')).toHaveTextContent('false');
+      expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
 
-      await user.click(screen.getByRole('button', { name: 'set-festive' }));
-      expect(screen.getByTestId('intensity')).toHaveTextContent('festive');
-      expect(document.documentElement.dataset.effectsIntensity).toBe('festive');
       await user.click(screen.getByRole('button', { name: 'toggle-ambient' }));
       expect(screen.getByTestId('ambient')).toHaveTextContent('true');
       expect(screen.getByTestId('haptics')).toHaveTextContent('false');
+      await user.click(screen.getByRole('button', { name: 'toggle-haptics' }));
+      expect(screen.getByTestId('haptics')).toHaveTextContent('true');
+      await user.click(screen.getByRole('button', { name: 'toggle-sound' }));
+      expect(screen.getByTestId('sound-effects')).toHaveTextContent('false');
     } finally {
       getItem.mockRestore();
       setItem.mockRestore();
@@ -445,12 +442,14 @@ describe('R17 runtime dispatch adapter', () => {
       runtimeSettings(),
     );
     expect(audioMocks.playFullBloomBell).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith('standard');
+    // The single rich profile: the bell family takes no intensity argument.
+    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith();
     expect(vibrate).toHaveBeenLastCalledWith([20, 50, 20, 50, 28, 40, 40]);
     expect(seen.at(-1)!.cue).toMatchObject({
       kind: 'full-bloom',
       tone: 'topics',
-      particles: 18,
+      particles: 36,
+      still: false,
     });
   });
 
@@ -464,14 +463,14 @@ describe('R17 runtime dispatch adapter', () => {
       runtimeSettings(),
     );
     expect(audioMocks.playComboArpeggio).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playComboArpeggio).toHaveBeenCalledWith(20, 'standard');
+    expect(audioMocks.playComboArpeggio).toHaveBeenCalledWith(20);
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
     expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
     expect(vibrate).toHaveBeenLastCalledWith([18, 40, 18, 40, 30]);
     expect(seen.at(-1)!.cue).toMatchObject({
       kind: 'combo',
       tier: '20',
-      particles: 12,
+      particles: 26,
       tone: 'roots',
     });
 
@@ -491,44 +490,42 @@ describe('R17 runtime dispatch adapter', () => {
       );
       expect(plan).not.toBeNull();
       expect(audioMocks.playResultsFanfare).toHaveBeenCalledTimes(1);
-      expect(audioMocks.playResultsFanfare).toHaveBeenCalledWith('great', 'standard');
+      expect(audioMocks.playResultsFanfare).toHaveBeenCalledWith('great');
       expect(vibrate).toHaveBeenLastCalledWith([18, 40, 18, 40, 30]);
-      expect(seen.at(-1)!.cue).toMatchObject({ kind: 'results', tier: 'great', particles: 12 });
+      expect(seen.at(-1)!.cue).toMatchObject({ kind: 'results', tier: 'great', particles: 28 });
     });
   });
 
-  it('scales sound + visuals for Calm and Festive', () => {
+  it('always uses the single rich profile and ignores a stale intensity value at runtime', async () => {
     const vibrate = stubVibrate();
     const seen: VisualEffectInstance[] = [];
     subscribeVisualEffects((instance) => seen.push(instance));
+    const legacySettings = {
+      soundEffects: true,
+      haptics: true,
+      effectsIntensity: 'calm',
+    } as unknown as EffectRuntimeSettings;
 
-    dispatchEffectEvent(
-      { type: 'answer.correct', key: 'calm-1' },
-      runtimeSettings({ effectsIntensity: 'calm' }),
-    );
-    expect(audioMocks.playSoftCorrect).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
+    dispatchEffectEvent({ type: 'answer.correct', key: 'rich-1' }, legacySettings);
+    expect(audioMocks.playSuccessChime).toHaveBeenCalledTimes(1);
+    expect(audioMocks.playSoftCorrect).not.toHaveBeenCalled();
     expect(seen).toHaveLength(0);
     expect(vibrate).toHaveBeenLastCalledWith(16);
 
-    dispatchEffectEvent(
-      { type: 'combo.milestone', combo: 10, key: 'calm-c10' },
-      runtimeSettings({ effectsIntensity: 'calm' }),
-    );
-    expect(audioMocks.playComboArpeggio).toHaveBeenLastCalledWith(10, 'calm');
-    expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
-    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'combo', still: true });
-    expect(seen.at(-1)!.cue.particles).toBeLessThanOrEqual(8);
-
-    dispatchEffectEvent(
-      { type: 'combo.milestone', combo: 10, key: 'festive-c10' },
-      runtimeSettings({ effectsIntensity: 'festive' }),
-    );
-    expect(audioMocks.playComboArpeggio).toHaveBeenLastCalledWith(10, 'festive');
+    dispatchEffectEvent({ type: 'combo.milestone', combo: 10, key: 'rich-c10' }, legacySettings);
+    expect(audioMocks.playComboArpeggio).toHaveBeenLastCalledWith(10);
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
-    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'combo', still: false });
-    expect(seen.at(-1)!.cue.particles).toBeGreaterThan(8);
-    expect(seen.at(-1)!.cue.particles).toBeLessThanOrEqual(40);
+    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'combo', still: false, particles: 18 });
+
+    // Results may not stack on the combo hold; after it expires they use the
+    // rich perfect profile with no intensity argument.
+    await waitForRealClock(1_050);
+    dispatchEffectEvent(
+      { type: 'results.complete', accuracy: 100, key: 'rich-r1' },
+      legacySettings,
+    );
+    expect(audioMocks.playResultsFanfare).toHaveBeenLastCalledWith('perfect');
+    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'results', still: false, particles: 34 });
   });
 
   it('honours prefers-reduced-motion: still visuals, no press ripple, sound/haptics intact', () => {
@@ -567,14 +564,14 @@ describe('R17 runtime dispatch adapter', () => {
     expect(audioMocks.playSuccessChime).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenLastCalledWith(16);
 
-    // Still visual clusters are capped, even in Festive.
+    // Still visual clusters are capped and remain still under reduced motion.
     dispatchEffectEvent(
       { type: 'garden.full-bloom', key: 'reduced-bloom' },
-      runtimeSettings({ effectsIntensity: 'festive' }),
+      runtimeSettings(),
     );
     expect(seen.at(-1)!.cue).toMatchObject({ kind: 'full-bloom', still: true });
     expect(seen.at(-1)!.cue.particles).toBeLessThanOrEqual(8);
-    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith('festive');
+    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith();
   });
 
   it('keeps Sound effects and haptics independent of visuals', () => {
@@ -686,30 +683,22 @@ describe('R17 account-menu Effects settings', () => {
 
     await user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
     const section = screen.getByRole('region', { name: 'Effects' });
-    const intensity = within(section).getByRole('group', { name: 'Effects intensity' });
     const sound = within(section).getByRole('checkbox', { name: 'Sound effects' });
     const ambient = within(section).getByRole('checkbox', { name: 'Ambient sound' });
     const haptics = within(section).getByRole('checkbox', { name: 'Haptics' });
 
-    // The region explains that sound effects never affect pronunciation.
+    // The removed intensity selector must not come back in any form.
+    expect(within(section).queryByRole('group', { name: /intensity/i })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Calm' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Standard' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Festive' })).toBeNull();
+    expect(section).not.toHaveTextContent(/Effects intensity/);
+
+    // The region explains the single rich profile and that sound effects never
+    // affect pronunciation.
     expect(section).toHaveTextContent(
-      /Sound effects covers feedback and game sounds only\. Word pronunciation and Auto-play audio are separate\./,
+      /One rich effects profile is always on\. Sound effects covers feedback and game sounds only\. Word pronunciation and Auto-play audio are separate\./,
     );
-    expect(within(intensity).getByRole('button', { name: 'Standard' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(within(intensity).getByRole('button', { name: 'Calm' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    expect(within(intensity).getByRole('button', { name: 'Festive' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    for (const button of within(intensity).getAllByRole('button')) {
-      expect(button).toHaveAttribute('type', 'button');
-    }
     expect(sound).toBeChecked();
     expect(ambient).not.toBeChecked();
     expect(haptics).toBeChecked(); // Vibration API is available in this test.
@@ -721,19 +710,11 @@ describe('R17 account-menu Effects settings', () => {
 
     const callsBefore = api.calls.length;
 
-    // Keyboard operation: Space activates the focused Calm button.
-    within(intensity).getByRole('button', { name: 'Calm' }).focus();
+    // Keyboard operation: Space toggles the focused Ambient sound checkbox.
+    ambient.focus();
     await user.keyboard(' ');
-    expect(within(intensity).getByRole('button', { name: 'Calm' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(document.documentElement.dataset.effectsIntensity).toBe('calm');
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('calm');
-
-    await user.click(ambient);
     expect(ambient).toBeChecked();
-    await waitFor(() => expect(audioMocks.startAmbientSound).toHaveBeenCalledWith('calm'));
+    await waitFor(() => expect(audioMocks.startAmbientSound).toHaveBeenCalledWith());
 
     await user.click(sound);
     expect(sound).not.toBeChecked();
@@ -760,14 +741,12 @@ describe('R17 account-menu Effects settings', () => {
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
     await second.user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
     const restored = screen.getByRole('region', { name: 'Effects' });
-    expect(
-      within(restored)
-        .getByRole('group', { name: 'Effects intensity' })
-        .querySelector('[aria-pressed="true"]'),
-    ).toHaveTextContent('Calm');
+    expect(within(restored).queryByRole('group', { name: /intensity/i })).toBeNull();
+    expect(restored).not.toHaveTextContent(/Effects intensity/);
     expect(within(restored).getByRole('checkbox', { name: 'Sound effects' })).not.toBeChecked();
     expect(within(restored).getByRole('checkbox', { name: 'Ambient sound' })).toBeChecked();
     expect(within(restored).getByRole('checkbox', { name: 'Haptics' })).not.toBeChecked();
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
   });
 
   it('localizes the complete Effects section in Chinese with the same semantics', async () => {
@@ -777,14 +756,13 @@ describe('R17 account-menu Effects settings', () => {
     await user.click(trigger);
 
     const section = screen.getByRole('region', { name: '特效' });
-    const intensity = within(section).getByRole('group', { name: '特效强度' });
-    expect(section).toHaveTextContent('“音效”只控制答题反馈与游戏音效；单词发音和自动朗读独立设置，不受影响。');
-    for (const name of ['轻柔', '标准', '节日']) {
-      expect(within(intensity).getByRole('button', { name })).toBeInTheDocument();
-    }
-    expect(within(intensity).getByRole('button', { name: '标准' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
+    // No intensity group/buttons in Chinese either.
+    expect(within(section).queryByRole('group', { name: '特效强度' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: '轻柔' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: '标准' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: '节日' })).toBeNull();
+    expect(section).toHaveTextContent(
+      '始终使用同一套丰富特效。“音效”只控制答题反馈与游戏音效；单词发音和自动朗读独立设置，不受影响。',
     );
     expect(within(section).getByRole('checkbox', { name: '音效' })).toBeChecked();
     expect(within(section).getByRole('checkbox', { name: '环境音' })).not.toBeChecked();
@@ -792,19 +770,17 @@ describe('R17 account-menu Effects settings', () => {
     expect(haptics).not.toBeChecked(); // No Vibration API in jsdom.
     expect(section).toHaveTextContent('此设备不支持振动');
 
-    await user.click(within(intensity).getByRole('button', { name: '节日' }));
-    expect(within(intensity).getByRole('button', { name: '节日' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(document.documentElement.dataset.effectsIntensity).toBe('festive');
-    expect(window.localStorage.getItem(PREFERENCE_KEYS.effectsIntensity)).toBe('festive');
+    await user.click(within(section).getByRole('checkbox', { name: '环境音' }));
+    expect(within(section).getByRole('checkbox', { name: '环境音' })).toBeChecked();
+    expect(window.localStorage.getItem(PREFERENCE_KEYS.ambientSound)).toBe('1');
+    await waitFor(() => expect(audioMocks.startAmbientSound).toHaveBeenCalledWith());
+    expect(document.documentElement.dataset.effectsIntensity).toBeUndefined();
   });
 
   it('pauses/resumes the ambient loop with tab visibility and respects Sound effects', async () => {
     window.localStorage.setItem(PREFERENCE_KEYS.ambientSound, '1');
     const { unmount } = setup('/', { user: makeUser() });
-    await waitFor(() => expect(audioMocks.startAmbientSound).toHaveBeenCalledWith('standard'));
+    await waitFor(() => expect(audioMocks.startAmbientSound).toHaveBeenCalledWith());
 
     setVisibility('hidden');
     await waitFor(() => expect(audioMocks.pauseAmbientSound).toHaveBeenCalled());
@@ -935,19 +911,21 @@ describe('R17 quiz sound/haptic/visual integration', () => {
     expect(await screen.findByText('10 in a row!')).toBeInTheDocument();
     expect(audioMocks.playSuccessChime).toHaveBeenCalledTimes(10);
     expect(audioMocks.playComboArpeggio).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playComboArpeggio).toHaveBeenCalledWith(10, 'standard');
+    expect(audioMocks.playComboArpeggio).toHaveBeenCalledWith(10);
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
     expect(audioMocks.playResultsFanfare).not.toHaveBeenCalled();
 
+    // Legacy Word Garden celebration is untouched (14 petals)...
     const celebration = document.querySelector('.combo-celebration') as HTMLElement;
     expect(celebration).toHaveAttribute('data-combo-tier', '10');
     expect(celebration.querySelectorAll('.combo-petal')).toHaveLength(14);
 
+    // ...and the single rich sensory overlay uses the restored 18-particle count.
     const overlays = document.querySelectorAll('.sensory-effect--combo');
     expect(overlays).toHaveLength(1);
     const overlay = overlays[0] as HTMLElement;
     expect(overlay).toHaveAttribute('data-effect-tier', '10');
-    expect(overlay.querySelectorAll('.sensory-particle')).toHaveLength(8);
+    expect(overlay.querySelectorAll('.sensory-particle')).toHaveLength(18);
   });
 });
 
@@ -999,7 +977,8 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
     const effect = layer.querySelector('.sensory-effect--combo') as HTMLElement;
     expect(effect).toHaveAttribute('data-effect-kind', 'combo');
     expect(effect).toHaveClass('bank-tone--units');
-    expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(8);
+    // Restored rich profile: 18 particles for the 10-combo milestone.
+    expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(18);
   });
 
   it('caps simultaneously held moments at three while keeping the newest', () => {
@@ -1104,10 +1083,6 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
 });
 
 describe('R17 AmbientParticles', () => {
-  function setIntensity(intensity: string) {
-    window.localStorage.setItem(PREFERENCE_KEYS.effectsIntensity, intensity);
-  }
-
   function renderAmbient(variant: 'home' | 'library' = 'home') {
     const view = render(
       <PreferencesProvider>
@@ -1117,28 +1092,22 @@ describe('R17 AmbientParticles', () => {
     return view;
   }
 
-  it('scales its decorative particle count by intensity and stays aria-hidden/non-interactive', () => {
-    for (const [intensity, expected] of [
-      ['calm', 6],
-      ['standard', 14],
-      ['festive', 22],
-    ] as const) {
-      setIntensity(intensity);
-      const view = renderAmbient();
-      const layer = view.container.querySelector('.ambient-particles') as HTMLElement;
-      expect(layer, intensity).not.toBeNull();
-      expect(layer).toHaveAttribute('aria-hidden', 'true');
-      expect(layer).toHaveAttribute('data-ambient-count', String(expected));
-      expect(layer.querySelectorAll('.ambient-particle')).toHaveLength(expected);
-      expect(layer.textContent).toBe('');
-      expect(layer.querySelectorAll('button, a, input, select, [tabindex]')).toHaveLength(0);
-      expect(layer.children.length).toBeLessThanOrEqual(24);
-      view.unmount();
-    }
+  it('shows the single rich 14-particle profile and stays aria-hidden/non-interactive', () => {
+    // A stale stored intensity must not change the count.
+    window.localStorage.setItem('ket-words:effects-intensity', 'festive');
+    const view = renderAmbient();
+    const layer = view.container.querySelector('.ambient-particles') as HTMLElement;
+    expect(layer).not.toBeNull();
+    expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(layer).toHaveAttribute('data-ambient-count', '14');
+    expect(layer.querySelectorAll('.ambient-particle')).toHaveLength(14);
+    expect(layer.textContent).toBe('');
+    expect(layer.querySelectorAll('button, a, input, select, [tabindex]')).toHaveLength(0);
+    expect(layer.children.length).toBeLessThanOrEqual(24);
+    view.unmount();
   });
 
   it('shows a small static ensemble under prefers-reduced-motion', () => {
-    setIntensity('festive');
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
@@ -1161,7 +1130,6 @@ describe('R17 AmbientParticles', () => {
   });
 
   it('pauses through the hidden-tab class and resumes when visible', () => {
-    setIntensity('standard');
     const view = renderAmbient('library');
     const layer = () => view.container.querySelector('.ambient-particles') as HTMLElement;
     expect(layer()).not.toHaveClass('is-paused');
@@ -1193,7 +1161,7 @@ describe('R17 one-time full-bloom reveal', () => {
       </PreferencesProvider>,
     );
     await waitFor(() => expect(audioMocks.playFullBloomBell).toHaveBeenCalledTimes(1));
-    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith('standard');
+    expect(audioMocks.playFullBloomBell).toHaveBeenCalledWith();
     const seen = JSON.parse(window.localStorage.getItem('ket-words:full-bloom-seen') ?? '[]');
     expect(seen).toContain('units:unit-01');
 

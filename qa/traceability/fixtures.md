@@ -60,6 +60,23 @@ Expected fresh-user state: `autoPlayAudio:false`, `defaultMode:"en-zh"` (v4; mig
 zeros/`accuracy:null`, `today.answered:0`, `testsCompleted:0`, `activeMistakes:0`;
 `GET /api/mistakes` → `{mistakes:[]}`.
 
+### Shared guest account fixture (v9, migration 003)
+
+| Field | Value |
+|---|---|
+| id (fixed) | `b33293d5-21fc-4a30-927b-a9a2d167e16c` |
+| username | `guest` |
+| email | `guest@guest.com` |
+| password | `12345678` (bcrypt cost-10 hash in `users.password_hash`) |
+| autoPlayAudio | `false` (`auto_play_audio = 0`) |
+| defaultMode | `"en-zh"` |
+
+All guest sessions resolve to this one row, so settings and progress are shared by
+design; login works with the username or email (case-insensitive), and registering
+with the guest username/email returns `409 USERNAME_TAKEN` / `EMAIL_TAKEN`. The
+migration is INSERT-only and idempotent; conflicts on the name/email/reserved id fail
+via the existing unique keys without modifying an existing account.
+
 ## Entry fixtures (verified against `generated.ts`)
 
 | Alias | Entry id | term | variants | pos | clue |
@@ -135,15 +152,21 @@ status:"active", correct, total, startedAt, completedAt}}`.
 
 | Case | Request | Expected |
 |---|---|---|
-| Group 10 / 20 | `{scopeType:"group", libraryId:"units", groupId:"unit-01", mode:"en-zh", plannedCount:10}` | 201; `entryIds.length` 10 / 20; all in `unit-01` |
+| Group 10 / 20 / 30 | `{scopeType:"group", libraryId:"units", groupId:"unit-01", mode:"en-zh", plannedCount:10}` | 201; `entryIds.length` 10 / 20 / 30; all in `unit-01`; 30 fills New → Learning → Learned (v9) |
 | Group All | same with `plannedCount:"all"` | `entryIds.length` 58 = every `unit-01` entry; `plannedCount` 58 |
-| Group cap | `prefixes` with `plannedCount:20` | resolved `plannedCount` 19; `entryIds.length` 19 |
+| Group cap | `prefixes` with `plannedCount:20` (or 30) | resolved `plannedCount` 19; `entryIds.length` 19 |
+| Group cap (small) | `topic-14` with `plannedCount:10` (or 30) | resolved `plannedCount` 6; `entryIds.length` 6 |
 | Group All (topic) | `topic-07`, `plannedCount:"all"` | 87 entries |
-| Library 10/20 | `{scopeType:"library", libraryId:"units", mode:"mixed", plannedCount:20}` | 20 entryIds from `units`; `scopeId:"all"` |
+| Library 10/20/30/50 | `{scopeType:"library", libraryId:"units", mode:"mixed", plannedCount:20}` | 20 entryIds from `units`; `scopeId:"all"`; 30/50 return exactly 30/50 (v9) |
 | Library All | `plannedCount:"all"` or `null` | 400 `VALIDATION_ERROR` |
 | Mistakes All | `{scopeType:"mistakes", mode:"en-zh", plannedCount:"all"}` (or `null`) | `entryIds` = all active mistakes; 409 `NO_MISTAKES` when none |
 | Mistakes 10/20 | `plannedCount:10` | 400 `VALIDATION_ERROR` |
-| Invalid | count `0, -1, 5, 11, 21, 1000`, unknown group/library, mode `nope` | 400/404 JSON; no session row |
+| Invalid | count `0, -1, 5, 11, 21, 25, 31, 40, 51, 1000, 10.5, 30.5, "10", "30", "50"`, unknown group/library, mode `nope` | 400/404 JSON; no session row |
+
+Group accepts only `10`, `20`, `30`, `"all"`, `null`; library accepts only `10`, `20`,
+`30`, `50`; mistakes accepts only `"all"`, `null` (v9 / R18). A numeric request resolves
+to `min(requested, available)`. `POST /api/sessions` body and response shapes are
+unchanged.
 
 `POST /api/answers` with `sessionId` tracks `correct`/`total` on the session;
 `POST /api/sessions/:id/complete` (no body) → 200 `{session}` (`status:"completed"`,
@@ -178,7 +201,14 @@ newest first.
 - DB: `users.password_hash` bcrypt (`$2a$`/`$2b$`, 60 chars); `auth_sessions` rows
   (id, user_id, expires_at).
 
-## Database tables (from `server/migrations/001_initial_schema.sql` + `002_default_mode.sql`)
+## Database tables (from `server/migrations/001_initial_schema.sql` + `002_default_mode.sql` + `003_guest_account.sql`)
+
+Migration 003 (v9 shared guest account) adds **no table or column**: it only inserts the
+single guest row documented above via `INSERT … SELECT … WHERE NOT EXISTS`. The
+`schema_migrations` table therefore records `001_initial_schema`, `002_default_mode`, and
+`003_guest_account` (3 rows on a fresh DB). Conflict and idempotency fixtures are
+verified on isolated `ket_words_test_guest*` scratch databases in `qa/tests/guest.test.mjs`
+(created from 001+002 only and dropped afterwards).
 
 Migration 002 (v4 default test mode) adds `users.default_mode VARCHAR(16) NOT NULL
 DEFAULT 'en-zh'` (utf8mb4 / utf8mb4_bin) plus the named CHECK

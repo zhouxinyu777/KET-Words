@@ -7,6 +7,7 @@ import app from '../../src/App.tsx?raw';
 import quickTest from '../../src/pages/QuickTestPage.tsx?raw';
 import launcher from '../../src/components/TestLauncher.tsx?raw';
 import banks from '../../src/lib/banks.ts?raw';
+import modes from '../../src/lib/modes.ts?raw';
 import en from '../../src/i18n/en.ts?raw';
 import zh from '../../src/i18n/zh.ts?raw';
 import appTests from '../../src/App.test.tsx?raw';
@@ -286,13 +287,14 @@ describe('UI-15 FULL LIST language visibility CSS and source (static)', () => {
     expect(toggleChinese).toContain('else next.add(entryId);');
   });
 
-  it('hides audio with English, keeps POS when Chinese is hidden, and uses keyboard buttons', () => {
-    // Audio lives inside the englishVisible branch; POS is rendered before the
-    // chineseVisible branch, so it survives hiding the clue.
+  it('hides audio with English, hides POS with Chinese, and uses keyboard buttons', () => {
+    // Audio lives inside the englishVisible branch. The POS/word-type badge is
+    // gated by chineseVisible together with the clue, so hiding Chinese hides
+    // both; per-row reveals render the same branch for both.
     const englishBranch = group.indexOf('englishVisible ? (');
     const audio = group.indexOf('<AudioButton');
     const glossStart = group.indexOf('className="gloss entry-row__gloss"');
-    const pos = group.indexOf('entry.pos.length > 0');
+    const pos = group.indexOf('{chineseVisible && entry.pos.length > 0 && (');
     const chineseBranch = group.indexOf('chineseVisible ? (');
     expect(englishBranch).toBeGreaterThan(0);
     expect(audio).toBeGreaterThan(englishBranch);
@@ -300,6 +302,8 @@ describe('UI-15 FULL LIST language visibility CSS and source (static)', () => {
     expect(pos).toBeGreaterThan(glossStart);
     expect(chineseBranch).toBeGreaterThan(pos);
     expect(group).toContain("{entry.bank !== 'roots' && (");
+    // The badge must no longer be rendered unconditionally.
+    expect(group).not.toContain('{entry.pos.length > 0 && (');
 
     // Hidden fields are clickable buttons with reveal labels; revealed fields
     // stay buttons that hide again.
@@ -335,7 +339,7 @@ describe('UI-15 FULL LIST language visibility CSS and source (static)', () => {
     expect(styleTests).toContain("it('swaps gloss and status on phones while desktop keeps three columns'");
   });
 
-  it('ships EN and 中文 copy for every new visibility label', () => {
+  it('ships EN and 中文 copy for every visibility label, including the word-type wording', () => {
     for (const key of [
       'visibilityAria:',
       'hideEnglish:',
@@ -348,8 +352,16 @@ describe('UI-15 FULL LIST language visibility CSS and source (static)', () => {
       expect(en, `en.ts missing ${key}`).toContain(key);
       expect(zh, `zh.ts missing ${key}`).toContain(key);
     }
+    expect(en).toContain("visibilityAria: 'Show or hide English and Chinese, including the word type'");
     expect(en).toContain("hideEnglish: 'Hide English'");
+    expect(en).toContain("hideChinese: 'Hide Chinese and word type'");
+    expect(en).toContain("showChinese: 'Show Chinese and word type'");
+    expect(en).toContain("revealChinese: 'Reveal Chinese and word type'");
+    expect(zh).toContain("visibilityAria: '显示或隐藏英文和中文（含词性）'");
     expect(zh).toContain("hideEnglish: '隐藏英文'");
+    expect(zh).toContain("hideChinese: '隐藏中文和词性'");
+    expect(zh).toContain("showChinese: '显示中文和词性'");
+    expect(zh).toContain("revealChinese: '显示该词条中文和词性'");
   });
 });
 
@@ -397,15 +409,36 @@ describe('UI-16 Quick Test page CSS and source (static)', () => {
     expect(quickTest).toContain('if (!library) return <Navigate to={bankPath(bank)} replace />;');
     expect(quickTest).toContain('<TestLauncher');
     expect(quickTest).toContain('useDocumentTitle(m.quickTest.heading(meta.title));');
-    // TestLauncher offers All only for group scopes; scope "all" stays 10/20.
+    // TestLauncher offers 10/20/30/50 for whole-library scope "all" and
+    // 10/20/30/All for group scopes (R18). Since t40/F3 the options come from
+    // the shared SESSION_COUNTS / GROUP_SESSION_COUNTS allow-lists: the source
+    // must import and use them (no hard-coded numeric choice arrays), so the
+    // buttons cannot drift from the constants. The rendered labels are pinned
+    // in qa/frontend/t41-quick-test-copy.test.tsx against the same imports.
     expect(launcher).toContain("const allowsAll = scopeId !== 'all';");
-    expect(launcher).toContain("...(allowsAll ? [{ value: 'all' as const, used: available }] : []),");
+    expect(launcher).toMatch(
+      /import \{\s*GROUP_SESSION_COUNTS,\s*SESSION_COUNTS,\s*getModeDescription,/s,
+    );
+    expect(launcher).toMatch(
+      /allowsAll\s*\?\s*\[\.\.\.GROUP_SESSION_COUNTS,\s*'all'\]\s*:\s*SESSION_COUNTS/,
+    );
+    expect(launcher).toContain('countValues.map((value) => ({');
+    // The pre-t40 hard-coded choices must be gone.
+    expect(launcher).not.toMatch(/\{ value: 10, used: Math\.min\(10, available\) \}/);
+    expect(launcher).not.toContain('{ value: 50 as const, used: Math.min(50, available) }');
+    expect(launcher).not.toMatch(/\[\s*10\s*,\s*20\s*,\s*30\s*,\s*50\s*\]/);
+    // The shared allow-lists themselves (source of truth for both scopes).
+    expect(modes).toContain('export const SESSION_COUNTS = [10, 20, 30, 50] as const;');
+    expect(modes).toContain('export const GROUP_SESSION_COUNTS = [10, 20, 30] as const;');
+    expect(launcher).not.toContain('10 or 20');
+    expect(en).toContain("libraryOnlyHint: 'Whole-library tests use 10, 20, 30 or 50 questions.'");
+    expect(zh).toContain("libraryOnlyHint: '整库测试仅提供 10、20、30 或 50 道题。'");
     // Group pages keep their launcher with the group id scope.
     expect(group).toContain('<TestLauncher');
     expect(group).toContain('scopeId={group.id}');
     expect(group).toContain('scopeEntries={group.entries}');
     expect(appTests).toContain(
-      "it('offers All for group scopes, runs every entry, and keeps whole-library tests at 10/20'",
+      "it('offers 10/20/30/All for group scopes, runs every entry, and offers 10/20/30/50 for whole-library tests'",
     );
     expect(styleTests).toContain("it('styles the library Quick Test header button and setup page'");
   });

@@ -70,7 +70,7 @@ export interface AnswerResult {
   mistakeActive: boolean;
 }
 
-export type PlannedCount = 10 | 20 | 'all' | null;
+export type PlannedCount = 10 | 20 | 30 | 50 | 'all' | null;
 
 export interface CreateSessionInput {
   scopeType: SessionScopeType;

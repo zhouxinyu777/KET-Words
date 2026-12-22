@@ -4,7 +4,6 @@ import {
   getResultsTier,
   type EffectEvent,
   type EffectPlan,
-  type EffectsIntensity,
   type VisualCue,
 } from './effects';
 import { vibrate } from './haptics';
@@ -18,7 +17,6 @@ export interface EffectPoint {
 export interface EffectRuntimeSettings {
   /** The existing backgroundSound preference (feedback/game sounds only). */
   soundEffects: boolean;
-  effectsIntensity: EffectsIntensity;
   haptics: boolean;
 }
 
@@ -79,7 +77,7 @@ function callAudio(name: string, args: unknown[]): void {
   }
 }
 
-function playCue(cue: EffectPlan['sounds'][number], event: EffectEvent, intensity: EffectsIntensity): void {
+function playCue(cue: EffectPlan['sounds'][number], event: EffectEvent): void {
   switch (cue) {
     case 'ui-tick':
       callAudio('playUiTick', []);
@@ -94,16 +92,16 @@ function playCue(cue: EffectPlan['sounds'][number], event: EffectEvent, intensit
       callAudio('playWrongFeedback', []);
       break;
     case 'combo-arpeggio':
-      callAudio('playComboArpeggio', [event.combo ?? 10, intensity]);
+      callAudio('playComboArpeggio', [event.combo ?? 10]);
       break;
     case 'applause':
       callAudio('playComboApplause', []);
       break;
     case 'full-bloom':
-      callAudio('playFullBloomBell', [intensity]);
+      callAudio('playFullBloomBell', []);
       break;
     case 'results-fanfare':
-      callAudio('playResultsFanfare', [getResultsTier(event.accuracy ?? 0), intensity]);
+      callAudio('playResultsFanfare', [getResultsTier(event.accuracy ?? 0)]);
       break;
     default:
       break;
@@ -122,13 +120,12 @@ export function dispatchEffectEvent(
   const reducedMotion = prefersReducedMotion();
   const plan = controller.dispatch(event, {
     soundEffects: settings.soundEffects,
-    effectsIntensity: settings.effectsIntensity,
     haptics: settings.haptics,
     reducedMotion,
   });
   if (!plan) return null;
 
-  for (const cue of plan.sounds) playCue(cue, event, settings.effectsIntensity);
+  for (const cue of plan.sounds) playCue(cue, event);
   if (plan.haptic) vibrate(plan.haptic);
 
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';

@@ -9,6 +9,12 @@ import { fieldErrorsFromApi, validateLoginFields, type FieldErrors } from '../li
 
 type LoginFormError = { kind: 'invalidCredentials' } | { kind: 'api'; error: unknown };
 
+/** Shared guest credentials provisioned by the backend guest-account migration. */
+export const GUEST_CREDENTIALS = {
+  identifier: 'guest',
+  password: '12345678',
+} as const;
+
 /** Sign-in screen. A successful login flips auth state; GuestRoute redirects to the target. */
 export function LoginPage() {
   const { m, formatError, formatFieldError } = useI18n();
@@ -38,6 +44,29 @@ export function LoginPage() {
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);
       } else if (isApiError(error) && error.code === 'INVALID_CREDENTIALS') {
+        setFormError({ kind: 'invalidCredentials' });
+      } else {
+        setFormError({ kind: 'api', error });
+      }
+      setSubmitting(false);
+    }
+  }
+
+  /**
+   * GUEST ENTRY skips the normal field validation and signs directly into the
+   * shared guest account through the same login flow. It still exposes the
+   * busy/disabled state and localized error handling of a regular sign-in.
+   */
+  async function handleGuestEntry() {
+    if (submitting) return;
+    setErrors({});
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      await login({ ...GUEST_CREDENTIALS });
+      // Auth state is now authenticated; GuestRoute navigates to the saved target.
+    } catch (error) {
+      if (isApiError(error) && error.code === 'INVALID_CREDENTIALS') {
         setFormError({ kind: 'invalidCredentials' });
       } else {
         setFormError({ kind: 'api', error });
@@ -130,6 +159,19 @@ export function LoginPage() {
         <button type="submit" className="btn-primary auth-submit" disabled={submitting}>
           {submitting ? m.auth.signingIn : m.auth.signInButton}
         </button>
+        <button
+          type="button"
+          className="auth-guest"
+          disabled={submitting}
+          aria-busy={submitting || undefined}
+          aria-describedby="auth-guest-hint"
+          onClick={() => void handleGuestEntry()}
+        >
+          {submitting ? m.auth.guestEntryBusy : m.auth.guestEntry}
+        </button>
+        <p className="auth-guest__hint" id="auth-guest-hint">
+          {m.auth.guestEntryHint}
+        </p>
       </form>
     </AuthShell>
   );

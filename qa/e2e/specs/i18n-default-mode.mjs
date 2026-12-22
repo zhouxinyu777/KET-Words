@@ -484,10 +484,13 @@ export const cases = [
       const libText = await bodyText(page);
       let li = await launcherInfo(page);
       t.check(
-        'library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 only; link en-zh',
+        'library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 (legacy expectation, spec not run since v7); link en-zh',
         libText.includes('单元词汇') && libText.includes('核心 KET 词汇表，按 30 个学习单元编排。') &&
           !libText.includes('Unit Words') && !libText.includes('The core KET word list, organised into 30 study units.') &&
-          libText.includes('快速测试') && libText.includes('测试全部单元') && libText.includes('整库测试仅提供 10 或 20 道题。') &&
+          // v9 (t40/t41): the whole-library hint is now 10/20/30/50. This
+          // legacy spec is not run since v7 (the library page no longer has a
+          // launcher); the expectation is kept current so it cannot mislead.
+          libText.includes('快速测试') && libText.includes('测试全部单元') && libText.includes('整库测试仅提供 10、20、30 或 50 道题。') &&
           JSON.stringify(li.countLabels) === JSON.stringify(['10', '20']) &&
           JSON.stringify(li.modeChoices.map((m) => m.name)) === JSON.stringify(['英译中', '中译英', '拼写', '混合挑战']) &&
           li.selectedMode.includes('英译中') && li.href.includes('/test/units/all/en-zh?count=10') &&

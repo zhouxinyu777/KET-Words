@@ -216,7 +216,7 @@ describe('UI-15 FULL LIST language switches and reveal', () => {
     const list = document.querySelector('.entry-list') as HTMLElement;
     const rows = () => within(list).getAllByRole('listitem');
     const visibility = () =>
-      screen.getByRole('group', { name: 'Show or hide English and Chinese' });
+      screen.getByRole('group', { name: 'Show or hide English and Chinese, including the word type' });
     expect(rows()).toHaveLength(entries.length);
 
     // DOM order stays [word] [gloss] [status]; the mobile swap is CSS-only.
@@ -226,7 +226,9 @@ describe('UI-15 FULL LIST language switches and reveal', () => {
 
     // Both languages are shown by default and expose aria-pressed.
     const enSwitch = within(visibility()).getByRole('button', { name: 'Hide English' });
-    const zhSwitch = within(visibility()).getByRole('button', { name: 'Hide Chinese' });
+    const zhSwitch = within(visibility()).getByRole('button', {
+      name: 'Hide Chinese and word type',
+    });
     expect(enSwitch).toHaveAttribute('aria-pressed', 'true');
     expect(zhSwitch).toHaveAttribute('aria-pressed', 'true');
     expect(enSwitch).toHaveTextContent('En');
@@ -254,7 +256,7 @@ describe('UI-15 FULL LIST language switches and reveal', () => {
       within(visibility()).getByRole('button', { name: 'Show English' }),
     ).toHaveAttribute('aria-pressed', 'false');
     expect(
-      within(visibility()).getByRole('button', { name: 'Hide Chinese' }),
+      within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' }),
     ).toHaveAttribute('aria-pressed', 'true');
     for (const row of rows()) {
       expect(row.querySelector('.entry-row__term')).toBeNull();
@@ -299,27 +301,66 @@ describe('UI-15 FULL LIST language switches and reveal', () => {
     }
     await user.click(within(visibility()).getByRole('button', { name: 'Show English' }));
 
-    // Hide Chinese: clue gone, POS badge stays, English unaffected.
-    await user.click(within(visibility()).getByRole('button', { name: 'Hide Chinese' }));
+    // Hide Chinese: the clue AND the POS/word-type badge disappear; English
+    // term/audio and status indicators stay intact.
+    await user.click(
+      within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' }),
+    );
     expect(within(rows()[0]!).queryByText(first.clue)).not.toBeInTheDocument();
-    expect(within(rows()[0]!).getByText(`${first.pos.join('/')}.`)).toBeInTheDocument();
+    expect(within(rows()[0]!).queryByText(`${first.pos.join('/')}.`)).not.toBeInTheDocument();
+    expect(rows()[0]!.querySelector('.pos-badge')).toBeNull();
+    for (const row of rows()) expect(row.querySelector('.pos-badge')).toBeNull();
     expect(within(rows()[0]!).getByText(first.term)).toBeInTheDocument();
+    expect(
+      within(rows()[0]!).getByRole('button', { name: `Listen to ${first.term}` }),
+    ).toBeInTheDocument();
+    expect(within(rows()[0]!).getByText('Learned')).toBeInTheDocument();
     expect(
       within(visibility()).getByRole('button', { name: 'Hide English' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // Per-row Chinese reveal/hide, then global reset.
-    await user.click(within(rows()[0]!).getByRole('button', { name: 'Reveal Chinese' }));
+    // Per-row Chinese reveal restores BOTH the clue and the badge for that row
+    // only; the next row stays without clue/badge.
+    await user.click(
+      within(rows()[0]!).getByRole('button', { name: 'Reveal Chinese and word type' }),
+    );
     expect(within(rows()[0]!).getByText(first.clue)).toBeInTheDocument();
+    expect(within(rows()[0]!).getByText(`${first.pos.join('/')}.`)).toBeInTheDocument();
+    expect(rows()[0]!.querySelector('.pos-badge')).not.toBeNull();
     expect(within(rows()[1]!).queryByText(second.clue)).not.toBeInTheDocument();
-    await user.click(within(rows()[0]!).getByRole('button', { name: 'Hide Chinese' }));
+    expect(rows()[1]!.querySelector('.pos-badge')).toBeNull();
+
+    // Hiding the revealed row removes both the Chinese clue and the badge again.
+    await user.click(
+      within(rows()[0]!).getByRole('button', { name: 'Hide Chinese and word type' }),
+    );
     expect(within(rows()[0]!).queryByText(first.clue)).not.toBeInTheDocument();
-    await user.click(within(rows()[0]!).getByRole('button', { name: 'Reveal Chinese' }));
-    await user.click(within(rows()[1]!).getByRole('button', { name: 'Reveal Chinese' }));
-    await user.click(within(visibility()).getByRole('button', { name: 'Show Chinese' }));
-    await user.click(within(visibility()).getByRole('button', { name: 'Hide Chinese' }));
-    for (const row of rows()) expect(row.querySelector('.gloss__clue')).toBeNull();
-    await user.click(within(visibility()).getByRole('button', { name: 'Show Chinese' }));
+    expect(within(rows()[0]!).queryByText(`${first.pos.join('/')}.`)).not.toBeInTheDocument();
+    expect(rows()[0]!.querySelector('.pos-badge')).toBeNull();
+
+    // Reveal two rows, then flip the global switch twice: every per-row
+    // Chinese reveal resets and all badges/clues are hidden together.
+    await user.click(
+      within(rows()[0]!).getByRole('button', { name: 'Reveal Chinese and word type' }),
+    );
+    await user.click(
+      within(rows()[1]!).getByRole('button', { name: 'Reveal Chinese and word type' }),
+    );
+    expect(rows()[1]!.querySelector('.pos-badge')).not.toBeNull();
+    await user.click(
+      within(visibility()).getByRole('button', { name: 'Show Chinese and word type' }),
+    );
+    await user.click(
+      within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' }),
+    );
+    for (const row of rows()) {
+      expect(row.querySelector('.gloss__clue')).toBeNull();
+      expect(row.querySelector('.pos-badge')).toBeNull();
+    }
+    await user.click(
+      within(visibility()).getByRole('button', { name: 'Show Chinese and word type' }),
+    );
+    for (const row of rows()) expect(row.querySelector('.pos-badge')).not.toBeNull();
 
     // Search and status filters keep working while English is hidden.
     await user.click(within(visibility()).getByRole('button', { name: 'Hide English' }));
@@ -342,13 +383,13 @@ describe('UI-15 FULL LIST language switches and reveal', () => {
     // EN/中文 copy and aria labels follow the global language switch.
     await user.click(screen.getByRole('button', { name: '中文' }));
     const zhVisibility = await screen.findByRole('group', {
-      name: '显示或隐藏英文和中文',
+      name: '显示或隐藏英文和中文（含词性）',
     });
     expect(
       within(zhVisibility).getByRole('button', { name: '隐藏英文' }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
-      within(zhVisibility).getByRole('button', { name: '隐藏中文' }),
+      within(zhVisibility).getByRole('button', { name: '隐藏中文和词性' }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(within(zhVisibility).getByText('En')).toBeInTheDocument();
     expect(within(zhVisibility).getByText('中文')).toBeInTheDocument();
@@ -398,13 +439,13 @@ describe('UI-16 library Quick Test page', () => {
       ).toHaveAttribute('href', item.path);
       expect(document.documentElement).not.toHaveClass('quiz-route');
 
-      // The setup page reuses TestLauncher with scope "all": 10/20 only.
+      // The setup page reuses TestLauncher with scope "all": 10/20/30/50.
       const launcher = document.querySelector('.launcher') as HTMLElement;
       expect(launcher).not.toBeNull();
       const counts = screen.getByRole('group', { name: 'Number of questions' });
       expect(
         within(counts).getAllByRole('button').map((button) => button.textContent),
-      ).toEqual(['10', '20']);
+      ).toEqual(['10', '20', '30', '50']);
       expect(within(counts).queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
       expect(
         within(launcher).getByRole('link', { name: /Start test/ }),
@@ -426,6 +467,16 @@ describe('UI-16 library Quick Test page', () => {
     const styles = screen.getByRole('group', { name: 'Question style' });
     await user.click(within(styles).getByRole('button', { name: /^Spelling/ }));
     const counts = screen.getByRole('group', { name: 'Number of questions' });
+    const startLink = () =>
+      within(document.querySelector('.launcher') as HTMLElement).getByRole('link', {
+        name: /Start test/,
+      });
+    // The two new whole-library counts (R18) build the expected URLs.
+    await user.click(within(counts).getByRole('button', { name: '30' }));
+    expect(startLink()).toHaveAttribute('href', '/test/topics/all/spelling?count=30');
+    await user.click(within(counts).getByRole('button', { name: '50' }));
+    expect(startLink()).toHaveAttribute('href', '/test/topics/all/spelling?count=50');
+
     await user.click(within(counts).getByRole('button', { name: '20' }));
     const shuffle = screen.getByRole('switch', { name: 'Shuffle words' });
     expect(shuffle).toBeChecked();
@@ -453,7 +504,7 @@ describe('UI-16 library Quick Test page', () => {
     ).toHaveAttribute('href', '/topics');
   });
 
-  it('[UI-16] leaves group pages with their own launcher and 10/20/All counts', async () => {
+  it('[UI-16] leaves group pages with their own launcher and 10/20/30/All counts', async () => {
     renderApp('/units/unit-01', { user: makeUser() });
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Unit 01' }),
@@ -464,6 +515,7 @@ describe('UI-16 library Quick Test page', () => {
     expect(within(counts).getAllByRole('button').map((button) => button.textContent)).toEqual([
       '10',
       '20',
+      '30',
       'All',
     ]);
     expect(within(launcher).getByRole('link', { name: /Start test/ })).toHaveAttribute(

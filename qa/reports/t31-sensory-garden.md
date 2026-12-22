@@ -1,5 +1,11 @@
 # t31 — Independent QA verification: v8 Sensory Garden effects layer (R17)
 
+> **SUPERSEDED (v9, R19) — historical report.** The Calm/Standard/Festive intensity
+> selector, its preferences/CSS and the older intensity-dependent sound/particle tuning
+> described below were removed by v9's single rich effects profile. Current verification:
+> `qa/reports/t36-v9-corrections.md`, requirements R19–R22 and cases FX-05/FX-06/E30 plus
+> the v9 addendum in `qa/traceability/acceptance-test-plan.md`.
+
 - Date: 2026-12-22
 - Task: t31 (QA verification of t30; attempt 2)
 - Owner: qa-v10

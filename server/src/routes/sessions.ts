@@ -73,8 +73,8 @@ function parseOptionalId(
  * POST /api/sessions/:id/complete  finish a session; totals come from tracked answers
  *
  * Scope rules:
- *   library   plannedCount 10 or 20 only (never "all")
- *   group     plannedCount 10, 20, "all" or null ("all"/null = every entry in the group)
+ *   library   plannedCount 10, 20, 30 or 50 only (never "all")
+ *   group     plannedCount 10, 20, 30, "all" or null ("all"/null = every entry in the group)
  *   mistakes  plannedCount "all" or null only; pool = active mistakes (409 NO_MISTAKES if empty)
  * When fewer entries exist than requested, plannedCount resolves to the pool size.
  *
@@ -87,9 +87,10 @@ function parseOptionalId(
  *   New      (no progress row, or seen_count = 0)
  *   Learning (seen at least once, learned = 0)
  *   Learned  (learned = 1)
- * Limited 10/20 selections fill New first, then Learning, then Learned, and
- * only take from a lower tier to reach the target. Shuffle never moves an
- * entry into another tier. Mistake re-tests keep their own ordering.
+ * Numeric selections (10/20/30/50 for a library, 10/20/30 for a group) fill New
+ * first, then Learning, then Learned, and only take from a lower tier to reach
+ * the target. Shuffle never moves an entry into another tier. Mistake re-tests
+ * keep their own ordering.
  */
 export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
@@ -149,8 +150,11 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
         if (hasGroupId) {
           issues.push({ field: 'groupId', message: "groupId is only allowed when scopeType is 'group'." });
         }
-        if (!(rawPlanned === 10 || rawPlanned === 20)) {
-          issues.push({ field: 'plannedCount', message: "plannedCount must be 10 or 20 when scopeType is 'library'." });
+        if (!(rawPlanned === 10 || rawPlanned === 20 || rawPlanned === 30 || rawPlanned === 50)) {
+          issues.push({
+            field: 'plannedCount',
+            message: "plannedCount must be 10, 20, 30, or 50 when scopeType is 'library'.",
+          });
         }
       } else if (scopeType === 'group') {
         if (libraryId === undefined && !hasLibraryId) {
@@ -159,10 +163,10 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
         if (groupId === undefined && !hasGroupId) {
           issues.push({ field: 'groupId', message: "groupId is required when scopeType is 'group'." });
         }
-        if (!(rawPlanned === 10 || rawPlanned === 20 || rawPlanned === 'all' || rawPlanned === null)) {
+        if (!(rawPlanned === 10 || rawPlanned === 20 || rawPlanned === 30 || rawPlanned === 'all' || rawPlanned === null)) {
           issues.push({
             field: 'plannedCount',
-            message: "plannedCount must be 10, 20, \"all\", or null when scopeType is 'group'.",
+            message: "plannedCount must be 10, 20, 30, \"all\", or null when scopeType is 'group'.",
           });
         }
       } else if (scopeType === 'mistakes') {
@@ -257,7 +261,8 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
           // All: every entry, always grouped New -> Learning -> Learned.
           entryIds = shuffle ? tiers.flatMap((tier) => shuffled(tier)) : tiers.flat();
         } else {
-          const requested = rawPlanned === 20 ? 20 : 10;
+          // Validation above guarantees a numeric 10/20/30 (library: also 50).
+          const requested = typeof rawPlanned === 'number' ? rawPlanned : 10;
           let remaining = Math.min(requested, allIds.length);
           entryIds = [];
           for (const tier of tiers) {

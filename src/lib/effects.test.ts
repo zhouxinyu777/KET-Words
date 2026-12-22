@@ -16,7 +16,6 @@ import {
 
 const baseSettings: EffectSettings = {
   soundEffects: true,
-  effectsIntensity: 'standard',
   haptics: true,
   reducedMotion: false,
 };
@@ -57,6 +56,9 @@ describe('event → effect mapping', () => {
     expect(ten.visual?.tier).toBe('10');
     expect(twenty.visual?.tier).toBe('20');
     expect(thirty.visual?.tier).toBe('30');
+    expect(ten.visual!.particles).toBe(18);
+    expect(twenty.visual!.particles).toBe(26);
+    expect(thirty.visual!.particles).toBe(34);
     expect(ten.visual!.particles).toBeLessThan(twenty.visual!.particles);
     expect(twenty.visual!.particles).toBeLessThan(thirty.visual!.particles);
   });
@@ -71,17 +73,17 @@ describe('event → effect mapping', () => {
     const particles = [100, 90, 70, 50, 20].map(
       (accuracy) => mapEffectEvent({ type: 'results.complete', accuracy }, settings()).visual!.particles,
     );
-    expect(particles).toEqual([14, 12, 10, 7, 4]);
+    expect(particles).toEqual([34, 28, 22, 16, 10]);
     expect(
       mapEffectEvent({ type: 'results.complete', accuracy: 100 }, settings()).sounds,
     ).toEqual(['results-fanfare']);
   });
 
-  it('maps a full-bloom reveal to the bell, long haptic and a restrained dust moment', () => {
+  it('maps a full-bloom reveal to the bell, long haptic and the largest petal moment', () => {
     const plan = mapEffectEvent({ type: 'garden.full-bloom', tone: 'units' }, settings());
     expect(plan.sounds).toEqual(['full-bloom']);
     expect(plan.haptic).toBe('full-bloom');
-    expect(plan.visual).toMatchObject({ kind: 'full-bloom', tone: 'units', particles: 18 });
+    expect(plan.visual).toMatchObject({ kind: 'full-bloom', tone: 'units', particles: 36 });
     expect(plan.priority).toBe(EFFECT_PRIORITIES['garden.full-bloom']);
   });
 
@@ -103,40 +105,24 @@ describe('event → effect mapping', () => {
     expect(milestone.visual).not.toBeNull();
   });
 
-  it('makes Calm quieter and static, and Festive richer (within caps)', () => {
-    const calm = mapEffectEvent(
-      { type: 'answer.correct' },
-      settings({ effectsIntensity: 'calm' }),
-    );
-    expect(calm.sounds).toEqual(['correct-soft']);
-    expect(calm.visual).toBeNull();
+  it('always uses one rich profile: main correct cue, applause and full milestone counts', () => {
+    // There is no intensity branch. Routine answers use the main chime only;
+    // the retained soft cue is never selected by the mapper.
+    const correct = mapEffectEvent({ type: 'answer.correct' }, settings());
+    expect(correct.sounds).toEqual(['correct']);
+    expect(correct.visual).toBeNull();
 
-    const calmCombo = mapEffectEvent(
-      { type: 'combo.milestone', combo: 30 },
-      settings({ effectsIntensity: 'calm' }),
-    );
-    // Calm drops the applause layer and stays under its static particle cap.
-    expect(calmCombo.sounds).toEqual(['combo-arpeggio']);
-    expect(calmCombo.visual).toMatchObject({ still: true, particles: 8 });
+    const combo = mapEffectEvent({ type: 'combo.milestone', combo: 30 }, settings());
+    expect(combo.sounds).toEqual(['combo-arpeggio', 'applause']);
+    expect(combo.visual).toMatchObject({ still: false, particles: 34 });
 
-    const festive = mapEffectEvent(
-      { type: 'answer.correct' },
-      settings({ effectsIntensity: 'festive' }),
-    );
-    expect(festive.visual).toBeNull();
+    const fullBloom = mapEffectEvent({ type: 'garden.full-bloom' }, settings());
+    expect(fullBloom.visual!.particles).toBe(36);
+    expect(fullBloom.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
 
-    const festiveFull = mapEffectEvent(
-      { type: 'garden.full-bloom' },
-      settings({ effectsIntensity: 'festive' }),
-    );
-    expect(festiveFull.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
-    expect(festiveFull.visual!.particles).toBe(22);
-
-    const festiveResults = mapEffectEvent(
-      { type: 'results.complete', accuracy: 100 },
-      settings({ effectsIntensity: 'festive' }),
-    );
-    expect(festiveResults.visual!.particles).toBe(18);
+    const results = mapEffectEvent({ type: 'results.complete', accuracy: 100 }, settings());
+    expect(results.visual!.particles).toBe(34);
+    expect(results.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
   });
 
   it('turns motion cues into static/reduced ones under prefers-reduced-motion', () => {
@@ -147,9 +133,11 @@ describe('event → effect mapping', () => {
     expect(combo.visual).toMatchObject({ still: true, particles: 8 });
     // The press ripple is motion-only, so it is dropped entirely.
     expect(mapEffectEvent({ type: 'ui.tick' }, reduced).visual).toBeNull();
-    expect(
-      mapEffectEvent({ type: 'ui.tick' }, settings({ effectsIntensity: 'calm' })).visual,
-    ).toBeNull();
+    // Motion cues stay animated when reduced motion is not requested.
+    expect(mapEffectEvent({ type: 'ui.tick' }, settings()).visual).toMatchObject({
+      kind: 'press',
+      still: false,
+    });
   });
 
   it('keeps a UI tick light and sound-only when haptics are unavailable', () => {
@@ -281,12 +269,48 @@ describe('particle layout helpers', () => {
     expect(still.every((particle) => particle.delay === 0)).toBe(true);
   });
 
-  it('chooses the ambient particle count by intensity and motion preference', () => {
-    expect(getAmbientParticleCount('calm', false)).toBe(6);
-    expect(getAmbientParticleCount('standard', false)).toBe(14);
-    expect(getAmbientParticleCount('festive', false)).toBe(22);
-    expect(getAmbientParticleCount('festive', true)).toBe(4);
-    expect(getAmbientParticleCount('standard', true)).toBeLessThanOrEqual(MAX_AMBIENT_PARTICLES);
+  it('restores petal/leaf/seed/sparkle shapes, sizes and travel for milestones', () => {
+    const combo = buildEffectParticles({ kind: 'combo', particles: 18, still: false }, 7);
+    expect(combo).toHaveLength(18);
+    expect(combo.every((particle) => particle.kind === 'petal' || particle.kind === 'sparkle')).toBe(
+      true,
+    );
+    expect(combo.some((particle) => particle.kind === 'petal')).toBe(true);
+    expect(combo.some((particle) => particle.kind === 'sparkle')).toBe(true);
+    const comboSizes = combo.map((particle) => particle.size);
+    expect(Math.min(...comboSizes)).toBeGreaterThanOrEqual(8);
+    expect(Math.max(...comboSizes)).toBeLessThanOrEqual(14);
+    const comboRadii = combo.map((particle) => Math.hypot(particle.x, particle.y));
+    expect(Math.max(...comboRadii)).toBeGreaterThan(100);
+
+    const bloom = buildEffectParticles({ kind: 'full-bloom', particles: 36, still: false }, 7);
+    expect(bloom).toHaveLength(36);
+    expect(bloom.every((particle) => particle.kind === 'petal' || particle.kind === 'leaf')).toBe(
+      true,
+    );
+    expect(bloom.some((particle) => particle.kind === 'petal')).toBe(true);
+    expect(bloom.some((particle) => particle.kind === 'leaf')).toBe(true);
+    const bloomSizes = bloom.map((particle) => particle.size);
+    expect(Math.min(...bloomSizes)).toBeGreaterThanOrEqual(9);
+    expect(Math.max(...bloomSizes)).toBeLessThanOrEqual(16);
+
+    const results = buildEffectParticles({ kind: 'results', particles: 34, still: false }, 7);
+    expect(results).toHaveLength(34);
+    expect(results.some((particle) => particle.kind === 'petal')).toBe(true);
+    expect(results.some((particle) => particle.kind === 'sparkle')).toBe(true);
+    const resultSizes = results.map((particle) => particle.size);
+    expect(Math.min(...resultSizes)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...resultSizes)).toBeLessThanOrEqual(12);
+
+    // The seed/leaf shapes are retained for the wrong-answer layout helper.
+    const wrong = buildEffectParticles({ kind: 'wrong', particles: 6, still: false }, 7);
+    expect(wrong.some((particle) => particle.kind === 'leaf' || particle.kind === 'seed')).toBe(true);
+  });
+
+  it('chooses the ambient particle count by motion preference', () => {
+    expect(getAmbientParticleCount(false)).toBe(14);
+    expect(getAmbientParticleCount(true)).toBe(4);
+    expect(getAmbientParticleCount(true)).toBeLessThanOrEqual(MAX_AMBIENT_PARTICLES);
   });
 
   it('keeps ambient layouts within the hard cap and deterministic', () => {

@@ -49,7 +49,7 @@ const INTERACTIVE_SELECTOR = [
  * Pronunciation/auto-play audio is deliberately untouched here.
  */
 export function EffectsHost() {
-  const { ambientSound, backgroundSound, effectsIntensity } = usePreferences();
+  const { ambientSound, backgroundSound } = usePreferences();
   const { emit } = useEffects();
   const hidden = usePageHidden();
 
@@ -57,11 +57,11 @@ export function EffectsHost() {
   useEffect(() => {
     if (ambientSound && backgroundSound) {
       if (hidden) callAudio('pauseAmbientSound', []);
-      else callAudio('startAmbientSound', [effectsIntensity]);
+      else callAudio('startAmbientSound', []);
     } else {
       callAudio('stopAmbientSound', []);
     }
-  }, [ambientSound, backgroundSound, effectsIntensity, hidden]);
+  }, [ambientSound, backgroundSound, hidden]);
 
   useEffect(() => {
     return () => {

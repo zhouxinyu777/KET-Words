@@ -173,17 +173,27 @@ describe('v8 sensory effects layer styling', () => {
 
   it('styles the Effects settings section and the one-time chart draw', () => {
     expect(css).toMatch(/\.account-effects\s*\{/);
-    expect(css).toMatch(/\.account-effects__intensity\s*\{/);
-    expect(css).toMatch(/\.account-effects__intensity\s+\.segmented-button\s*\{[^}]*flex:\s*1 1 0;/);
+    expect(css).not.toMatch(/\.account-effects__intensity/);
+    expect(css).not.toMatch(/data-effects-intensity/);
     expect(css).toMatch(/\.daily-chart__svg\.is-drawing\s+\.daily-chart__line\s*\{[^}]*stroke-dasharray:\s*1;/);
     expect(css).toMatch(/@keyframes\s+daily-chart-line-draw/);
   });
 
-  it('pauses ambient motion when hidden and reduces/static under Calm and reduced motion', () => {
+  it('restores the rich particle profile with the approved fade-timing fix', () => {
+    // 42px press ring, full-size particles, 1100ms fade and 1.6s combo core.
+    expect(css).toMatch(/\.sensory-press\s*\{[^}]*width:\s*42px;[^}]*height:\s*42px;[^}]*margin:\s*-21px 0 0 -21px;/);
+    expect(css).toMatch(/\.sensory-press\s*\{[^}]*animation:\s*sensory-press-ring 420ms ease-out both;/);
+    expect(css).toMatch(/\.sensory-particle\s*\{[^}]*width:\s*var\(--p-size, 8px\);/);
+    expect(css).toMatch(/\.sensory-particle\s*\{[^}]*sensory-particle-fly var\(--p-duration, 1100ms\)/);
+    expect(css).toMatch(/\.sensory-effect--combo \.sensory-effect__core\s*\{[^}]*animation-duration:\s*1\.6s;/);
+    expect(css).toMatch(/\.sensory-particle--sparkle\s*\{[^}]*box-shadow:\s*0 0 10px -1px/);
+  });
+
+  it('pauses ambient motion when hidden and reduces/static under reduced motion', () => {
     expect(css).toMatch(/\.ambient-particles\.is-paused\s+\.ambient-particle\s*\{\s*animation-play-state:\s*paused;/);
     expect(css).toMatch(/\.ambient-particles\.is-static\s+\.ambient-particle\s*\{[^}]*animation:\s*none;/);
     expect(css).toMatch(/\.sensory-effect\.is-static\s+\.sensory-particle\s*\{[^}]*animation:\s*none;/);
-    expect(css).toMatch(/html\[data-effects-intensity='calm'\]\s+\.ambient-particles\s+\.ambient-particle\s*\{[^}]*animation:\s*none;/);
+    expect(css).not.toMatch(/data-effects-intensity/);
     expect(reducedMotion).toMatch(/\.sensory-effect\s+\.sensory-particle\s*\{[^}]*animation:\s*none;/);
     expect(reducedMotion).toMatch(/\.ambient-particles\s+\.ambient-particle\s*\{[^}]*animation:\s*none;/);
     expect(reducedMotion).toMatch(/\.daily-chart__svg\s+\.daily-chart__line[\s\S]*?animation:\s*none;/);

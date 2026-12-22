@@ -10,9 +10,9 @@ import { TestLauncher } from '../components/TestLauncher';
 
 /**
  * Dedicated whole-library test setup page. It reuses the shared TestLauncher
- * with scope "all" (10 or 20 questions), so the library page itself can stay
- * focused on its header and group cards. Starting the test uses the normal
- * quiz route, whose Exit/Back link returns to the library.
+ * with scope "all" (10, 20, 30 or 50 questions), so the library page itself
+ * can stay focused on its header and group cards. Starting the test uses the
+ * normal quiz route, whose Exit/Back link returns to the library.
  */
 export function QuickTestPage({ bank }: { bank: BankId }) {
   const { m } = useI18n();

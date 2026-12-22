@@ -8,6 +8,7 @@ import { PreferencesProvider } from './context/PreferencesContext';
 import { GENERATED_VOCAB } from './data/generated';
 import { I18nProvider } from './i18n/I18nContext';
 import { getGloss } from './lib/gloss';
+import { GROUP_SESSION_COUNTS, SESSION_COUNTS } from './lib/modes';
 import { resetEffectRuntime } from './lib/effectsRuntime';
 import type { BankModeStats, Entry, SessionRecord } from './types';
 
@@ -71,7 +72,6 @@ beforeEach(() => {
   audioMocks.stopAmbientSound.mockClear();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
-  delete document.documentElement.dataset.effectsIntensity;
   document.documentElement.classList.remove('quiz-route');
   // The effects layer is a module singleton: start each test with a clear rate limiter.
   resetEffectRuntime();
@@ -198,6 +198,8 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByText('3 groups')).toBeInTheDocument();
     expect(screen.queryByText(/today's goal|daily goal/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Account menu: alice' })).toBeInTheDocument();
+    // The signed-in email is never displayed in the app UI.
+    expect(document.body.textContent).not.toContain('alice@example.com');
     expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/mastered|mastery/i)).not.toBeInTheDocument();
 
@@ -213,6 +215,140 @@ describe('KET Words auth-first app', () => {
     expect(paths).toContain('GET /api/progress');
     expect(paths).toContain('GET /api/mistakes');
     expect(api.currentUser?.username).toBe('alice');
+  });
+
+  it('offers GUEST ENTRY directly under Sign in and signs in with the shared guest account', async () => {
+    const guestUser = makeUser({
+      id: 'user-guest',
+      username: 'guest',
+      email: 'guest@guest.com',
+    });
+    const { api, user } = setup('/login', {
+      accounts: [
+        {
+          username: 'guest',
+          email: 'guest@guest.com',
+          password: '12345678',
+          user: guestUser,
+        },
+      ],
+    });
+
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
+    const signIn = screen.getByRole('button', { name: 'Sign in' });
+    const guestEntry = screen.getByRole('button', { name: 'GUEST ENTRY' });
+    // Directly below the Sign In button, with a shared-account hint.
+    expect(signIn.nextElementSibling).toBe(guestEntry);
+    expect(guestEntry).not.toBeDisabled();
+    expect(screen.getByText(/shared guest account/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Username or email')).toHaveValue('');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+
+    await user.click(guestEntry);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' }),
+    ).toBeInTheDocument();
+    expect(api.currentUser?.username).toBe('guest');
+    const loginCall = api.calls.find(
+      (call) => call.method === 'POST' && call.path === '/api/auth/login',
+    );
+    expect(loginCall?.body).toEqual({ identifier: 'guest', password: '12345678' });
+
+    // The email stays in login/register/API data but never appears after sign-in.
+    expect(document.body.textContent).not.toContain('guest@guest.com');
+    expect(document.body.innerHTML).not.toContain('guest@guest.com');
+    await user.click(screen.getByRole('button', { name: 'Account menu: guest' }));
+    expect(screen.getAllByText('guest').length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain('guest@guest.com');
+    expect(document.body.innerHTML).not.toContain('guest@guest.com');
+    expect(api.currentUser?.email).toBe('guest@guest.com');
+  });
+
+  it('localizes GUEST ENTRY, bypasses field validation and shows a localized error', async () => {
+    window.localStorage.setItem('ket-words:language', 'zh');
+    const { api, user } = setup('/login', { accounts: [] });
+    api.queueFailure({
+      method: 'POST',
+      pathPrefix: '/api/auth/login',
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+      message: 'Incorrect username/email or password.',
+    });
+
+    await screen.findByRole('heading', { level: 1, name: '欢迎回来。' });
+    const guestEntry = screen.getByRole('button', { name: '访客进入' });
+    expect(guestEntry).toBeEnabled();
+    await user.click(guestEntry);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '用户名/邮箱或密码不正确，请重试。',
+    );
+    // No field-level validation errors were triggered on the empty form.
+    expect(screen.queryByText('请输入用户名或邮箱。')).not.toBeInTheDocument();
+    expect(screen.queryByText('请输入密码。')).not.toBeInTheDocument();
+    const retry = screen.getByRole('button', { name: '访客进入' });
+    expect(retry).toBeEnabled();
+    expect(retry).not.toHaveAttribute('aria-busy');
+  });
+
+  it('disables GUEST ENTRY and Sign in while the guest request is in flight', async () => {
+    const guestUser = makeUser({
+      id: 'user-guest',
+      username: 'guest',
+      email: 'guest@guest.com',
+    });
+    const api = new MockApi({
+      accounts: [
+        {
+          username: 'guest',
+          email: 'guest@guest.com',
+          password: '12345678',
+          user: guestUser,
+        },
+      ],
+    });
+    api.install();
+    type FetchImpl = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+    const mockedFetch = fetch as unknown as {
+      getMockImplementation: () => FetchImpl | undefined;
+      mockImplementation: (implementation: FetchImpl) => void;
+    };
+    const implementation = mockedFetch.getMockImplementation();
+    if (!implementation) throw new Error('MockApi did not install fetch');
+    const gate: { release: (() => void) | null } = { release: null };
+    mockedFetch.mockImplementation((input, init) => {
+      const raw =
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (raw.includes('/api/auth/login')) {
+        return new Promise<Response>((resolve, reject) => {
+          gate.release = () => {
+            void implementation(input, init).then(resolve, reject);
+          };
+        });
+      }
+      return implementation(input, init);
+    });
+
+    const { user } = renderApp('/login');
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
+    await user.click(screen.getByRole('button', { name: 'GUEST ENTRY' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Entering guest…' })).toBeDisabled(),
+    );
+    const busy = screen.getByRole('button', { name: 'Entering guest…' });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    const signIn = screen.getByRole('button', { name: 'Signing in…' });
+    expect(signIn).toBeDisabled();
+    expect(api.calls.some((call) => call.path === '/api/auth/login')).toBe(false);
+
+    if (!gate.release) throw new Error('guest login request did not start');
+    gate.release();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' }),
+    ).toBeInTheDocument();
+    expect(api.currentUser?.username).toBe('guest');
   });
 
   it('registers a new account, then signs out back to the auth screen', async () => {
@@ -242,6 +378,7 @@ describe('KET Words auth-first app', () => {
 
     await user.click(screen.getByRole('button', { name: 'Account menu: new_learner' }));
     expect(screen.getByRole('checkbox', { name: /Auto-play audio/i })).not.toBeChecked();
+    expect(document.body.textContent).not.toContain('new.learner@example.com');
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(
@@ -929,7 +1066,7 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByRole('link', { name: 'Back to Mistakes' })).toBeInTheDocument();
   });
 
-  it('offers All for group scopes, runs every entry, and keeps whole-library tests at 10/20', async () => {
+  it('offers 10/20/30/All for group scopes, runs every entry, and offers 10/20/30/50 for whole-library tests', async () => {
     const all = setup('/test/topics/topic-14/en-zh?count=all', { user: makeUser() });
     expect(await screen.findByText('Question 1 of 6')).toBeInTheDocument();
     const createCall = all.api.calls.find(
@@ -958,8 +1095,7 @@ describe('KET Words auth-first app', () => {
     ).toBeInTheDocument();
     const groupCounts = screen.getByRole('group', { name: 'Number of questions' });
     expect(within(groupCounts).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      '10',
-      '20',
+      ...GROUP_SESSION_COUNTS.map(String),
       'All',
     ]);
     expect(within(groupCounts).getByRole('button', { name: '10' })).toHaveAttribute(
@@ -999,14 +1135,22 @@ describe('KET Words auth-first app', () => {
     );
 
     const libraryCounts = screen.getByRole('group', { name: 'Number of questions' });
-    expect(within(libraryCounts).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      '10',
-      '20',
-    ]);
+    expect(within(libraryCounts).getAllByRole('button').map((button) => button.textContent)).toEqual(
+      SESSION_COUNTS.map(String),
+    );
     expect(within(libraryCounts).queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
+    // Choosing 30/50 builds the right URL and sends the real plannedCount.
+    await library.user.click(within(libraryCounts).getByRole('button', { name: '30' }));
+    let launcher = document.querySelector('.launcher') as HTMLElement;
+    let start = within(launcher).getByRole('link', { name: /Start test/ });
+    expect(start).toHaveAttribute('href', '/test/units/all/en-zh?count=30');
+    await library.user.click(within(libraryCounts).getByRole('button', { name: '50' }));
+    launcher = document.querySelector('.launcher') as HTMLElement;
+    start = within(launcher).getByRole('link', { name: /Start test/ });
+    expect(start).toHaveAttribute('href', '/test/units/all/en-zh?count=50');
     await library.user.click(within(libraryCounts).getByRole('button', { name: '20' }));
-    const launcher = document.querySelector('.launcher') as HTMLElement;
-    const start = within(launcher).getByRole('link', { name: /Start test/ });
+    launcher = document.querySelector('.launcher') as HTMLElement;
+    start = within(launcher).getByRole('link', { name: /Start test/ });
     expect(start).toHaveAttribute('href', '/test/units/all/en-zh?count=20');
     await library.user.click(start);
     expect(await screen.findByText('Question 1 of 20')).toBeInTheDocument();
@@ -1024,6 +1168,43 @@ describe('KET Words auth-first app', () => {
       shuffle: true,
     });
     library.unmount();
+
+    // Counts 30 and 50 start real whole-library sessions when the library has enough entries.
+    for (const count of [30, 50] as const) {
+      const sized = setup(`/test/units/all/en-zh?count=${count}&shuffle=0`, { user: makeUser() });
+      expect(await screen.findByText(`Question 1 of ${count}`)).toBeInTheDocument();
+      const sizedCall = sized.api.calls.find(
+        (call) => call.method === 'POST' && call.path === '/api/sessions',
+      );
+      expect(sizedCall?.body).toMatchObject({
+        scopeType: 'library',
+        libraryId: 'units',
+        plannedCount: count,
+      });
+      expect(sized.api.sessions[0]?.plannedCount).toBe(count);
+      sized.unmount();
+    }
+
+    // A group 30-question session uses the real planned count too.
+    const groupThirty = setup('/test/units/unit-01/en-zh?count=30&shuffle=0', {
+      user: makeUser(),
+    });
+    expect(await screen.findByText('Question 1 of 30')).toBeInTheDocument();
+    const groupThirtyCall = groupThirty.api.calls.find(
+      (call) => call.method === 'POST' && call.path === '/api/sessions',
+    );
+    expect(groupThirtyCall?.body).toEqual({
+      scopeType: 'group',
+      libraryId: 'units',
+      groupId: 'unit-01',
+      mode: 'en-zh',
+      plannedCount: 30,
+      shuffle: false,
+    });
+    groupThirty.unmount();
+
+    // Whole-library 30/50 URLs need enough entries; unit groups are large enough for 30.
+    expect(GENERATED_VOCAB.units.entries.filter((entry) => entry.groupId === 'unit-01').length).toBeGreaterThanOrEqual(30);
 
     // A stray count=all on a whole-library URL falls back to 10 (never sent as "all").
     const stray = setup('/test/units/all/en-zh?count=all', { user: makeUser() });
@@ -1074,16 +1255,26 @@ describe('KET Words auth-first app', () => {
       '/topics',
     );
 
-    // scoped to the whole library: 10 / 20 only, never All.
+    // scoped to the whole library: 10 / 20 / 30 / 50, never All.
     const counts = screen.getByRole('group', { name: 'Number of questions' });
-    expect(within(counts).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      '10',
-      '20',
-    ]);
+    expect(within(counts).getAllByRole('button').map((button) => button.textContent)).toEqual(
+      SESSION_COUNTS.map(String),
+    );
     expect(within(counts).queryByRole('button', { name: 'All' })).not.toBeInTheDocument();
+    // The whole-library launcher explains the current 10/20/30/50 counts, not the old 10/20 copy.
+    expect(within(counts).getByText('Whole-library tests use 10, 20, 30 or 50 questions.')).toHaveClass(
+      'choice-group__hint',
+    );
+    expect(within(counts).queryByText(/10 or 20/)).not.toBeInTheDocument();
 
     const styles = screen.getByRole('group', { name: 'Question style' });
     await user.click(within(styles).getByRole('button', { name: /^Spelling/ }));
+    await user.click(within(counts).getByRole('button', { name: '50' }));
+    const fiftyLauncher = document.querySelector('.launcher') as HTMLElement;
+    // Shuffle defaults on, so it is omitted from the URL until toggled.
+    expect(
+      within(fiftyLauncher).getByRole('link', { name: /Start test/ }),
+    ).toHaveAttribute('href', '/test/topics/all/spelling?count=50');
     await user.click(within(counts).getByRole('button', { name: '20' }));
     const shuffle = screen.getByRole('switch', { name: 'Shuffle words' });
     expect(shuffle).toBeChecked();
@@ -1126,12 +1317,12 @@ describe('KET Words auth-first app', () => {
     const list = document.querySelector('.entry-list') as HTMLElement;
     const rows = () => within(list).getAllByRole('listitem');
     const visibility = () =>
-      screen.getByRole('group', { name: 'Show or hide English and Chinese' });
+      screen.getByRole('group', { name: 'Show or hide English and Chinese, including the word type' });
     expect(rows()).toHaveLength(entries.length);
 
     // Both languages start visible and both switches expose aria-pressed.
     const enSwitch = within(visibility()).getByRole('button', { name: 'Hide English' });
-    const zhSwitch = within(visibility()).getByRole('button', { name: 'Hide Chinese' });
+    const zhSwitch = within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' });
     expect(enSwitch).toHaveAttribute('aria-pressed', 'true');
     expect(zhSwitch).toHaveAttribute('aria-pressed', 'true');
     expect(within(rows()[0] as HTMLElement).getByText(first.term)).toBeInTheDocument();
@@ -1152,7 +1343,7 @@ describe('KET Words auth-first app', () => {
     await user.click(enSwitch);
     const enHidden = within(visibility()).getByRole('button', { name: 'Show English' });
     expect(enHidden).toHaveAttribute('aria-pressed', 'false');
-    expect(within(visibility()).getByRole('button', { name: 'Hide Chinese' })).toHaveAttribute(
+    expect(within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -1201,36 +1392,46 @@ describe('KET Words auth-first app', () => {
     expect(within(rows()[1] as HTMLElement).queryByText(second.term)).not.toBeInTheDocument();
     await user.click(within(visibility()).getByRole('button', { name: 'Show English' }));
 
-    // Hide Chinese: the clue disappears but the word-type/POS badge remains,
+    // Hide Chinese: the clue and the word-type/POS badge disappear together,
     // and English stays visible because the switches are independent.
-    await user.click(within(visibility()).getByRole('button', { name: 'Hide Chinese' }));
+    await user.click(within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' }));
     expect(within(rows()[0] as HTMLElement).queryByText(first.clue)).not.toBeInTheDocument();
+    expect(rows()[0]?.querySelector('.pos-badge')).toBeNull();
+    expect(rows()[1]?.querySelector('.pos-badge')).toBeNull();
+    expect(within(rows()[0] as HTMLElement).getByText(first.term)).toBeInTheDocument();
+
+    // Reveal/hide Chinese per entry; the badge comes back with that row's clue
+    // and the other rows stay hidden (clue and badge).
+    await user.click(
+      within(rows()[0] as HTMLElement).getByRole('button', { name: 'Reveal Chinese and word type' }),
+    );
+    expect(within(rows()[0] as HTMLElement).getByText(first.clue)).toBeInTheDocument();
     if (first.pos.length > 0) {
       expect(
         within(rows()[0] as HTMLElement).getByText(`${first.pos.join('/')}.`),
       ).toBeInTheDocument();
     }
-    expect(within(rows()[0] as HTMLElement).getByText(first.term)).toBeInTheDocument();
-
-    // Reveal/hide Chinese per entry; the other rows stay hidden.
-    await user.click(
-      within(rows()[0] as HTMLElement).getByRole('button', { name: 'Reveal Chinese' }),
-    );
-    expect(within(rows()[0] as HTMLElement).getByText(first.clue)).toBeInTheDocument();
     expect(within(rows()[1] as HTMLElement).queryByText(second.clue)).not.toBeInTheDocument();
+    expect(rows()[1]?.querySelector('.pos-badge')).toBeNull();
     await user.click(
-      within(rows()[0] as HTMLElement).getByRole('button', { name: 'Hide Chinese' }),
+      within(rows()[0] as HTMLElement).getByRole('button', { name: 'Hide Chinese and word type' }),
     );
     expect(within(rows()[0] as HTMLElement).queryByText(first.clue)).not.toBeInTheDocument();
+    expect(rows()[0]?.querySelector('.pos-badge')).toBeNull();
 
-    // The global Chinese switch resets per-row Chinese reveals as well.
+    // The global Chinese switch resets per-row Chinese reveals as well, so the
+    // previously revealed row loses both its clue and badge again.
     await user.click(
-      within(rows()[0] as HTMLElement).getByRole('button', { name: 'Reveal Chinese' }),
+      within(rows()[0] as HTMLElement).getByRole('button', { name: 'Reveal Chinese and word type' }),
     );
-    await user.click(within(visibility()).getByRole('button', { name: 'Show Chinese' }));
-    await user.click(within(visibility()).getByRole('button', { name: 'Hide Chinese' }));
+    expect(rows()[0]?.querySelector('.pos-badge')).not.toBeNull();
+    await user.click(within(visibility()).getByRole('button', { name: 'Show Chinese and word type' }));
+    await user.click(within(visibility()).getByRole('button', { name: 'Hide Chinese and word type' }));
     expect(within(rows()[0] as HTMLElement).queryByText(first.clue)).not.toBeInTheDocument();
-    await user.click(within(visibility()).getByRole('button', { name: 'Show Chinese' }));
+    expect(rows()[0]?.querySelector('.pos-badge')).toBeNull();
+    // Turning Chinese back on shows the clue and badge for every row.
+    await user.click(within(visibility()).getByRole('button', { name: 'Show Chinese and word type' }));
+    expect(rows()[0]?.querySelector('.pos-badge')).not.toBeNull();
 
     // Search and status filters still work while English is hidden.
     await user.click(within(visibility()).getByRole('button', { name: 'Hide English' }));
@@ -1252,13 +1453,13 @@ describe('KET Words auth-first app', () => {
     // New controls and aria labels follow the global language switch (EN/中文).
     await user.click(screen.getByRole('button', { name: '中文' }));
     const zhVisibility = await screen.findByRole('group', {
-      name: '显示或隐藏英文和中文',
+      name: '显示或隐藏英文和中文（含词性）',
     });
     expect(within(zhVisibility).getByRole('button', { name: '显示英文' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    expect(within(zhVisibility).getByRole('button', { name: '隐藏中文' })).toHaveAttribute(
+    expect(within(zhVisibility).getByRole('button', { name: '隐藏中文和词性' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

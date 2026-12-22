@@ -653,23 +653,29 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   duplicates; session record total = actual count.
 - Evidence: counters, collected lists, session row.
 
-### COUNT-04 — Whole-library tests keep 10/20 only (R6)
+### COUNT-04 — Whole-library tests kept 10/20 only in v7; v9 (R18) extends to 10/20/30/50 — see COUNT-09 (R6)
 - Type: UI + API. Priority: P0.
+- **AMENDED (v9, R18):** the whole-library allow-list is now 10/20/30/50 (still no All);
+  the current case is COUNT-09/UI-17. The steps below are the historical v7 record.
 - Steps: 1. Open Units, Topics, Roots library pages: the whole-library test launcher must
-  offer only 10 and 20 (no All). 2. Drive the session API directly with
+  offer only 10 and 20 (no All) — v9: the dedicated `/quick-test/:bank` launcher offers
+  10/20/30/50. 2. Drive the session API directly with
   `scopeType: library`/`scope: all` and a count `all` (and a large numeric count like
-  1000) — expect 400 for `all`/unsupported counts; 10/20 accepted.
+  1000) — expect 400 for `all`/unsupported counts; 10/20 accepted (v9: 30/50 also
+  accepted; 1000 still rejected).
 - Expected: no All option for whole-library tests in UI; backend rejects it with 400;
-  no unintended 2,843-question round.
-- Evidence: launcher DOM/screenshot + API responses.
+  no unintended 2,843-question round (v9: with 10/20/30/50 accepted and capped at the
+  library size).
+- Evidence: launcher DOM/screenshot + API responses; v9 evidence in COUNT-09/UI-17.
 
 ### COUNT-05 — Session start validates scope and planned count (R6)
 - Type: API. Priority: P0.
 - Steps: 1. `POST /api/sessions` with `{scopeType, libraryId?, groupId?, mode,
   plannedCount}` → 201 `{session:{id, libraryId, scopeType, scopeId, groupId, mode,
   plannedCount, entryIds, status:"active", correct, total, startedAt, completedAt}}`.
-  2. Valid: group scope `unit-01` with 10, 20, `"all"` and `null` (null = all); library
-  scope `units` with 10, 20; mistakes scope with `"all"` and with `null` (when active
+  2. Valid: group scope `unit-01` with 10, 20, `"all"` and `null` (null = all) — v9:
+  30 is also valid; library scope `units` with 10, 20 (v9: 30 and 50 too; see COUNT-09);
+  mistakes scope with `"all"` and with `null` (when active
   mistakes exist) plus optional `libraryId` filter; `prefixes` (19 entries) with 20 →
   entryIds.length 19 and stored/returned `plannedCount` 19; `topic-14` (6 entries) with
   10 → `plannedCount` 6; group All sets equal the group's entries in source order.
@@ -680,7 +686,8 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   missing/extra fields, invalid mode, array body. 4. Start with `today answered = 0` to
   confirm no daily-practice gate. 5. Empty mistakes (`NO_MISTAKES` 409).
 - Expected: valid combos accepted; `plannedCount` is required for every scope; library =
-  10/20 only (`"all"`/null/missing → 400 `VALIDATION_ERROR`); group = 10/20/`"all"`/null
+  10/20/30/50 only since v9 R18 (originally 10/20; `"all"`/null/missing → 400
+  `VALIDATION_ERROR`); group = 10/20/30/`"all"`/null since v9 R18
   with `plannedCount = min(requested, group size)` (or full group size); mistakes =
   `"all"`/null only, resolved count = active mistakes; invalid inputs → 400/404 JSON; no
   session row created on failure; no daily-requirement error.
@@ -688,9 +695,9 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
 
 ### COUNT-06 — No duplicate questions within a round (R6)
 - Type: API. Priority: P0.
-- Steps: for 10/20/All group sessions (`unit-01` 58, `prefixes` 19, `topic-07` 87) and
-  10/20 whole-library sessions in each single mode (en-zh, zh-en, spelling), start the
-  session and inspect `entryIds`.
+- Steps: for 10/20/All group sessions (`unit-01` 58, `prefixes` 19, `topic-07` 87;
+  v9 also 30) and 10/20 whole-library sessions in each single mode (en-zh, zh-en,
+  spelling; v9 also 30/50), start the session and inspect `entryIds`.
 - Expected: `entryIds.length` = resolved `plannedCount`; all entries belong to the
   requested scope (group entries or library entries); within a single-mode session every
   entry appears exactly once (no duplicates); for a group All session the set equals
@@ -1269,7 +1276,8 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   home and library-page titles/descriptions are localized Chinese UI copy (单元词汇/话题词汇/词根词缀 and their Chinese descriptions); group titles and vocabulary remain stored API content.
   3. Account menu: 默认测试模式 select with 英译中/中译英/拼写/混合挑战, 自动播放发音 and
   背景音效 switches, 退出登录. 4. Library page: launcher 快速测试/测试全部单元/整库提示,
-  题目数量 group with 10/20 only, Chinese mode choices, selected 英译中, en-zh link.
+  题目数量 group with 10/20 only in v7 (v9 R18: 10/20/30/50), Chinese mode choices,
+  selected 英译中, en-zh link.
   5. Group page: 全部单元 back link, 本单元包含…, 题目类型/题目数量/题目顺序 groups,
   打乱顺序, status chips 未学习/已学会; 全部 → `?count=all` + 本组全部词条 hint; 20 →
   `20 道题`. 6. en-zh quiz: counter 第 1 / 10 题, no prompt-meta/prompt-hint/pos-tag,
@@ -1316,8 +1324,8 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   Default test mode select, options `en-zh/zh-en/spelling/mixed` labelled Meaning
   match/Word recall/Spelling/Mixed challenge, value en-zh, aria-describedby hint. 4.
   Library launcher: Meaning match selected, href `#/test/units/all/en-zh?count=10`,
-  counts 10/20 only. 5. Group launcher: Meaning match selected, href
-  `#/test/units/unit-01/en-zh?count=10`, counts 10/20/All; All → `?count=all` + English
+  counts 10/20 only in v7 (v9 R18: 10/20/30/50). 5. Group launcher: Meaning match selected, href
+  `#/test/units/unit-01/en-zh?count=10`, counts 10/20/All in v7 (v9 R18: 10/20/30/All); All → `?count=all` + English
   hint; 20 → `?count=20`. 6. Per-test override: choose Spelling → selected, link
   `.../spelling?count=20`; `/api/auth/me` and the account select stay en-zh; reload →
   launcher back to Meaning match/en-zh. 7. Seed one active mistake: Mistakes re-test
@@ -1337,7 +1345,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   (`{defaultMode:"spelling"}`), Mixed challenge (`{defaultMode:"mixed"}`) and Meaning
   match (`{defaultMode:"en-zh"}`) — each time launcher selected state/href and topbar
   href follow live and `/me` matches. 4. Choose spelling; reload `/units` → library
-  launcher Spelling selected + `#/test/units/all/spelling?count=10` (counts 10/20);
+  launcher Spelling selected + `#/test/units/all/spelling?count=10` (counts 10/20 in v7; v9 R18: 10/20/30/50);
   reload `/mistakes` → Spelling selected + `#/test/mistakes/all/spelling`. 5. Group
   launcher at the stored spelling default; click Word recall override; change the
   account default to mixed via the select → launcher stays Word recall/zh-en (override
@@ -1700,14 +1708,15 @@ rendering remains a documented real-device residual check in the t27 report.
   group on the library page; a `Quick test` link with the library icon sits inside
   `.library-header` after the Library facts list and points to `/quick-test/<bank>`.
   2. Follow it: heading `Quick test · <library>`, back link to the library, a `.launcher`
-  from TestLauncher with scope `all`, and only 10/20 count choices (no All); the Start link
-  is `/test/<bank>/all/en-zh?count=10` by default. 3. On `/quick-test/topics`, pick
+  from TestLauncher with scope `all`, and only 10 and 20 count choices (no All) in v7; v9 R18
+  extends this to 10/20/30/50 (see UI-17); the Start link is
+  `/test/<bank>/all/en-zh?count=10` by default. 3. On `/quick-test/topics`, pick
   Spelling, 20 questions and Shuffle off: the Start link is
   `/test/topics/all/spelling?count=20&shuffle=0`; clicking it opens the quiz at
   `Question 1 of 20`, posts a session with `scopeType: library`, `libraryId: topics`,
   `mode: spelling`, `plannedCount: 20`, `shuffle: false`, and the Exit link returns to
   `/topics` (not the setup page). 4. `/units/unit-01` still has its own launcher with
-  10/20/All and Start `/test/units/unit-01/en-zh?count=10`. 5. Source: BankPage imports no
+  10/20/All (v9 R18: 10/20/30/All) and Start `/test/units/unit-01/en-zh?count=10`. 5. Source: BankPage imports no
   TestLauncher; App registers three protected `/quick-test/:bank` routes; QuickTestPage
   uses `scopeId="all"` and a `Navigate` fallback; `TestLauncher` still offers All only when
   `scopeId !== 'all'`; new CSS covers the header button and `.quick-test-main`/`.quick-test-head`.
@@ -1716,7 +1725,7 @@ rendering remains a documented real-device residual check in the t27 report.
   intact.
 - Evidence: `src/App.test.tsx` (`shows a Quick Test button in every library header and no
   inline launcher`, `sets up a whole-library test on the dedicated quick-test page`,
-  `offers All for group scopes, runs every entry, and keeps whole-library tests at 10/20`),
+  `offers 10/20/30/All for group scopes, runs every entry, and offers 10/20/30/50 for whole-library tests`; v9 adds `src/lib/modes.test.ts`),
   `src/accountDefaultMode.test.tsx` (quick-test route uses the account default mode),
   `src/styles.test.ts` (`styles the library Quick Test header button and setup page`), QA
   `qa/frontend/t26-ui.test.tsx` (`[UI-16] …`) and `qa/frontend/t26-static.test.ts`
@@ -1732,7 +1741,16 @@ rendering remains a documented real-device residual check in the t27 report.
 - No Playwright/Chromium/e2e run, no screenshot regeneration, no `docs/**` or `server/**`
   edits by t26/t27; `ket_words` untouched and `ket_words_test` reset.
 
-## v8 addendum (t30/t31) — Sensory Garden effects layer: sound, particles, haptics and Effects settings (R17)
+## v8 addendum (t30/t31) — Sensory Garden effects layer: sound, particles, haptics and Effects settings (R17) — SUPERSEDED
+
+> **SUPERSEDED (v9, R19): historical verification record only.** FX-01…FX-04 below
+> describe the v8 device-local Calm/Standard/Festive intensity selector, the older
+> intensity-dependent sound/particle tuning (e.g. 6/14/22 ambient, 7/11/13 full-bloom
+> oscillators, 3-layer applause, 2/3/4/6-note results fanfare, pre-v9 counts) and the
+> v8 effects-settings contract. v9 removed effects intensity and replaced this with one
+> fixed rich profile (R19): current expectations are **FX-05**, **FX-06** and **E30** in
+> the v9 addendum, plus the requirements matrix R19. Any Calm/Festive/Standard-intensity
+> wording in this section is historical and must not be cited as current behavior.
 
 t30/t31 changed frontend code only. Everything below is verified **without browser
 automation** by the QA-owned `qa/frontend/t31-*` Vitest/jsdom + source/CSS static suite:
@@ -1746,7 +1764,7 @@ Android unlock, vibration feel, low-end performance, actual phone rendering) is 
 a residual check in `qa/reports/t31-sensory-garden.md`; no Playwright/Chromium/e2e run,
 no screenshot refresh and no `server/**`/`docs/**` edits.
 
-### FX-01 — Effects settings: device defaults/persistence, accessible EN/中文 account-menu controls, no backend call, unchanged backgroundSound semantics (R17)
+### FX-01 — SUPERSEDED (v8, historical): Effects settings: device defaults/persistence, accessible EN/中文 account-menu controls, no backend call, unchanged backgroundSound semantics (R17)
 - Type: Vitest/jsdom + source static checks (no browser). Priority: P0.
 - Steps: 1. Render a `usePreferences()` probe inside `PreferencesProvider` with empty
   storage and no `navigator.vibrate`: intensity `standard`, backgroundSound `true`,
@@ -1787,7 +1805,7 @@ no screenshot refresh and no `server/**`/`docs/**` edits.
   localization`), product `src/effects.test.tsx` (`Effects settings (account menu,
   device-local)`); `qa/reports/t31-sensory-garden.md`.
 
-### FX-02 — Synthesized sound engine (shared context/master bus/unlock, cue families, ambient loop, fallbacks) and haptics (R17)
+### FX-02 — SUPERSEDED (v8, historical): Synthesized sound engine (shared context/master bus/unlock, cue families, ambient loop, fallbacks) and haptics (R17)
 - Type: Vitest/jsdom against the real modules with a recording fake Web Audio graph +
   source static checks (no browser). Priority: P0/P1.
 - Steps: 1. Stub `AudioContext` with a suspended state: `unlockAudio()` creates exactly
@@ -1835,7 +1853,7 @@ no screenshot refresh and no `server/**`/`docs/**` edits.
   `qa/frontend/t31-effects-static.test.ts` (`R17 shared sound engine architecture`),
   product `src/lib/audio.test.ts`; `qa/reports/t31-sensory-garden.md`.
 
-### FX-03 — Effect mapping/queue, particle and ambient DOM accessibility, one-time full-bloom and chart draw (R17)
+### FX-03 — SUPERSEDED (v8, historical): Effect mapping/queue, particle and ambient DOM accessibility, one-time full-bloom and chart draw (R17)
 - Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
 - Steps: 1. For every event type (ui.tick, answer.correct, answer.wrong,
   combo.milestone, garden.full-bloom, results.complete), `mapEffectEvent` returns one plan
@@ -1903,7 +1921,7 @@ no screenshot refresh and no `server/**`/`docs/**` edits.
   layers, Calm/Festive, reduced motion`), product `src/lib/effects.test.ts` and
   `src/effects.test.tsx`; `qa/reports/t31-sensory-garden.md`.
 
-### FX-04 — Quiz integration (one cue per action, mute independence, combo/results) and regression of existing behavior (R17)
+### FX-04 — SUPERSEDED (v8, historical): Quiz integration (one cue per action, mute independence, combo/results) and regression of existing behavior (R17)
 - Type: Vitest/jsdom + product/QA suites, no browser. Priority: P0.
 - Steps: 1. Signed-in `/test/units/unit-01/en-zh?count=10&shuffle=0` with vibrate
   stubbed and auto-play on: answer Q1 correctly → exactly one playSuccessChime, zero
@@ -1951,3 +1969,282 @@ no screenshot refresh and no `server/**`/`docs/**` edits.
   `qa/reports/t31-sensory-garden.md` (two groups already full-bloom on arrival each
   mirror their once-only reveal immediately instead of the hook's comment promising
   they wait for a later visit); real-device checks remain manual residuals.
+
+## v9 addendum (t34/t35/t36/t39) — Quick Test 30/50, single rich effects profile, restored sound/particles, Chinese POS badge, female-first voice, guest entry and hidden signed-in email (R18–R22)
+
+The v9 corrections are verified **without browser automation** by the QA-owned
+`qa/frontend/` Vitest/jsdom + source/CSS static suite (updated t26/t31 files plus new
+`t36-ui.test.tsx` and `t36-voice.test.ts`), the QA API/DB suite against the real backend
+and isolated `ket_words_test` (`sessions-progress.test.mjs`, `priority.test.mjs`,
+`guest.test.mjs`, `docs-contract.test.mjs`), and the product Vitest/typecheck/build
+gate. The v9 guest migration adds no API route or schema column; the removed effects
+intensity leaves no preference key, dataset attribute or CSS branch. No
+Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
+`ket_words` write; residual real-device checks are listed in
+`qa/reports/t36-v9-corrections.md`.
+
+### COUNT-09 — Quick Test 30/50 for libraries and 30 for groups: validation, tiered selection, caps, shuffle and unchanged mistakes (R18)
+- Type: API/DB (Node test + real backend + `ket_words_test`). Priority: P0.
+- Steps: 1. `POST /api/sessions` library (`units`/`topics`/`roots`): `plannedCount` 10,
+   20, 30 and 50 return 201 with `scopeType=library`, `scopeId=all`, `plannedCount` =
+   requested, `entryIds` unique, sized exactly 30/50 and inside the library. 2. Library
+   invalid counts 5, 0, -1, 21, 25, 40, 51, 1000, "10"/"30"/"50", 10.5, 30.5, `"all"`,
+   `null`, missing → 400 VALIDATION_ERROR and no session rows created. 3. Group 30 on
+   unit-01 (58) → 30 unique group entries; group 30 on topic-14 (6) and prefixes (19)
+   resolves to 6/19 (min cap); group invalid counts 5, 0, 11, 21, 25, 31, 40, 50,
+   "10"/"30", 30.5, missing → 400. 4. Priority selection (staged progress rows in the
+   test DB): `roots` (104) with 8 New (two zero-seen rows) + 12 Learning + 84 Learned —
+   30 = 8 New + 12 Learning + 10 of 84 Learned in source order; 50 = 8 New + 12
+   Learning + 30 of 84 Learned; with `shuffle:true` the New tier stays first, Learning
+   second, Learned last, and the selection at the 20 tier boundary is identical to
+   `shuffle:false`. `unit-01` with 12 New + 18 Learning + 28 Learned — 30 = all 12 New
+   + all 18 Learning exactly (deterministic set), `shuffle:true` reorders only inside
+   the tiers, and a repeated 30 request selects the same set. 5. Group All/null and
+   group 10/20 behavior, shuffle inside tiers, and mistakes re-tests (all active
+   mistakes newest-first; shuffle randomizes the whole pool; learned/wrong rules) are
+   unchanged; `COUNT-05`, `COUNT-06`, `COUNT-08` remain green. 6. `server/API.md`
+   documents library 10/20/30/50, group 10/20/30/"all"/null, min(requested, size) and
+   the unchanged mistakes rules; no stale "10 or 20" rule remains.
+- Expected: the session API validates and resolves the new 30/50/30 counts from the
+  actual request, fills New → Learning → Learned with caps and tier-local shuffle, and
+  leaves all other scope/count rules untouched.
+- Evidence: `qa/tests/sessions-progress.test.mjs` (`[COUNT-05]`, `[COUNT-06]` extended),
+  `qa/tests/priority.test.mjs` (`[COUNT-08]` extended plus `[COUNT-09]`),
+  `qa/tests/docs-contract.test.mjs` (`[R18] server/API.md …`);
+  `qa/reports/t36-v9-corrections.md`; logs `qa/artifacts/logs/t36-api-*.log`.
+
+### UI-17 — Frontend Quick Test counts: library 10/20/30/50, group 10/20/30/All, URLs/payloads and cross-scope fallback (R18)
+- Type: Vitest/jsdom + source static checks (no browser). Priority: P0/P1.
+- Steps: 1. Open `/quick-test/{units,topics,roots}`: the launcher count group offers
+  10, 20, 30, 50 (no All); default Start href `/test/<bank>/all/en-zh?count=10`.
+  2. On `/quick-test/topics`, choose Spelling then 30/50/20: the Start link becomes
+   `/test/topics/all/spelling?count=30`, `?count=50`, then `?count=20&shuffle=0`
+   after toggling Shuffle off; starting 20 posts `plannedCount: 20`. 3. Launch
+   `/test/units/all/spelling?count=30&shuffle=0`, `/test/units/all/en-zh?count=50&shuffle=0`,
+   `/test/units/unit-01/en-zh?count=30&shuffle=0`, `/test/units/unit-01/en-zh?count=all&shuffle=0`,
+   `/test/topics/topic-14/en-zh?count=30&shuffle=0`: each shows `Question 1 of 30/50/30/58/6`
+   and posts exactly one session with `plannedCount` 30/50/30/"all"/30 and the matching
+  scope type/id; the mock resolves plannedCount to min(requested, available). 4. The
+  group launcher on `/units/unit-01` offers 10/20/30/All; library source uses
+  `{ value: 50 … }` only when `scopeId === 'all'` and All only for group scopes.
+  5. Cross-scope URLs: `/test/units/all/en-zh?count=all` and
+   `/test/units/unit-01/en-zh?count=50` normalize to `plannedCount: 10` and
+  `Question 1 of 10` (never send a rejected count). 6. `src/App.test.tsx`,
+  `src/lib/modes.ts` (`SESSION_COUNTS` 10/20/30/50, `GROUP_SESSION_COUNTS` 10/20/30,
+  `parseSessionCount`), `src/lib/api.ts` (`PlannedCount`) and `src/test/mockApi.ts` are
+  aligned; product Vitest stays green.
+- Expected: the UI offers and sends the new counts only in their valid scopes and
+  degrades invalid cross-scope URLs to 10 before calling the API.
+- Evidence: `qa/frontend/t26-ui.test.tsx` (`[UI-16]` updated), `qa/frontend/t36-ui.test.tsx`
+  (`R18 Quick Test 30/50 …`), `qa/frontend/t26-static.test.ts` (`UI-16 …` updated),
+  product `src/App.test.tsx` (`offers 10/20/30/All for group scopes … 10/20/30/50 …`);
+  `qa/reports/t36-v9-corrections.md`.
+
+### FX-05 — Single rich effects profile: intensity removed, particle-free routine answers, restored counts/shapes, fade fix, reduced motion and legacy Garden (R19)
+- Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
+- Steps: 1. `mapEffectEvent` with a legacy settings object carrying
+   `effectsIntensity:'calm'` equals the plain rich plan; the effects module exports no
+   `EFFECTS_INTENSITIES`/`isEffectsIntensity`/`DEFAULT_EFFECTS_INTENSITY`; unknown
+   events still throw. 2. Routine `answer.correct` → `['correct']`, `visual:null`,
+   haptic `correct`; `answer.wrong` → `['wrong']`, `visual:null`; `ui.tick` → press
+   visual with 0 particles and `buildEffectParticles` returns `[]`. 3. Counts:
+   combo 10/20/30/40 → 18/26/34/34 particles; full-bloom → 36; results
+   100/90/70/50/10 → 34/28/22/16/10; hard caps 40/24/3 remain; shapes are
+   petal/leaf/seed/sparkle; sizes/radii/travel/rotation/opacity and 42px press ring
+   CSS are present (static CSS checks in the product styles suite and QA focus). 4.
+   Reduced motion: milestone visuals `still:true` and clamped ≤8, press visual null,
+   sounds and haptics unchanged (still `['correct']`). 5. Preferences: no
+   `effects-intensity` key/dataset; stale stored `loud`/`calm`/`festive` is ignored
+   (no `<html>` attribute, no rewritten key, counts stay 14/18/36/34); Sound
+   effects/Ambient sound/Haptics toggles and storage-throw tolerance stay. 6. Account
+   menu: one Effects region with only the three checkboxes (no group/button named
+   Effects intensity / Calm / Standard / Festive); the hint text describes one fixed
+   rich profile; auto-play audio stays outside; no API call on any toggle. 7. Legacy
+   Word Garden `combo-celebration` still renders 14 petals; ambient shows 14 (4
+   static reduced); full-bloom one-time reveal and 1100 ms particle fade / 1.6 s combo
+   core remain; CSS has no `data-effects-intensity` selectors or calm/festive rules.
+- Expected: one fixed rich profile everywhere; no intensity preference/UI/CSS
+  remains; routine answers stay visually quiet; milestone counts and legacy effects
+  are restored and motion-safe.
+- Evidence: `qa/frontend/t31-effects-core.test.ts` (`R17 pure event → effect mapping`,
+  `R17 particle layout caps`), `qa/frontend/t31-effects-ui.test.tsx` (`R17 Effects
+  preferences`, `R17 runtime dispatch adapter`, `R17 account-menu Effects settings`,
+  `R17 quiz sound/haptic/visual integration`, `R17 SensoryLayer DOM and cleanup`,
+  `R17 AmbientParticles`), `qa/frontend/t31-effects-static.test.ts` (`R17/R19 …`),
+  product `src/effects.test.tsx`, `src/styles.test.ts`, `src/lib/effects.test.ts`;
+  `qa/reports/t36-v9-corrections.md`.
+
+### FX-06 — Restored/enriched synthesized sound families, noise layers, ambient loop and fallbacks (R19)
+- Type: Vitest/jsdom against the real audio module with the recording fake Web Audio graph + source static checks (no browser). Priority: P0/P1.
+- Steps: 1. Shared master: one context/master gain 0.75, unlock/resume, closed-context
+   recreation; every cue reuses it. 2. Retained approved cues: correct 329.63/392/493.88
+   sine at 0.1; soft-correct 293.66/369.99 quieter; UI tick 246.94/soft 220; wrong
+   246.94 → 196 descending. 3. Restored combo arpeggio: triangle notes at volume 0.095
+   — tier 10 = 523.25/659.25/783.99/1046.5 (4), tier 20 adds 1318.51/1567.98 (6), tier
+   30+ adds 1975.53/2349.32 (8), staggered starts, same volume each note. 4. Applause:
+   5 bandpass layers 1700/2300/1300/2900/1100 Hz from one 1.4 s noise buffer, gains
+   0.06–0.09 routed to master, no timers, plus sparkle 1046.5/1318.51/1567.98;
+   missing buffer/filter nodes fall back to the three high sparkles only. 5. Full bloom:
+   13 oscillators (5 bells × base+octave + 3 sine pad) at base 0.08, 2 noise swells
+   3200/1400 Hz; results: keep-going 392/440 (2), perfect 6 high notes + 3-note chord
+   (9), great 4 + chord (7), fair 2, triangle notes at richer velocity (×1.15), a
+   3600 Hz airy layer per tier + 1700 Hz cheer layer for perfect/great; all oscillators
+   start and stop later. 6. Ambient: level 0.055, looping 2 s grained wind buffer →
+   720 Hz lowpass → gain → master with fade-in, same bed reused on restart, 5200 ms
+   chirps only while running/visible, pause fades to 0.0001 and clears timer, resume
+   fades to 0.055, stop/reset free state/source and clear timers. 7. Fallbacks: no
+   AudioContext → unsupported; broken factories/constructor → failed/false; no throw;
+   `resetAudioSession` closes; source has no recorded assets/fetch/speech/mp3 etc.
+- Expected: the approved low cues are unchanged, the requested families are restored
+  to their higher/richer/noisier character, and every path still degrades safely.
+- Evidence: `qa/frontend/t31-effects-core.test.ts` (`R17 sound engine: shared context
+  and master bus`, `R17 sound engine: synthesized cue families`, `R17 sound engine:
+  graceful fallbacks`, `R17 ambient sound loop`), `qa/frontend/t31-effects-static.test.ts`
+  (`R17 shared sound engine architecture`), product `src/lib/audio.test.ts`;
+  `qa/reports/t36-v9-corrections.md`.
+
+### UI-18 — FULL LIST Chinese visibility hides/shows the POS/word-type badge with the clue; EN/中文 copy/ARIA; English/status unaffected (R20)
+- Type: Vitest/jsdom + source/CSS static checks (no browser). Priority: P0/P1.
+- Steps: 1. Default FULL LIST row shows term, audio, clue and POS badge, status
+   `Learned` and streak pips. 2. Click the Chinese global switch (EN accessible name
+   "Hide Chinese and word type"): the clue and `.pos-badge` disappear from every row;
+   the English term/audio, status and streak pips remain; the En switch stays
+   `aria-pressed=true`. 3. Per-row reveal ("Reveal Chinese and word type") restores
+   BOTH clue and `.pos-badge` on that row only; its hide control removes both again.
+   Reveal two rows then flip the global switch twice: all per-row Chinese reveals
+   reset and every badge/clue is hidden, then shown again. 4. English behavior stays
+   independent (hide English removes term + audio; per-row reveal/re-hide; global
+   reset). 5. Search with hidden English still finds clues; Learned/New/All filters,
+   status, streak pips stay intact. 6. Switch to 中文: group ARIA
+   "显示或隐藏英文和中文（含词性）", buttons 隐藏中文和词性 / 显示中文和词性, reveal
+   显示该词条中文和词性; EN copy "Show or hide English and Chinese, including the word
+   type" / "Hide Chinese and word type". Source: the badge is gated by
+   `{chineseVisible && entry.pos.length > 0 && (` (no unconditional POS render);
+   glossary markup keeps the reveal button in the same branch.
+- Expected: Chinese visibility controls both the clue and POS badge consistently,
+  per-row and globally, without changing English, status, streak, search or filters.
+- Evidence: `qa/frontend/t26-ui.test.tsx` (`[UI-15] …` updated), `qa/frontend/t26-static.test.ts`
+  (`hides audio with English, hides POS with Chinese …`, i18n copy checks), product
+  `src/App.test.tsx` FULL LIST test and `src/i18n/i18n.test.tsx`;
+  `qa/reports/t36-v9-corrections.md`.
+
+### VOICE-01 — Female-first English voice selection (en-GB first), male exclusion/fallbacks, async discovery, prime/manual/auto-play, rate 0.85 (R21)
+- Type: Vitest/jsdom against the real speech module with a fake SpeechSynthesis/SpeechSynthesisUtterance + source checks (no browser). Priority: P0/P1.
+- Steps: 1. `pickEnglishVoice` with [Daniel en-GB, Samantha en-US, Kate en-GB, English
+   en-GB] → Kate (female en-GB); with no female en-GB → Samantha (female en-US);
+   with no female en-GB/en-US → female en-AU Karen; "Google UK English Female" beats
+   "Google UK English Male"; "English Female", Zira, Moira are recognized. 2. For
+   each of Daniel, Alex, Fred, David, Mark, George, Guy, Ryan, Christopher, Eric,
+   Brian, Roger, Steffan: only that known male + an unknown-gender en-GB + unknown
+   en-US → the en-GB unknown voice wins (never the male); male-only lists → null;
+   "Male" marker excluded; no English voices → null. 3. Token matching: "Alexa",
+   "Daniela" are unknown (not male), and a voiceURI containing "Kate" is female.
+   4. `speakWord('apple')` with the female list selects Kate, lang en-GB, rate 0.85,
+   cancels once and resumes; a second call cancels again and reuses Kate. 5. With
+   only known male voices, `primeSpeech()` speaks one silent (volume 0, rate 1)
+   utterance with voice unset and lang en-GB, is idempotent, and `speakWord` keeps
+   voice unset with en-GB/rate 0.85. 6. Async: empty `getVoices()` subscribes to
+   `voiceschanged`; after the event supplies a female voice, the next speakWord uses
+   it. 7. Prime-once and manual/auto-play reuse: silent prime then speakWord keeps
+   the same Kate voice; source wiring: AudioUnlock primes on the first gesture
+   (pointerdown/touchstart/mousedown/keydown/click), AudioButton calls speakWord
+   (disabled when unsupported), QuizPage auto-speaks en-zh only when auto-play is on
+   and `canSpeak()`; missing SpeechSynthesis → canSpeak false / prime false /
+   speakWord false, throwing engine → false without throwing; no audio assets/fetch;
+   the code documents the browser gender-metadata limitation and heuristic lists.
+- Expected: a known female English voice is preferred (en-GB first), male voices are
+  never explicitly chosen, unknown/male-only/no-English cases fall back as specified,
+  and the rest of the speech lifecycle is unchanged.
+- Evidence: `qa/frontend/t36-voice.test.ts` (10 tests), product `src/lib/speech.test.ts`,
+  `src/App.test.tsx` auto-play and first-gesture tests; `qa/reports/t36-v9-corrections.md`.
+
+### GUEST-01 — Shared guest account migration: exact row/hash/defaults, idempotency, conflicts, login by username/email, shared data, registration collisions (R22)
+- Type: API/DB (Node test + real backend + `ket_words_test` + isolated `ket_words_test_guest_*` scratch DBs). Priority: P0.
+- Steps: 1. On the migrated test DB: `schema_migrations` records 003 once; exactly one
+   row has username guest / email guest@guest.com / reserved id
+   b33293d5-21fc-4a30-927b-a9a2d167e16c; `auto_play_audio=0`, `default_mode='en-zh'`;
+   `password_hash` is bcrypt `$2b$10$…` cost 10, `bcrypt.compare('12345678', hash)` true
+   and near-miss/other passwords false. 2. Login with identifier guest, guest@guest.com,
+   GUEST and Guest@Guest.com + 12345678 → 200, same user id, normal user JSON; /me
+   works; wrong password → 401 INVALID_CREDENTIALS and no session. 3. Two independent
+   sessions PATCH/read the same settings and one session's correct answer is visible in
+   the other's and a third session's `/api/progress`; restore defaults. 4. Hand-run the
+   003 SQL after setting the guest's autoPlayAudio=true/defaultMode=spelling → row
+   unchanged (settings preserved), user count unchanged; re-run `pnpm db:migrate` →
+   exit 0 "0 migration(s) applied, 3 already applied", row unchanged, 003 still once;
+   restore defaults. 5. Register attempts with username guest/Guest or email
+   guest@guest.com/GUEST@GUEST.COM → 409 USERNAME_TAKEN/EMAIL_TAKEN, no new user.
+   6. Scratch DBs migrated only through 001/002: pre-existing account with username
+   "Guest", with email "GUEST@guest.com", or using the reserved id → `pnpm db:migrate`
+   exits non-zero naming 003 and uq_users_username / uq_users_email / PRIMARY, does not
+   record 003, leaves the existing row byte-identical (auto_play_audio=1, zh-en), and
+   inserts no guest row. 7. Scratch clean DB → migrate applies 003 once
+   ("1 migration(s) applied, 2 already applied"), guest row exact + bcrypt valid; after
+   changing guest settings in SQL, rerun reports "0 migration(s) applied, 3 already
+   applied" and preserves the changes and single user. 8. Migration SQL is INSERT-only
+   (`INSERT … SELECT … WHERE NOT EXISTS`), no ALTER/CREATE/DROP/UPDATE/DELETE; docs
+   describe credentials/idempotency/conflict/no schema change.
+- Expected: the shared guest is provisioned once and safely, authenticates by username
+  or email with the exact password, shares one row across sessions, fails clearly on
+  unique conflicts without overwriting anyone, and normal registration collisions
+  follow existing uniqueness rules.
+- Evidence: `qa/tests/guest.test.mjs` (7 tests), `qa/tests/docs-contract.test.mjs`
+  (`[R22]`), `server/migrations/003_guest_account.sql`, `server/API.md`;
+  `qa/reports/t36-v9-corrections.md`; logs `qa/artifacts/logs/t36-api-*.log`.
+
+### GUEST-02 — Login GUEST ENTRY below Sign In (direct login, busy/error, EN/ZH) and no signed-in email display while forms/API keep email (R22)
+- Type: Vitest/jsdom (real app + MockApi) + source checks (no browser). Priority: P0/P1.
+- Steps: 1. Open `/login`: `Sign in` button is followed immediately
+   (`nextElementSibling`) by the native `GUEST ENTRY` button (type=button, enabled, no
+   aria-busy), with the hint "Signs in to the shared guest account; guest progress is
+   shared."; username/email and password fields stay empty. 2. Click GUEST ENTRY →
+   home; one `POST /api/auth/login` with exactly `{identifier:'guest',password:'12345678'}`;
+   `MockApi` mirrors migration 003 by auto-provisioning guest / guest@guest.com /
+   12345678; logged-in user is `user-guest`, email still in API data; nothing in
+   `document.body.textContent`/`innerHTML` or the opened account panel contains
+   guest@guest.com; seeded progress is visible on the shared guest row. 3. Sign out,
+   GUEST ENTRY again → same `user-guest` id and same shared progress. 4. With language
+   zh: button 访客进入, subtitle 使用共享访客账户登录；访客进度为共享数据。; a queued 401 →
+   alert 用户名/邮箱或密码不正确，请重试。; no "请输入用户名或邮箱。"/"请输入密码。" field errors;
+   button re-enabled without aria-busy; login request body is still the guest
+   credentials. 5. Gate the login fetch: clicking shows `Entering guest…` button
+   disabled with `aria-busy=true` and `Signing in…` disabled; release → home as guest.
+   6. Signed-in normal account (`alice@example.com`): home + open account panel show
+   username but never the email; API user still has it. 7. Register through the form:
+   Email input is type=email and retains the typed value before submit; after account
+   creation home + account panel never contain the email; all signed-in
+   components/pages source (excluding Login/Register) does not read `.email` or
+   render an email literal; LoginPage still holds GUEST_CREDENTIALS and RegisterPage
+   keeps its email field.
+- Expected: GUEST ENTRY is directly under Sign In, signs in with the shared guest
+  account through the normal login flow with busy/error/localized states, and no
+  signed-in page displays the user's email while auth forms and API data keep it.
+- Evidence: `qa/frontend/t36-ui.test.tsx` (`R22 GUEST ENTRY on the login page`,
+  `R22 no signed-in page displays the user email`), product `src/App.test.tsx`
+  (guest/email tests), `src/test/mockApi.ts`; `qa/reports/t36-v9-corrections.md`.
+
+### v9 verification run (t36)
+- Product `pnpm test`: **16 files / 207 tests pass** on the final rerun. The first
+  full run had one transient failure in `src/i18n/i18n.test.tsx` (document title still
+  "正在加载你的词库…" instead of "首页"); the file passed alone (14/14) and the full suite
+  passed on rerun. Recorded as low observation O1 in the t36 report; not caused by the
+  QA edits.
+- QA-owned suite: `pnpm exec vitest run --config qa/frontend/vitest.config.ts` → **7
+  files / 140 tests pass** (`t26-ui` 5, `t26-static` 15, `t31-effects-core` 43,
+  `t31-effects-ui` 31, `t31-effects-static` 28, `t36-ui` 8, `t36-voice` 10).
+- API/DB suite against the real backend + `ket_words_test`: `node
+  qa/tools/run-api-tests.mjs` → **13 files / 66 tests, 66 pass, 0 fail**, `ket_words`
+  unchanged before/after; guest conflict/idempotency scenarios verified on transient
+  `ket_words_test_guest*` scratch databases (dropped afterwards).
+- `pnpm typecheck` exit 0; `pnpm build` exit 0 (index-CM7_I0q8.css 98.72 kB /
+  index-eUtydC9F.js 426.18 kB); `pnpm typecheck:server` exit 0; `pnpm build:server`
+  exit 0.
+- `node qa/tools/check-plan.mjs` → **22/22 requirements, 109 cases, E01–E33, PLAN
+  CHECK PASS**; `node qa/tools/check-guards.mjs` → **GUARDS PASS (28 checks)**;
+  `node qa/tools/reset-test-db.mjs` → **RESET PASS** (3 libraries / 76 groups / 2,843
+  entries; 003 applied; `ket_words` unchanged; `ket_words_test` ready).
+- No Playwright/Chromium/e2e run, no screenshot regeneration, no `docs/**` or
+  `server/**` edits by t36; `ket_words` untouched and `ket_words_test` reset. Residual
+  real-device checks and the two low observations (O1 product i18n test flake, O2
+  library cap not directly observable with seeded data) are listed in
+  `qa/reports/t36-v9-corrections.md`.

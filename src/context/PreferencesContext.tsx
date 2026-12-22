@@ -7,14 +7,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { isEffectsIntensity, type EffectsIntensity } from '../lib/effects';
 
 export type Theme = 'dark' | 'light';
-export type { EffectsIntensity };
 
 const THEME_KEY = 'ket-words:theme';
 const BACKGROUND_SOUND_KEY = 'ket-words:background-sound';
-const EFFECTS_INTENSITY_KEY = 'ket-words:effects-intensity';
 const AMBIENT_SOUND_KEY = 'ket-words:ambient-sound';
 const HAPTICS_KEY = 'ket-words:haptics';
 
@@ -22,7 +19,6 @@ const HAPTICS_KEY = 'ket-words:haptics';
 export const PREFERENCE_KEYS = {
   theme: THEME_KEY,
   backgroundSound: BACKGROUND_SOUND_KEY,
-  effectsIntensity: EFFECTS_INTENSITY_KEY,
   ambientSound: AMBIENT_SOUND_KEY,
   haptics: HAPTICS_KEY,
 } as const;
@@ -43,16 +39,6 @@ function readBackgroundSound(): boolean {
     return window.localStorage.getItem(BACKGROUND_SOUND_KEY) !== '0';
   } catch {
     return true;
-  }
-}
-
-function readEffectsIntensity(): EffectsIntensity {
-  if (typeof window === 'undefined') return 'standard';
-  try {
-    const stored = window.localStorage.getItem(EFFECTS_INTENSITY_KEY);
-    return isEffectsIntensity(stored) ? stored : 'standard';
-  } catch {
-    return 'standard';
   }
 }
 
@@ -98,9 +84,6 @@ interface PreferencesContextValue {
   toggleBackgroundSound: () => void;
   /** The same switch under its clearer UI name ("Sound effects"). */
   soundEffects: boolean;
-  /** Visual/audio richness: calm, standard (default) or festive. */
-  effectsIntensity: EffectsIntensity;
-  setEffectsIntensity: (intensity: EffectsIntensity) => void;
   /** Opt-in ambient wind/chirp loop (default off). */
   ambientSound: boolean;
   setAmbientSound: (enabled: boolean) => void;
@@ -120,16 +103,15 @@ interface PreferencesProviderProps {
 }
 
 /**
- * Device-level UI preferences: theme, feedback/game sounds, effect intensity,
- * ambient sound and haptics. These are stored in localStorage (not account
- * data) and the theme/intensity are mirrored on <html> so every screen —
- * including the auth shell and quiz shell — shares the same presentation.
+ * Device-level UI preferences: theme, feedback/game sounds, ambient sound and
+ * haptics. These are stored in localStorage (not account data) and the theme
+ * is mirrored on <html> so every screen — including the auth shell and quiz
+ * shell — shares the same presentation. The sensory effects always use one
+ * fixed rich profile; there is no intensity preference.
  */
 export function PreferencesProvider({ children }: PreferencesProviderProps) {
   const [theme, setThemeState] = useState<Theme>(readTheme);
   const [backgroundSound, setBackgroundSoundState] = useState<boolean>(readBackgroundSound);
-  const [effectsIntensity, setEffectsIntensityState] =
-    useState<EffectsIntensity>(readEffectsIntensity);
   const [ambientSound, setAmbientSoundState] = useState<boolean>(readAmbientSound);
   const [hapticsSupported] = useState<boolean>(detectHapticsSupport);
   const [haptics, setHapticsState] = useState<boolean>(() => readHaptics(detectHapticsSupport()));
@@ -146,15 +128,6 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'light' ? '#faf9ff' : '#111827');
   }, [theme]);
-
-  useEffect(() => {
-    document.documentElement.dataset.effectsIntensity = effectsIntensity;
-    try {
-      window.localStorage.setItem(EFFECTS_INTENSITY_KEY, effectsIntensity);
-    } catch {
-      // Storage can be unavailable; the in-memory preference still works.
-    }
-  }, [effectsIntensity]);
 
   useEffect(() => {
     try {
@@ -193,10 +166,6 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
     () => setBackgroundSoundState((current) => !current),
     [],
   );
-  const setEffectsIntensity = useCallback(
-    (next: EffectsIntensity) => setEffectsIntensityState(next),
-    [],
-  );
   const setAmbientSound = useCallback((enabled: boolean) => setAmbientSoundState(enabled), []);
   const toggleAmbientSound = useCallback(
     () => setAmbientSoundState((current) => !current),
@@ -214,8 +183,6 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
       setBackgroundSound,
       toggleBackgroundSound,
       soundEffects: backgroundSound,
-      effectsIntensity,
-      setEffectsIntensity,
       ambientSound,
       setAmbientSound,
       toggleAmbientSound,
@@ -231,8 +198,6 @@ export function PreferencesProvider({ children }: PreferencesProviderProps) {
       backgroundSound,
       setBackgroundSound,
       toggleBackgroundSound,
-      effectsIntensity,
-      setEffectsIntensity,
       ambientSound,
       setAmbientSound,
       toggleAmbientSound,

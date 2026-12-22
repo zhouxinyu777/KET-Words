@@ -2,7 +2,54 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
-> **v8 addendum (2026-12-22, t30/t31 — Sensory Garden effects layer, R17):** the
+> **t41 addendum (2026-12-22 — independent verification of t40 F1/F3 + F2 traceability
+> cleanup, no Playwright):** `qa/frontend/t41-quick-test-copy.test.tsx` (4 tests) renders
+> `/quick-test/units|topics|roots` in EN and ZH with the real app + MockApi and proves the
+> rendered count buttons equal `SESSION_COUNTS` (10/20/30/50), the hint is the current
+> localized copy, the removed "10 or 20" wording cannot render, and the group launcher
+> uses `GROUP_SESSION_COUNTS` + All (10/20/30/All, never 50). `qa/tests/docs-contract.test.mjs`
+> now checks the i18n catalogs (not the old QuickTestPage comment), the constant
+> derivation, and that the R17 row / FX-01…FX-04 headings / E27 row are marked
+> **SUPERSEDED** (further intensity claims must be marked superseded/removed/ignored);
+> it also guards the updated Chinese hint in the legacy e2e spec. The v8 addendum below
+> and `qa/reports/t31-sensory-garden.md` are historical records. Final QA frontend
+> **8 files / 144 tests**; docs-contract **5 tests**; no browser automation/e2e/screenshots;
+> evidence in `qa/reports/t41-verify-hint-constants.md` and `qa/artifacts/t41-*`.
+>
+> **v9 addendum (2026-12-22, t34/t35/t36/t39 — Quick Test 30/50, single rich effects
+> profile, restored sound/particles, Chinese POS badge, female-first voice, guest
+> entry/email privacy, R18–R22):** the traceability matrix/plan now cover **R18**
+> (whole-library Quick Test 10/20/30/50, group 10/20/30/All, mistakes unchanged,
+> min(requested, available), tiered selection/shuffle), **R19** (effects intensity
+> removed, one fixed rich profile, particle-free routine answers, restored counts
+> 18/26/34 · 36 · 34/28/22/16/10, restored CSS/fade fix, restored/enriched combo
+> arpeggio, applause, full-bloom, results and ambient sound, fallbacks), **R20** (FULL
+> LIST Chinese visibility hides/shows the POS/word-type badge with the clue; per-row
+> reveals and global reset), **R21** (female-first English voice: en-GB priority,
+> allowlist/male exclusion, unknown/male-only/no-English fallbacks, async voices,
+> prime/manual/auto-play, rate 0.85) and **R22** (guest migration 003 exact row/bcrypt,
+> idempotency/conflict handling, login by username/email, shared guest data, GUEST
+> ENTRY below Sign In with busy/error/EN-ZH states, no signed-in email display) —
+> alongside R1–R17 (`node qa/tools/check-plan.mjs` → **22/22 requirements, 109 cases,
+> E01–E33**). QA-owned `qa/frontend/` grew with **t36-ui.test.tsx** (8 tests: guest
+> entry, email privacy, Quick Test payloads) and **t36-voice.test.ts** (10 tests: real
+> speech module + fake SpeechSynthesis), and the pre-existing t26/t31 files were
+> updated to the v9 contract with additional restoration checks — final QA frontend
+> suite **7 files / 140 tests** pass. API/DB suite adds **guest.test.mjs** (7) and
+> **docs-contract.test.mjs** (3), and extends sessions/priority/data/default-mode —
+> final **13 files / 66 tests** pass against the real backend + `ket_words_test`
+> (including transient `ket_words_test_guest*` conflict DBs, dropped after use).
+> Product `pnpm test` **16 files / 207 tests** pass (one transient i18n title-race
+> failure on the first full run; file passed alone and the suite passed on rerun — low
+> observation O1); `pnpm typecheck`, `pnpm typecheck:server`, `pnpm build` and
+> `pnpm build:server` exit 0; plan 22/22 / 109 cases / E01–E33; guards 28 checks;
+> `node qa/tools/reset-test-db.mjs` RESET PASS. **No Playwright/Chromium/e2e run, no
+> screenshot refresh, no `docs/**` or `server/**` edits by QA.** Evidence:
+> `qa/reports/t36-v9-corrections.md`, logs `qa/artifacts/logs/t36-*.log`;
+> real-device residuals and low observations are recorded there.
+>
+> **v8 addendum (2026-12-22, t30/t31 — Sensory Garden effects layer, R17) — HISTORICAL,
+> SUPERSEDED in v9 by the single rich effects profile (R19 / FX-05 / FX-06 / E30):** the
 > traceability matrix/plan now cover **R17** (device-local Effects settings: intensity
 > Calm/Standard/Festive default Standard, ambient sound off, haptics on only where the
 > Vibration API exists; the existing `ket-words:background-sound` key/meaning preserved as

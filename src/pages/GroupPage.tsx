@@ -38,8 +38,9 @@ interface EntryRowProps {
 /**
  * One FULL LIST row. English and Chinese have independent global switches,
  * and each hidden field is itself the per-row reveal/hide control. While the
- * English field is hidden its audio button is hidden with it; the word-type
- * badge stays visible even when the Chinese clue is hidden.
+ * English field is hidden its audio button is hidden with it. The word-type
+ * (POS) badge belongs to the Chinese field: hiding Chinese hides the badge
+ * with the clue, and revealing that row reveals (or re-hides) both together.
  */
 function EntryRow({
   entry,
@@ -96,7 +97,7 @@ function EntryRow({
       </div>
 
       <div className="gloss entry-row__gloss">
-        {entry.pos.length > 0 && (
+        {chineseVisible && entry.pos.length > 0 && (
           <span className="gloss__pos">
             <span className="pos-badge">{entry.pos.join('/')}.</span>
           </span>

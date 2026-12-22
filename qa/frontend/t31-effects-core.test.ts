@@ -7,11 +7,9 @@ import {
   EFFECT_COOLDOWNS,
   EFFECT_HOLD_MS,
   EFFECT_PRIORITIES,
-  EFFECTS_INTENSITIES,
   getAmbientParticleCount,
   getComboTier,
   getResultsTier,
-  isEffectsIntensity,
   mapEffectEvent,
   MAX_ACTIVE_VISUAL_EFFECTS,
   MAX_AMBIENT_PARTICLES,
@@ -21,12 +19,14 @@ import {
   type EffectSettings,
 } from '../../src/lib/effects';
 import { canVibrate, getHapticPattern, vibrate } from '../../src/lib/haptics';
+import * as effectsModule from '../../src/lib/effects';
 
 /**
- * Independent QA verification for the v8 "Sensory Garden" effects layer (t31,
- * R17). This file is browser-free: it drives the real pure effect mapper and
- * rate limiter, the real haptics module and the real synthesized audio engine
- * against a recording fake AudioContext. No Playwright/Chromium is used.
+ * Independent QA verification for the Sensory Garden effects layer (t31, R17;
+ * v9 single rich profile corrections in t36, R19). This file is browser-free:
+ * it drives the real pure effect mapper and rate limiter, the real haptics
+ * module and the real synthesized audio engine against a recording fake
+ * AudioContext. No Playwright/Chromium is used.
  */
 
 /* --------------------------------------------------------------------------
@@ -206,6 +206,10 @@ function volumeOf(oscillator: FakeOscillatorNode): number {
   return gainOf(oscillator).gain.firstRamp()?.value ?? Number.NaN;
 }
 
+function volumeOfGain(gain: FakeGainNode): number {
+  return gain.gain.firstRamp()?.value ?? Number.NaN;
+}
+
 /** Gains that are wired straight to the context destination: the master bus. */
 function masterGains(context: FakeAudioContext): FakeGainNode[] {
   return context.gains.filter((gain) => gain.connections.includes(context.destination));
@@ -236,7 +240,6 @@ afterEach(() => {
 
 const standard: EffectSettings = {
   soundEffects: true,
-  effectsIntensity: 'standard',
   haptics: true,
   reducedMotion: false,
 };
@@ -287,15 +290,22 @@ describe('R17 pure event → effect mapping', () => {
     );
   });
 
-  it('defines the default intensity and guards corrupted values', () => {
-    expect(EFFECTS_INTENSITIES).toEqual(['calm', 'standard', 'festive']);
-    expect(isEffectsIntensity('calm')).toBe(true);
-    expect(isEffectsIntensity('standard')).toBe(true);
-    expect(isEffectsIntensity('festive')).toBe(true);
-    expect(isEffectsIntensity('Standard')).toBe(false);
-    expect(isEffectsIntensity('extreme')).toBe(false);
-    expect(isEffectsIntensity(null)).toBe(false);
-    expect(isEffectsIntensity(undefined)).toBe(false);
+  it('has one fixed rich profile: no intensity API, and legacy stored values are ignored', () => {
+    expect('EFFECTS_INTENSITIES' in effectsModule).toBe(false);
+    expect('isEffectsIntensity' in effectsModule).toBe(false);
+    expect('DEFAULT_EFFECTS_INTENSITY' in effectsModule).toBe(false);
+    // A legacy settings object that still carries an intensity field gets the
+    // same single rich profile (the stale value is ignored).
+    const legacy = { ...standard, effectsIntensity: 'calm' } as unknown as EffectSettings;
+    expect(mapEffectEvent(eventFor('combo.milestone'), legacy)).toEqual(
+      mapEffectEvent(eventFor('combo.milestone'), standard),
+    );
+    expect(mapEffectEvent(eventFor('results.complete'), legacy)).toEqual(
+      mapEffectEvent(eventFor('results.complete'), standard),
+    );
+    expect(mapEffectEvent({ type: 'answer.correct' }, legacy)).toEqual(
+      mapEffectEvent({ type: 'answer.correct' }, standard),
+    );
     expect(() =>
       mapEffectEvent({ type: 'not-an-event' } as unknown as EffectEvent, standard),
     ).toThrow(/Unknown effect event/);
@@ -323,68 +333,52 @@ describe('R17 pure event → effect mapping', () => {
     }
   });
 
-  it('makes Calm quiet and static without silencing the game', () => {
-    const calm = settings({ effectsIntensity: 'calm' });
-
-    const correct = mapEffectEvent({ type: 'answer.correct' }, calm);
-    expect(correct.sounds).toEqual(['correct-soft']);
+  it('uses the single rich profile: routine answers stay particle-free, milestones use restored counts', () => {
+    const correct = mapEffectEvent({ type: 'answer.correct' }, standard);
+    expect(correct.sounds).toEqual(['correct']);
     expect(correct.visual).toBeNull();
     expect(correct.haptic).toBe('correct');
 
-    const wrong = mapEffectEvent({ type: 'answer.wrong' }, calm);
+    const wrong = mapEffectEvent({ type: 'answer.wrong' }, standard);
     expect(wrong.sounds).toEqual(['wrong']);
     expect(wrong.visual).toBeNull();
 
-    // A press ripple is motion-only and is dropped entirely in Calm.
-    const tick = mapEffectEvent({ type: 'ui.tick' }, calm);
+    // The press cue is a ring only (no particles) and is still part of the plan.
+    const tick = mapEffectEvent({ type: 'ui.tick' }, standard);
     expect(tick.sounds).toEqual(['ui-tick']);
-    expect(tick.visual).toBeNull();
+    expect(tick.visual).toMatchObject({ kind: 'press', still: false, particles: 0 });
+    expect(buildEffectParticles(tick.visual!, 1)).toEqual([]);
 
-    // The milestone stays audible but drops the applause layer and caps petals.
-    for (const combo of [10, 20, 30, 40]) {
-      const plan = mapEffectEvent({ type: 'combo.milestone', combo }, calm);
-      expect(plan.sounds).toEqual(['combo-arpeggio']);
-      expect(plan.visual).toMatchObject({ still: true });
-      expect(plan.visual!.particles).toBeLessThanOrEqual(8);
+    // Milestones always include both the arpeggio and applause layers.
+    for (const [combo, particles] of [
+      [10, 18],
+      [20, 26],
+      [30, 34],
+      [40, 34],
+    ] as const) {
+      const plan = mapEffectEvent({ type: 'combo.milestone', combo }, standard);
+      expect(plan.sounds, `combo ${combo}`).toEqual(['combo-arpeggio', 'applause']);
+      expect(plan.visual).toMatchObject({ kind: 'combo', still: false, particles });
     }
 
-    const bloom = mapEffectEvent({ type: 'garden.full-bloom' }, calm);
+    const bloom = mapEffectEvent({ type: 'garden.full-bloom' }, standard);
     expect(bloom.sounds).toEqual(['full-bloom']);
-    expect(bloom.visual).toMatchObject({ still: true });
-    expect(bloom.visual!.particles).toBeLessThanOrEqual(8);
+    expect(bloom.visual).toMatchObject({ kind: 'full-bloom', still: false, particles: 36 });
 
-    const results = mapEffectEvent({ type: 'results.complete', accuracy: 100 }, calm);
-    expect(results.sounds).toEqual(['results-fanfare']);
-    expect(results.visual).toMatchObject({ still: true });
-    expect(results.visual!.particles).toBeLessThanOrEqual(8);
+    for (const [accuracy, particles] of [
+      [100, 34],
+      [90, 28],
+      [70, 22],
+      [50, 16],
+      [10, 10],
+    ] as const) {
+      const results = mapEffectEvent({ type: 'results.complete', accuracy }, standard);
+      expect(results.sounds, `accuracy ${accuracy}`).toEqual(['results-fanfare']);
+      expect(results.visual).toMatchObject({ kind: 'results', still: false, particles });
+    }
   });
 
-  it('makes Festive richer but never above the hard particle caps', () => {
-    const festive = settings({ effectsIntensity: 'festive' });
-    const standardCombo = mapEffectEvent({ type: 'combo.milestone', combo: 10 }, standard);
-    const festiveCombo = mapEffectEvent({ type: 'combo.milestone', combo: 10 }, festive);
-    expect(festiveCombo.visual!.still).toBe(false);
-    expect(festiveCombo.visual!.particles).toBeGreaterThan(standardCombo.visual!.particles);
-    expect(festiveCombo.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
-
-    // Press ripple returns in Festive (standard as well), unlike Calm. Festive
-    // reports the richer particle count, but the layer still renders a press as
-    // a ring only (buildEffectParticles returns [] for kind 'press').
-    expect(mapEffectEvent({ type: 'ui.tick' }, festive).visual).toMatchObject({
-      kind: 'press',
-      still: false,
-    });
-    expect(mapEffectEvent({ type: 'ui.tick' }, standard).visual).toMatchObject({
-      kind: 'press',
-      particles: 0,
-    });
-    expect(
-      buildEffectParticles(
-        mapEffectEvent({ type: 'ui.tick' }, festive).visual!,
-        1,
-      ),
-    ).toEqual([]);
-
+  it('keeps the hard particle caps and a press visual that renders a ring only', () => {
     for (const type of ['combo.milestone', 'garden.full-bloom', 'results.complete'] as const) {
       const event: EffectEvent =
         type === 'combo.milestone'
@@ -392,20 +386,18 @@ describe('R17 pure event → effect mapping', () => {
           : type === 'results.complete'
             ? { type, accuracy: 100 }
             : { type };
-      const plan = mapEffectEvent(event, festive);
-      expect(plan.visual!.particles, `${type} festive cap`).toBeLessThanOrEqual(MAX_PARTICLES);
+      const plan = mapEffectEvent(event, standard);
+      expect(plan.visual!.particles, `${type} cap`).toBeLessThanOrEqual(MAX_PARTICLES);
       expect(plan.visual!.particles).toBeGreaterThan(0);
     }
-    expect(mapEffectEvent({ type: 'answer.correct' }, festive).visual).toBeNull();
-    expect(mapEffectEvent({ type: 'answer.wrong' }, festive).visual).toBeNull();
-    // Festive adds a small, bounded amount even to the largest moments.
-    expect(mapEffectEvent({ type: 'garden.full-bloom' }, festive).visual!.particles).toBe(22);
-    expect(
-      mapEffectEvent({ type: 'results.complete', accuracy: 100 }, festive).visual!.particles,
-    ).toBe(18);
+    const tick = mapEffectEvent({ type: 'ui.tick' }, standard).visual!;
+    expect(tick).toMatchObject({ kind: 'press', still: false, particles: 0 });
+    expect(buildEffectParticles(tick, 1)).toEqual([]);
+    expect(mapEffectEvent({ type: 'answer.correct' }, standard).visual).toBeNull();
+    expect(mapEffectEvent({ type: 'answer.wrong' }, standard).visual).toBeNull();
   });
 
-  it('turns motion into still clusters under prefers-reduced-motion, even in Festive', () => {
+  it('turns motion into still clusters under prefers-reduced-motion while sounds stay intact', () => {
     const reduced = settings({ reducedMotion: true });
     for (const type of EVENT_TYPES) {
       const plan = mapEffectEvent(eventFor(type), reduced);
@@ -420,20 +412,16 @@ describe('R17 pure event → effect mapping', () => {
       expect(plan.haptic).not.toBeNull();
     }
 
-    const reducedFestive = settings({ reducedMotion: true, effectsIntensity: 'festive' });
-    const bloom = mapEffectEvent({ type: 'garden.full-bloom' }, reducedFestive);
-    expect(bloom.visual).toMatchObject({ still: true });
-    expect(bloom.visual!.particles).toBeLessThanOrEqual(8);
-    expect(mapEffectEvent({ type: 'ui.tick' }, reducedFestive).visual).toBeNull();
+    const reducedCombo = mapEffectEvent({ type: 'combo.milestone', combo: 30 }, reduced);
+    expect(reducedCombo.visual).toMatchObject({ still: true });
+    expect(reducedCombo.visual!.particles).toBeLessThanOrEqual(8);
+    expect(mapEffectEvent({ type: 'ui.tick' }, reduced).visual).toBeNull();
 
-    // Sound is a separate channel: Calm's soft success sound still survives
-    // reduced motion.
-    expect(
-      mapEffectEvent(
-        { type: 'answer.correct' },
-        settings({ reducedMotion: true, effectsIntensity: 'calm' }),
-      ).sounds,
-    ).toEqual(['correct-soft']);
+    // Sound is a separate channel: the regular cue families (including the
+    // main success chime) survive reduced motion unchanged.
+    const reducedCorrect = mapEffectEvent({ type: 'answer.correct' }, reduced);
+    expect(reducedCorrect.sounds).toEqual(['correct']);
+    expect(reducedCorrect.haptic).toBe('correct');
   });
 
   it('tiers combo and results visuals consistently with the displayed tiers', () => {
@@ -447,9 +435,9 @@ describe('R17 pure event → effect mapping', () => {
 
     const comboPlan = (combo: number) =>
       mapEffectEvent({ type: 'combo.milestone', combo }, standard);
-    expect(comboPlan(10).visual).toMatchObject({ kind: 'combo', tier: '10', particles: 8 });
-    expect(comboPlan(20).visual).toMatchObject({ kind: 'combo', tier: '20', particles: 12 });
-    expect(comboPlan(30).visual).toMatchObject({ kind: 'combo', tier: '30', particles: 16 });
+    expect(comboPlan(10).visual).toMatchObject({ kind: 'combo', tier: '10', particles: 18 });
+    expect(comboPlan(20).visual).toMatchObject({ kind: 'combo', tier: '20', particles: 26 });
+    expect(comboPlan(30).visual).toMatchObject({ kind: 'combo', tier: '30', particles: 34 });
     expect(comboPlan(10).sounds).toEqual(['combo-arpeggio', 'applause']);
     expect(comboPlan(10).haptic).toBe('milestone');
 
@@ -469,12 +457,12 @@ describe('R17 pure event → effect mapping', () => {
     expect(resultsPlan(100).visual).toMatchObject({
       kind: 'results',
       tier: 'perfect',
-      particles: 14,
+      particles: 34,
     });
-    expect(resultsPlan(90).visual).toMatchObject({ tier: 'great', particles: 12 });
-    expect(resultsPlan(70).visual).toMatchObject({ tier: 'good', particles: 10 });
-    expect(resultsPlan(50).visual).toMatchObject({ tier: 'fair', particles: 7 });
-    expect(resultsPlan(10).visual).toMatchObject({ tier: 'keep-going', particles: 4 });
+    expect(resultsPlan(90).visual).toMatchObject({ tier: 'great', particles: 28 });
+    expect(resultsPlan(70).visual).toMatchObject({ tier: 'good', particles: 22 });
+    expect(resultsPlan(50).visual).toMatchObject({ tier: 'fair', particles: 16 });
+    expect(resultsPlan(10).visual).toMatchObject({ tier: 'keep-going', particles: 10 });
     expect(resultsPlan(90).sounds).toEqual(['results-fanfare']);
     expect(resultsPlan(90).haptic).toBe('results');
   });
@@ -654,7 +642,7 @@ describe('R17 particle layout caps', () => {
     const wrong = buildEffectParticles({ kind: 'wrong', particles: 8, still: false }, 2);
     expect(wrong.filter((particle) => particle.y > 0).length).toBeGreaterThan(wrong.length / 2);
 
-    // Still (Calm/reduced-motion) layouts use no stagger delays and a tighter cluster.
+    // Still (reduced-motion) layouts use no stagger delays and a tighter cluster.
     const still = buildEffectParticles({ kind: 'full-bloom', particles: 12, still: true }, 3);
     expect(still.every((particle) => particle.delay === 0)).toBe(true);
     const moving = buildEffectParticles({ kind: 'full-bloom', particles: 12, still: false }, 3);
@@ -662,14 +650,43 @@ describe('R17 particle layout caps', () => {
     expect(radius(still)).toBeLessThan(radius(moving));
   });
 
-  it('scales the ambient layer by intensity and caps it at 24', () => {
+  it('restores the rich combination of petal/leaf/seed/sparkle shapes, sizes, travel and rotation', () => {
+    const combo = buildEffectParticles({ kind: 'combo', particles: 18, still: false }, 5);
+    expect(combo).toHaveLength(18);
+    expect(combo.filter((p) => p.kind === 'sparkle')).toHaveLength(3);
+    expect(combo.filter((p) => p.kind === 'petal')).toHaveLength(15);
+    expect(combo.every((p) => p.size >= 8 && p.size <= 14)).toBe(true);
+    expect(combo.every((p) => p.delay >= 0 && p.delay <= 160)).toBe(true);
+    // Restored travel: the 18-particle combo spreads well beyond a tight cluster.
+    expect(Math.max(...combo.map((p) => Math.hypot(p.x, p.y)))).toBeGreaterThan(80);
+    // Rotation is spread across the full circle (not all identical).
+    expect(new Set(combo.map((p) => p.rotate)).size).toBeGreaterThan(10);
+
+    const bloom = buildEffectParticles({ kind: 'full-bloom', particles: 36, still: false }, 6);
+    expect(bloom).toHaveLength(36);
+    expect(bloom.filter((p) => p.kind === 'leaf')).toHaveLength(12);
+    expect(bloom.filter((p) => p.kind === 'petal')).toHaveLength(24);
+    expect(bloom.every((p) => p.size >= 9 && p.size <= 16)).toBe(true);
+
+    const results = buildEffectParticles({ kind: 'results', particles: 34, still: false }, 7);
+    expect(results).toHaveLength(34);
+    expect(results.filter((p) => p.kind === 'sparkle')).toHaveLength(8);
+    expect(results.every((p) => p.size >= 6 && p.size <= 12)).toBe(true);
+
+    // Legacy routine shapes remain representable for the shared layout helper
+    // (even though routine answers no longer request a particle visual).
+    const correct = buildEffectParticles({ kind: 'correct', particles: 6, still: false }, 2);
+    expect(correct.filter((p) => p.kind === 'sparkle')).toHaveLength(3);
+    expect(correct.filter((p) => p.kind === 'petal')).toHaveLength(3);
+    const wrong = buildEffectParticles({ kind: 'wrong', particles: 6, still: false }, 2);
+    expect(wrong.filter((p) => p.kind === 'seed')).toHaveLength(2);
+    expect(wrong.filter((p) => p.kind === 'leaf')).toHaveLength(4);
+  });
+
+  it('uses the single fixed ambient profile (14, or 4 when reduced) and caps it at 24', () => {
     expect(MAX_AMBIENT_PARTICLES).toBe(24);
-    expect(getAmbientParticleCount('calm', false)).toBe(6);
-    expect(getAmbientParticleCount('standard', false)).toBe(14);
-    expect(getAmbientParticleCount('festive', false)).toBe(22);
-    expect(getAmbientParticleCount('calm', true)).toBe(4);
-    expect(getAmbientParticleCount('standard', true)).toBe(4);
-    expect(getAmbientParticleCount('festive', true)).toBe(4);
+    expect(getAmbientParticleCount(false)).toBe(14);
+    expect(getAmbientParticleCount(true)).toBe(4);
 
     const capped = buildAmbientParticles(999, 7);
     expect(capped).toHaveLength(MAX_AMBIENT_PARTICLES);
@@ -867,7 +884,7 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(volumeOf(context.oscillators[0]!)).toBeLessThanOrEqual(0.05);
   });
 
-  it('synthesizes the low, soft correct chime and its quieter Calm variant', () => {
+  it('synthesizes the low, soft correct chime and retains the quieter soft-correct variant', () => {
     expect(audio.playSuccessChime()).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(3);
@@ -898,38 +915,46 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(volumeOf(context.oscillators[0]!)).toBeLessThanOrEqual(0.06);
   });
 
-  it('tiers the combo arpeggio at 10/20/30+ and scales its volume by intensity', () => {
-    expect(audio.playComboArpeggio(10, 'standard')).toBe('played');
+  it('restores the high triangle combo arpeggio at the richer 0.095 volume for tiers 10/20/30+', () => {
+    expect(audio.playComboArpeggio(10)).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(4);
-    expect(frequencies(context)).toEqual([261.63, 329.63, 392, 523.25]);
-    const standardVolume = volumeOf(context.oscillators[3]!);
+    expect(frequencies(context)).toEqual([523.25, 659.25, 783.99, 1046.5]);
+    expect(context.oscillators.every((osc) => osc.type === 'triangle')).toBe(true);
+    const comboVolume = volumeOf(context.oscillators[0]!);
+    expect(comboVolume).toBeCloseTo(0.095, 6);
+    const firstStarts = context.oscillators.map((osc) => osc.startedAt ?? 0);
+    expect(firstStarts[0]).toBeLessThan(firstStarts[1]!);
+    expect(firstStarts[1]).toBeLessThan(firstStarts[2]!);
+    expect(firstStarts[2]).toBeLessThan(firstStarts[3]!);
 
-    expect(audio.playComboArpeggio(20, 'standard')).toBe('played');
-    expect(frequencies(context, 4)).toEqual([261.63, 329.63, 392, 523.25, 659.25, 783.99]);
+    expect(audio.playComboArpeggio(20)).toBe('played');
+    expect(frequencies(context, 4)).toEqual([
+      523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98,
+    ]);
+    expect(context.oscillators.slice(4).every((osc) => osc.type === 'triangle')).toBe(true);
+    expect(context.oscillators.slice(4).every((osc) => volumeOf(osc) === comboVolume)).toBe(true);
 
-    expect(audio.playComboArpeggio(40, 'standard')).toBe('played');
+    expect(audio.playComboArpeggio(40)).toBe('played');
     expect(frequencies(context, 10)).toHaveLength(8);
-    expect(frequencies(context, 10).at(-1)).toBe(1174.66);
-
-    expect(audio.playComboArpeggio(10, 'calm')).toBe('played');
-    const calmVolume = volumeOf(context.oscillators[18]!);
-    expect(audio.playComboArpeggio(10, 'festive')).toBe('played');
-    const festiveVolume = volumeOf(context.oscillators[22]!);
-    expect(calmVolume).toBeLessThan(standardVolume);
-    expect(standardVolume).toBeLessThan(festiveVolume);
+    expect(frequencies(context, 10).at(-1)).toBe(2349.32);
+    expect(context.oscillators.slice(10).every((osc) => osc.type === 'triangle')).toBe(true);
+    expect(volumeOf(context.oscillators[10]!)).toBeCloseTo(0.095, 6);
   });
 
-  it('synthesizes layered applause (shaped noise + sparkle) without a second cue call', () => {
+  it('restores the noisier five-layer applause plus the high three-note sparkle without a second cue call', () => {
     vi.useFakeTimers();
     expect(audio.playComboApplause()).toBe('played');
     const context = lastContext();
-    // Three noise layers, each with its own source/filter/gain...
-    expect(context.sources).toHaveLength(3);
-    expect(context.filters).toHaveLength(3);
+    // Five bandpass noise layers, each with its own source/filter/gain...
+    expect(context.sources).toHaveLength(5);
+    expect(context.filters).toHaveLength(5);
     expect(context.buffers).toHaveLength(1);
     expect(context.buffers[0]!.channels).toBe(1);
-    expect(context.buffers[0]!.samples.length).toBe(Math.floor(context.sampleRate * 1.25));
+    expect(context.buffers[0]!.samples.length).toBe(Math.floor(context.sampleRate * 1.4));
+    expect(context.filters.map((filter) => filter.frequency.calls[0]?.value)).toEqual([
+      1700, 2300, 1300, 2900, 1100,
+    ]);
     const master = masterGains(context)[0]!;
     for (const source of context.sources) {
       expect(source.loop).toBe(false);
@@ -940,9 +965,17 @@ describe('R17 sound engine: synthesized cue families', () => {
       const layerGain = filter.connections[0] as FakeGainNode;
       expect(layerGain.connections).toContain(master);
     }
-    // ...plus exactly one three-note sparkle.
+    // Every layer gain is raised into the 0.06–0.09 range (richer than the
+    // old 0.03–0.05 applause) while staying below the 0.75 master gain.
+    const layerGains = context.sources.map((source) => {
+      const filter = source.connections[0] as FakeFilterNode;
+      return volumeOfGain(filter.connections[0] as FakeGainNode);
+    });
+    expect(Math.max(...layerGains)).toBeLessThanOrEqual(0.09);
+    expect(layerGains.every((gain) => gain >= 0.06)).toBe(true);
+    // ...plus exactly one restored high sparkle [1046.5, 1318.51, 1567.98].
     expect(context.oscillators).toHaveLength(3);
-    expect(frequencies(context)).toEqual([523.25, 659.25, 783.99]);
+    expect(frequencies(context)).toEqual([1046.5, 1318.51, 1567.98]);
     // The whole applause moment owns no timer/interval of its own.
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -978,64 +1011,79 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(narrowContexts).toHaveLength(1);
     const narrow = narrowContexts[0]!;
     expect(narrow.oscillators).toHaveLength(3);
-    expect(narrow.oscillators.map(frequencyOf)).toEqual([523.25, 659.25, 783.99]);
+    expect(narrow.oscillators.map(frequencyOf)).toEqual([1046.5, 1318.51, 1567.98]);
     expect(narrow.gains.filter((gain) => gain.connections.includes(narrow.destination))).toHaveLength(1);
 
     // The rest of the palette and the ambient loop (no wind source) still work.
     expect(audio.playSuccessChime()).toBe('played');
     expect(audio.playComboArpeggio(10)).toBe('played');
-    expect(audio.startAmbientSound('standard')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     expect(audio.isAmbientSoundActive()).toBe(true);
     audio.stopAmbientSound(0);
     expect(audio.isAmbientSoundActive()).toBe(false);
   });
 
-  it('tiers the full-bloom bell/pad by intensity and keeps Calm smallest', () => {
-    expect(audio.playFullBloomBell('calm')).toBe('played');
+  it('restores the richer full-bloom bell (5 notes + octave shimmer + pad + 2 noise swells)', () => {
+    expect(audio.playFullBloomBell()).toBe('played');
     const context = lastContext();
-    expect(context.oscillators).toHaveLength(7); // 2 notes x (base + fifth) + 3 pad
+    // 5 bell notes x (base + octave) = 10 oscillators, then 3 pad notes.
+    expect(context.oscillators).toHaveLength(13);
     expect(frequencies(context)).toEqual([
-      261.63, 392.445, 392, 588, 130.81, 164.81, 196,
+      523.25, 1046.5, 659.25, 659.25 * 2, 783.99, 1567.98, 1046.5, 2093, 1318.51, 2637.02,
+      261.63, 329.63, 392,
     ]);
-
-    expect(audio.playFullBloomBell('standard')).toBe('played');
-    expect(context.oscillators).toHaveLength(7 + 11); // 4 notes x 2 + 3 pad
-    expect(frequencies(context, 7)).toHaveLength(11);
-    expect(frequencies(context, 7)).toContain(261.63);
-    expect(frequencies(context, 7)).toContain(392.445);
-
-    expect(audio.playFullBloomBell('festive')).toBe('played');
-    expect(context.oscillators).toHaveLength(18 + 15); // 6 notes x 2 + 3 pad
-    expect(volumeOf(context.oscillators[7]!)).toBeLessThan(
-      volumeOf(context.oscillators[18]!),
-    );
+    expect(context.oscillators.slice(0, 10).every((osc) => osc.type === 'sine')).toBe(true);
+    expect(context.oscillators.slice(10).every((osc) => osc.type === 'sine')).toBe(true);
+    // Main bell notes at the restored 0.08 volume; the octave shimmer is quieter.
+    expect(volumeOf(context.oscillators[0]!)).toBeCloseTo(0.08, 6);
+    expect(volumeOf(context.oscillators[1]!)).toBeLessThan(volumeOf(context.oscillators[0]!));
+    // Two airy/cheer noise swells (3200 Hz + 1400 Hz bandpass) are synthesized.
+    expect(context.buffers).toHaveLength(2);
+    expect(context.sources).toHaveLength(2);
+    expect(context.filters).toHaveLength(2);
+    expect(context.filters.map((filter) => filter.frequency.calls[0]?.value)).toEqual([3200, 1400]);
+    expect(context.filters.every((filter) => filter.type === 'bandpass')).toBe(true);
+    const master = masterGains(context)[0]!;
+    for (const source of context.sources) {
+      const filter = source.connections[0] as FakeFilterNode;
+      const gain = filter.connections[0] as FakeGainNode;
+      expect(gain.connections).toContain(master);
+      expect(volumeOfGain(gain)).toBeGreaterThan(0);
+      expect(volumeOfGain(gain)).toBeLessThanOrEqual(0.026);
+    }
   });
 
-  it('tiers the results fanfare and adds a closing chord only for perfect/great', () => {
+  it('tiers the results fanfare with restored high notes and adds a closing chord only for perfect/great', () => {
     expect(audio.playResultsFanfare('keep-going')).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(2);
-    expect(frequencies(context)).toEqual([196, 220]);
+    expect(frequencies(context)).toEqual([392, 440]);
 
     expect(audio.playResultsFanfare('perfect')).toBe('played');
     expect(context.oscillators).toHaveLength(2 + 9); // 6-note run + 3-note chord
     expect(frequencies(context, 2).slice(0, 6)).toEqual([
-      261.63, 329.63, 392, 523.25, 659.25, 783.99,
+      523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98,
     ]);
-    expect(frequencies(context, 2).slice(6)).toEqual([261.63, 329.63, 392]);
+    expect(frequencies(context, 2).slice(6)).toEqual([523.25, 659.25, 783.99]);
+    expect(context.oscillators.slice(2, 8).every((osc) => osc.type === 'triangle')).toBe(true);
+    expect(context.oscillators.slice(8, 11).every((osc) => osc.type === 'sine')).toBe(true);
+    // Richer velocity scale (base 0.085 * 1.15).
+    expect(volumeOf(context.oscillators[2]!)).toBeCloseTo(0.085 * 1.15, 6);
 
     expect(audio.playResultsFanfare('great')).toBe('played');
     expect(context.oscillators).toHaveLength(11 + 7); // 4-note run + chord
+    expect(volumeOf(context.oscillators[11]!)).toBeCloseTo(0.075 * 1.15, 6);
 
     expect(audio.playResultsFanfare('fair')).toBe('played');
     expect(context.oscillators).toHaveLength(18 + 2); // 2-note run, no chord
+    expect(volumeOf(context.oscillators[18]!)).toBeCloseTo(0.055 * 1.15, 6);
 
-    // Calm is quieter than Festive at the same tier.
-    expect(audio.playResultsFanfare('great', 'calm')).toBe('played');
-    const calmVolume = volumeOf(context.oscillators[20]!);
-    expect(audio.playResultsFanfare('great', 'festive')).toBe('played');
-    const festiveVolume = volumeOf(context.oscillators[27]!);
-    expect(calmVolume).toBeLessThan(festiveVolume);
+    // Every tier gets a 3600 Hz airy noise layer; perfect/great add a 1700 Hz
+    // cheer layer at the closing chord. Order = keep-going, perfect, great, fair.
+    expect(context.filters.map((filter) => filter.frequency.calls[0]?.value)).toEqual([
+      3600, 3600, 1700, 3600, 1700, 3600,
+    ]);
+    expect(context.sources).toHaveLength(6);
   });
 
   it('schedules every oscillator with a start and a later stop (no runaway tones)', () => {
@@ -1098,7 +1146,7 @@ describe('R17 sound engine: graceful fallbacks', () => {
     expect(audio.playResultsFanfare('great')).toBe('failed');
     // unlockAudio succeeds at creating the context even though nodes are broken.
     expect(audio.unlockAudio()).toBe(true);
-    expect(() => audio.startAmbientSound('standard')).not.toThrow();
+    expect(() => audio.startAmbientSound()).not.toThrow();
     expect(() => audio.pauseAmbientSound()).not.toThrow();
     expect(() => audio.stopAmbientSound()).not.toThrow();
   });
@@ -1123,13 +1171,11 @@ describe('R17 sound engine: graceful fallbacks', () => {
    -------------------------------------------------------------------------- */
 
 describe('R17 ambient sound loop', () => {
-  it('exposes a level per intensity and starts a looping wind bed through the master bus', () => {
-    expect(audio.ambientSoundLevel('calm')).toBe(0.018);
-    expect(audio.ambientSoundLevel('standard')).toBe(0.03);
-    expect(audio.ambientSoundLevel('festive')).toBe(0.042);
+  it('uses the single rich 0.055 ambient level and starts a looping wind bed through the master bus', () => {
+    expect(audio.ambientSoundLevel()).toBe(0.055);
 
     vi.useFakeTimers();
-    expect(audio.startAmbientSound('standard')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     expect(audio.isAmbientSoundActive()).toBe(true);
     const context = lastContext();
 
@@ -1141,24 +1187,25 @@ describe('R17 ambient sound loop', () => {
     expect(source.buffer!.sampleRate).toBe(context.sampleRate);
     expect(source.buffer!.samples.length).toBe(context.sampleRate * 2);
 
-    // Source -> low-pass filter -> ambient gain -> single master -> destination.
+    // Source -> 720 Hz low-pass filter -> ambient gain -> single master -> destination.
     const filter = source.connections[0] as FakeFilterNode;
     expect(filter.type).toBe('lowpass');
+    expect(filter.frequency.calls[0]).toMatchObject({ method: 'set', value: 720 });
     const ambientGain = filter.connections[0] as FakeGainNode;
     const master = masterGains(context)[0]!;
     expect(masterGains(context)).toHaveLength(1);
     expect(ambientGain.connections).toContain(master);
     const fadeIn = ambientGain.gain.firstRamp();
     expect(fadeIn?.method).toBe('exp');
-    expect(fadeIn?.value).toBe(0.03);
+    expect(fadeIn?.value).toBe(0.055);
     // The wind loop does not put any oscillator on the graph until a chirp.
     expect(context.oscillators).toHaveLength(0);
 
-    // Retuning reuses the same wind bed and gain, with a fade.
-    expect(audio.startAmbientSound('festive')).toBe('played');
+    // Calling start again reuses the same wind bed and gain, with a fade.
+    expect(audio.startAmbientSound()).toBe('played');
     expect(context.sources).toHaveLength(1);
     expect(audio.isAmbientSoundActive()).toBe(true);
-    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.042 });
+    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.055 });
 
     audio.stopAmbientSound(0);
     expect(audio.isAmbientSoundActive()).toBe(false);
@@ -1167,7 +1214,7 @@ describe('R17 ambient sound loop', () => {
 
   it('chirps sparsely only while the tab is audible and the context is running', () => {
     vi.useFakeTimers();
-    expect(audio.startAmbientSound('standard')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     const context = lastContext();
 
     vi.advanceTimersByTime(5199);
@@ -1191,7 +1238,7 @@ describe('R17 ambient sound loop', () => {
 
   it('pauses the ambient loop (fade + no timer) and resumes it on demand', () => {
     vi.useFakeTimers();
-    expect(audio.startAmbientSound('calm')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     const context = lastContext();
     const ambientGain = context.gains.find((gain) => gain !== masterGains(context)[0])!;
 
@@ -1203,12 +1250,12 @@ describe('R17 ambient sound loop', () => {
     vi.advanceTimersByTime(5200 * 4);
     expect(context.oscillators).toHaveLength(0);
 
-    // Pausing twice is a no-op; resuming fades back to the requested intensity
+    // Pausing twice is a no-op; resuming fades back to the single rich level
     // and restarts the sparse chirp timer.
     audio.pauseAmbientSound();
-    expect(audio.startAmbientSound('festive')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     expect(vi.getTimerCount()).toBe(1);
-    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.042 });
+    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.055 });
     vi.advanceTimersByTime(5200);
     expect(context.oscillators).toHaveLength(2);
     expect(context.sources).toHaveLength(1);
@@ -1220,7 +1267,7 @@ describe('R17 ambient sound loop', () => {
 
   it('fades the wind out, stops the source and frees the loop on stop/reset', () => {
     vi.useFakeTimers();
-    expect(audio.startAmbientSound('standard')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     const context = lastContext();
     const source = context.sources[0]!;
     expect(source.stoppedAt).toBeNull();
@@ -1235,7 +1282,7 @@ describe('R17 ambient sound loop', () => {
 
     // A fresh start creates a new wind bed; resetAudioSession clears both the
     // loop timer and the shared context.
-    expect(audio.startAmbientSound('standard')).toBe('played');
+    expect(audio.startAmbientSound()).toBe('played');
     expect(context.sources).toHaveLength(2);
     expect(vi.getTimerCount()).toBe(1);
     audio.resetAudioSession();

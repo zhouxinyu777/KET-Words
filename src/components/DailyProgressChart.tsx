@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DailyStat } from '../types';
-import { usePreferences } from '../context/PreferencesContext';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { useI18n } from '../i18n/I18nContext';
 import {
@@ -36,16 +35,13 @@ function tickIndexes(days: number, width: number): number[] {
  */
 export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProgressChartProps) {
   const { m, language } = useI18n();
-  const { effectsIntensity } = usePreferences();
   const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(FALLBACK_WIDTH);
   // The 30-day curve draws itself once when the chart first appears. After the
-  // initial draw (or immediately under Calm / reduced motion) it stays static,
-  // so data refreshes and language switches never replay the animation.
-  const [drawing, setDrawing] = useState<boolean>(
-    () => !reducedMotion && effectsIntensity !== 'calm',
-  );
+  // initial draw (or immediately under reduced motion) it stays static, so
+  // data refreshes and language switches never replay the animation.
+  const [drawing, setDrawing] = useState<boolean>(() => !reducedMotion);
   const gradientId = `daily-fill-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   useEffect(() => {
@@ -55,8 +51,8 @@ export function DailyProgressChart({ dailyStats, endDate, days = 30 }: DailyProg
   }, [drawing]);
 
   useEffect(() => {
-    if (reducedMotion || effectsIntensity === 'calm') setDrawing(false);
-  }, [reducedMotion, effectsIntensity]);
+    if (reducedMotion) setDrawing(false);
+  }, [reducedMotion]);
 
   // Track the rendered container width so SVG text keeps a readable pixel size
   // on mobile instead of being scaled down with the viewBox.

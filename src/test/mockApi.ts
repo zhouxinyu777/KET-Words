@@ -273,6 +273,27 @@ export class MockApi {
     this.failure = options.failure ?? null;
     this.currentUser = options.user ?? null;
     this.accounts = [...(options.accounts ?? [])];
+    // Mirror the backend migration: the shared guest account always exists
+    // (guest / guest@guest.com / 12345678). Tests may pass their own row.
+    if (
+      !this.accounts.some(
+        (account) =>
+          account.username.toLowerCase() === 'guest' ||
+          account.email.toLowerCase() === 'guest@guest.com',
+      )
+    ) {
+      const guestUser = makeUser({
+        id: 'user-guest',
+        username: 'guest',
+        email: 'guest@guest.com',
+      });
+      this.accounts.push({
+        username: 'guest',
+        email: 'guest@guest.com',
+        password: '12345678',
+        user: guestUser,
+      });
+    }
     this.entries = {};
     for (const [entryId, row] of Object.entries(options.entries ?? {})) {
       this.entries[entryId] = { ...row, entryId };
@@ -593,9 +614,12 @@ export class MockApi {
 
     if (scopeType === 'library') {
       if (!isBankId(libraryId)) return errorResponse(404, 'LIBRARY_NOT_FOUND', 'Library not found.');
-      if (!(planned === 10 || planned === 20)) {
+      if (!(planned === 10 || planned === 20 || planned === 30 || planned === 50)) {
         return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
-          { field: 'plannedCount', message: 'plannedCount must be 10 or 20 when scopeType is library.' },
+          {
+            field: 'plannedCount',
+            message: 'plannedCount must be 10, 20, 30, or 50 when scopeType is library.',
+          },
         ]);
       }
       const pool = ENTRIES_BY_BANK[libraryId];
@@ -613,7 +637,7 @@ export class MockApi {
       const pool = ENTRIES_BY_BANK[libraryId].filter((entry) => entry.groupId === groupId);
       if (planned === 'all' || planned === null) {
         entryIds = pool.map((entry) => entry.id);
-      } else if (planned === 10 || planned === 20) {
+      } else if (planned === 10 || planned === 20 || planned === 30) {
         const notLearned = pool.filter((entry) => !this.entries[entry.id]?.learned);
         const learned = pool.filter((entry) => this.entries[entry.id]?.learned);
         entryIds = [...notLearned, ...learned].slice(0, planned).map((entry) => entry.id);
@@ -621,7 +645,7 @@ export class MockApi {
         return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
           {
             field: 'plannedCount',
-            message: 'plannedCount must be 10, 20, "all", or null when scopeType is group.',
+            message: 'plannedCount must be 10, 20, 30, "all", or null when scopeType is group.',
           },
         ]);
       }

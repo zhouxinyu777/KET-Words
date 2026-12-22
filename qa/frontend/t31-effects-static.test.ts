@@ -76,39 +76,43 @@ function animationNames(body: string): string[] {
   return [...body.matchAll(/animation(?:-name)?:\s*([^;]+);/g)].map((match) => match[1]!.trim());
 }
 
-describe('R17 effects preferences are device-local and preserve Sound effects semantics', () => {
-  it('keeps the existing backgroundSound key and adds the three new local keys', () => {
+describe('R17/R19 effects preferences are device-local, preserve Sound effects semantics and have no intensity', () => {
+  it('keeps the existing backgroundSound key and the ambient/haptics keys, but no intensity key or API', () => {
     for (const key of [
       'ket-words:background-sound',
-      'ket-words:effects-intensity',
       'ket-words:ambient-sound',
       'ket-words:haptics',
     ]) {
       expect(preferences).toContain(`'${key}'`);
     }
-    expect(preferences).toContain("const EFFECTS_INTENSITY_KEY = 'ket-words:effects-intensity';");
     expect(preferences).toContain("const AMBIENT_SOUND_KEY = 'ket-words:ambient-sound';");
     expect(preferences).toContain("const HAPTICS_KEY = 'ket-words:haptics';");
+    expect(preferences).not.toContain('effects-intensity');
+    expect(preferences).not.toContain('EFFECTS_INTENSITY');
+    expect(preferences).not.toContain('effectsIntensity');
+    expect(preferences).not.toContain('EffectsIntensity');
     // Sound effects is literally the old backgroundSound preference.
     expect(preferences).toContain('soundEffects: backgroundSound,');
     expect(preferences).toContain("window.localStorage.getItem(BACKGROUND_SOUND_KEY) !== '0'");
   });
 
-  it('defaults Standard / sounds on / ambient off / haptics on-where-supported and guards bad storage', () => {
-    expect(preferences).toMatch(/readEffectsIntensity\(\)[\s\S]*?return 'standard';/);
-    expect(preferences).toMatch(/isEffectsIntensity\(stored\)\s*\?\s*stored\s*:\s*'standard'/);
+  it('defaults sounds on / ambient off / haptics on-where-supported, guards bad storage and never mirrors intensity', () => {
     expect(preferences).toContain("window.localStorage.getItem(AMBIENT_SOUND_KEY) === '1'");
     expect(preferences).toMatch(/readHaptics\(supported: boolean\)[\s\S]*?return supported;/);
     expect(preferences).toContain("typeof candidate.vibrate === 'function'");
-    // Every storage read/write is guarded with try/catch (theme + four new/old
-    // preferences are read through guarded helpers, and each write is wrapped).
-    expect(preferences.match(/localStorage\.getItem\(/g)).toHaveLength(5);
-    expect(preferences.match(/catch \{/g)!.length).toBeGreaterThanOrEqual(9);
-    for (const key of ['EFFECTS_INTENSITY', 'BACKGROUND_SOUND', 'AMBIENT_SOUND', 'HAPTICS']) {
+    // Every storage read/write is guarded with try/catch (theme + background
+    // sound + ambient sound + haptics are read through guarded helpers, and
+    // each write is wrapped).
+    expect(preferences.match(/localStorage\.getItem\(/g)).toHaveLength(4);
+    expect(preferences.match(/catch \{/g)!.length).toBeGreaterThanOrEqual(8);
+    for (const key of ['THEME', 'BACKGROUND_SOUND', 'AMBIENT_SOUND', 'HAPTICS']) {
       expect(preferences).toContain(`localStorage.setItem(${key}_KEY`);
     }
-    // The intensity is mirrored onto <html> for the CSS Calm/Festive variants.
-    expect(preferences).toContain('document.documentElement.dataset.effectsIntensity = effectsIntensity;');
+    // The old html data attribute is gone: nothing intensity-related is set.
+    // (A doc comment may mention the removed setting, so check code wiring.)
+    expect(preferences).not.toContain('dataset.effectsIntensity');
+    expect(preferences).not.toContain('dataset.effects-intensity');
+    expect(preferences).not.toContain('effectsIntensity');
   });
 
   it('never calls the backend or the pronunciation layer from the effects preferences/hooks', () => {
@@ -131,26 +135,26 @@ describe('R17 account-menu Effects controls and localization', () => {
     'AccountMenu Effects section',
   );
 
-  it('renders one accessible Effects region with labelled controls', () => {
+  it('renders one accessible Effects region with only the three remaining controls and no intensity selector', () => {
     expect(effectsSection).toContain('aria-labelledby="account-effects-heading"');
     expect(effectsSection).toContain('<h3 id="account-effects-heading"');
-    expect(effectsSection).toContain('role="group"');
-    expect(effectsSection).toContain('aria-labelledby="account-effects-intensity-label"');
-    expect(effectsSection).toContain('aria-describedby="account-effects-intensity-hint"');
-    expect(effectsSection).toContain('aria-pressed={effectsIntensity === option}');
-    expect(effectsSection).toContain('type="button"');
+    // The intensity group/buttons/aria-pressed wiring is gone.
+    expect(effectsSection).not.toMatch(/intensity/i);
+    expect(effectsSection).not.toContain('role="group"');
+    expect(effectsSection).not.toContain('aria-pressed');
+    expect(effectsSection).not.toContain('EFFECTS_INTENSITIES');
     for (const label of ['soundEffectsLabel', 'ambientSoundLabel', 'hapticsLabel']) {
       expect(effectsSection).toContain(`aria-label={m.account.${label}}`);
     }
     expect(effectsSection).toContain('type="checkbox"');
     // Wrapped labels associate each checkbox without extra htmlFor plumbing.
     expect(effectsSection).not.toContain('htmlFor=');
-    // Haptics explains the capability fallback.
+    // The region explains the fixed rich profile and the capability fallback.
+    expect(effectsSection).toContain('{m.account.effectsHint}');
     expect(effectsSection).toContain('hapticsSupported ? m.account.hapticsHint : m.account.hapticsUnsupportedHint');
   });
 
   it('wires the controls only to local preference setters, never to account PATCH calls', () => {
-    expect(effectsSection).toContain('setEffectsIntensity(option)');
     expect(effectsSection).toContain('onChange={() => toggleBackgroundSound()}');
     expect(effectsSection).toContain('onChange={() => toggleAmbientSound()}');
     expect(effectsSection).toContain('onChange={() => toggleHaptics()}');
@@ -167,12 +171,10 @@ describe('R17 account-menu Effects controls and localization', () => {
     expect(beforeSection).toContain('account-setting__label" htmlFor="account-default-mode"');
   });
 
-  it('ships complete EN and 中文 Effects copy with no legacy Background labels', () => {
+  it('ships complete EN and 中文 Effects copy, the fixed-profile hint, and no legacy labels', () => {
     const keys = [
       'effectsHeading',
       'effectsHint',
-      'effectsIntensityLabel',
-      'effectsIntensityHint',
       'soundEffectsLabel',
       'soundEffectsHint',
       'ambientSoundLabel',
@@ -186,7 +188,12 @@ describe('R17 account-menu Effects controls and localization', () => {
       expect(i18nZh, `ZH missing ${key}`).toContain(`${key}:`);
     }
     for (const language of [i18nEn, i18nZh]) {
-      expect(language).toMatch(/intensity:\s*\{[\s\S]*?calm:[\s\S]*?standard:[\s\S]*?festive:/);
+      // No intensity label, options, or per-intensity copy may remain.
+      expect(language).not.toContain('effectsIntensityLabel');
+      expect(language).not.toContain('effectsIntensityHint');
+      expect(language).not.toMatch(/\bintensity:\s*\{/);
+      expect(language).not.toContain("calm: '");
+      expect(language).not.toContain("festive: '");
       // The quiz toolbar rename is complete in both languages.
       expect(language).toContain('soundEffectsTitle:');
       expect(language).toContain('soundEffectsLabel:');
@@ -194,6 +201,8 @@ describe('R17 account-menu Effects controls and localization', () => {
       expect(language).not.toContain('backgroundLabel:');
       expect(language).not.toContain('backgroundAria:');
     }
+    expect(i18nEn).toContain('One rich effects profile is always on.');
+    expect(i18nZh).toContain('始终使用同一套丰富特效。');
   });
 });
 
@@ -279,19 +288,26 @@ describe('R17 shared sound engine architecture', () => {
 });
 
 describe('R17 effect mapping, priority and rate limits (source rules)', () => {
-  it('caps particles and orders effect priorities', () => {
+  it('caps particles, orders effect priorities and hard-codes the single rich profile', () => {
     expect(effects).toContain('export const MAX_PARTICLES = 40;');
     expect(effects).toContain('export const MAX_AMBIENT_PARTICLES = 24;');
     expect(effects).toContain('export const MAX_ACTIVE_VISUAL_EFFECTS = 3;');
-    expect(effects).toContain("export const DEFAULT_EFFECTS_INTENSITY: EffectsIntensity = 'standard';");
+    expect(effects).not.toMatch(/intensity/i);
     expect(effects).toMatch(/'ui\.tick': 10,[\s\S]*'answer\.wrong': 20,[\s\S]*'answer\.correct': 22,[\s\S]*'combo\.milestone': 30,[\s\S]*'results\.complete': 35,[\s\S]*'garden\.full-bloom': 40,/);
     expect(effects).toContain('export const EFFECT_COOLDOWNS');
     expect(effects).toContain('export const EFFECT_HOLD_MS');
-    // Calm/Festive transform rules, reduced-motion clamp, and hard clamps.
-    expect(effects).toContain("(cue === 'correct' ? 'correct-soft' : cue)");
-    expect(effects).toContain("filter((cue) => cue !== 'applause')");
-    expect(effects).toContain("if (rest.kind === 'press' && (reducedMotion || intensity === 'calm')) return null;");
+    // Restored single rich profile: the original counts are hard-coded and
+    // routine answers have no visual; reduced motion still clamps to 8.
+    expect(effects).toMatch(/perfect: 34,\s*great: 28,\s*good: 22,\s*fair: 16,\s*'keep-going': 10,/);
+    expect(effects).toMatch(/10: 18,\s*20: 26,\s*30: 34,/);
+    expect(effects).toContain('baseParticles: 36');
+    expect(effects).toContain("sounds: ['combo-arpeggio', 'applause'],");
+    expect(effects).toContain("if (rest.kind === 'press' && reducedMotion) return null;");
+    expect(effects).toContain('particles = Math.min(particles, 8);');
     expect(effects).toContain('Math.min(MAX_PARTICLES, particles)');
+    // The old Calm/Festive transforms are gone for good.
+    expect(effects).not.toContain("correct-soft' : cue");
+    expect(effects).not.toContain("cue !== 'applause'");
   });
 
   it('implements the shared channel with cooldown, active hold and priority checks', () => {
@@ -363,7 +379,8 @@ describe('R17 app integration: one coherent moment per action', () => {
   it('tears the ambient loop down on unmount and follows visibility/Sound effects', () => {
     expect(effectsHost).toContain('if (ambientSound && backgroundSound) {');
     expect(effectsHost).toContain("if (hidden) callAudio('pauseAmbientSound', []);");
-    expect(effectsHost).toContain("else callAudio('startAmbientSound', [effectsIntensity]);");
+    expect(effectsHost).toContain("else callAudio('startAmbientSound', []);");
+    expect(effectsHost).not.toContain('effectsIntensity');
     expect(effectsHost).toContain("callAudio('stopAmbientSound', []);");
     expect(effectsHost).toContain("callAudio('stopAmbientSound', [0]);");
     expect(effectsHost).toContain("window.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });");
@@ -386,7 +403,8 @@ describe('R17 app integration: one coherent moment per action', () => {
     expect(ambientParticles).toContain('usePageHidden()');
     expect(ambientParticles).toContain('is-paused');
     expect(ambientParticles).toContain('is-static');
-    expect(ambientParticles).toContain('getAmbientParticleCount(effectsIntensity, reducedMotion)');
+    expect(ambientParticles).toContain('getAmbientParticleCount(reducedMotion)');
+    expect(ambientParticles).not.toContain('effectsIntensity');
     expect(ambientParticles).not.toMatch(/<(button|a |input|select|textarea)/);
     // The sensory effect has no text nodes and no tabbable content either.
     expect(sensoryLayer).not.toContain('<p');
@@ -395,12 +413,14 @@ describe('R17 app integration: one coherent moment per action', () => {
 });
 
 describe('R17 progress chart and full-bloom revisit safety (source)', () => {
-  it('draws the 30-day chart once per mount and skips under Calm/reduced motion', () => {
+  it('draws the 30-day chart once per mount and skips under reduced motion (no intensity branch)', () => {
     expect(dailyChart).toContain("const [drawing, setDrawing] = useState<boolean>(");
-    expect(dailyChart).toContain("() => !reducedMotion && effectsIntensity !== 'calm'");
+    expect(dailyChart).toContain('() => !reducedMotion');
+    expect(dailyChart).not.toContain('effectsIntensity');
+    expect(dailyChart).not.toContain("calm");
     expect(dailyChart).toContain('const timer = window.setTimeout(() => setDrawing(false), 1300);');
     expect(dailyChart).toContain('return () => window.clearTimeout(timer);');
-    expect(dailyChart).toContain("if (reducedMotion || effectsIntensity === 'calm') setDrawing(false);");
+    expect(dailyChart).toContain('if (reducedMotion) setDrawing(false);');
     expect(dailyChart).toContain("data-drawing={drawing ? 'true' : 'false'}");
     // The CSS draw relies on pathLength=1, so no geometry is measured at runtime.
     expect(dailyChart).toContain('pathLength={1}');
@@ -429,7 +449,7 @@ describe('R17 progress chart and full-bloom revisit safety (source)', () => {
   });
 });
 
-describe('R17 CSS: decorative layers, Calm/Festive, reduced motion', () => {
+describe('R17/R19 CSS: decorative layers, single rich profile, reduced motion', () => {
   const reduced = mediaBodies(css, '@media (prefers-reduced-motion: reduce)').join('\n');
   const lightReducedMotion = mediaBodies(css, '@media (max-width: 920px)').join('\n');
 
@@ -502,35 +522,16 @@ describe('R17 CSS: decorative layers, Calm/Festive, reduced motion', () => {
     expect(staticAmbient).toMatch(/transform:\s*none;/);
   });
 
-  it('has explicit Calm static variants for effects, ambient layer and chart', () => {
-    const calm = "html\\[data-effects-intensity='calm'\\]";
-    // The effect core/press/particle animation kill-switch is a grouped rule.
-    expect(css).toMatch(
-      new RegExp(
-        `${calm}\\s+\\.sensory-effect\\s+\\.sensory-particle,\\s*` +
-          `${calm}\\s+\\.sensory-effect\\s+\\.sensory-effect__core,\\s*` +
-          `${calm}\\s+\\.sensory-effect\\s+\\.sensory-press\\s*\\{[^}]*animation:\\s*none;`,
-      ),
-    );
-    expect(
-      rule(css, "html[data-effects-intensity='calm'] .ambient-particles .ambient-particle"),
-    ).toMatch(/animation:\s*none;/);
-    // The chart line/area/point animation kill-switch is another grouped rule.
-    expect(css).toMatch(
-      new RegExp(
-        `${calm}\\s+\\.daily-chart__svg\\s+\\.daily-chart__line,[\\s\\S]*?` +
-          `animation:\\s*none;`,
-      ),
-    );
-    // Calm effect particles are placed statically at their offsets.
-    const calmParticle = rule(css, "html[data-effects-intensity='calm'] .sensory-effect .sensory-particle");
-    expect(calmParticle).toContain('--p-x');
-    expect(calmParticle).toContain('--p-y');
-    expect(calmParticle).toContain('transform:');
-    // There is no Festive-only animation rule that could leak into Calm; Festive
-    // richness comes from the JS particle counts and audio volumes.
-    expect(css).not.toMatch(/data-effects-intensity=['"]festive['"]/);
-    expect(css).not.toMatch(/data-effects-intensity=['"]standard['"]/);
+  it('has no intensity selectors or Calm/Festive static variants left in the stylesheet', () => {
+    // One fixed rich profile: no html[data-effects-intensity] selectors, no
+    // calm/festive/standard variants and no account-menu intensity group CSS.
+    expect(css).not.toMatch(/data-effects-intensity/);
+    expect(css).not.toContain('effects-intensity');
+    expect(css).not.toMatch(/\.account-effects__intensity/);
+    // The charts/effects/ambient stay motion-safe only via the reduced-motion
+    // media query and the is-static/is-paused classes, never an intensity mode.
+    expect(css).not.toMatch(/\bcalm\b/);
+    expect(css).not.toMatch(/\bfestive\b/);
   });
 
   it('turns every effect, ambient and chart animation static under prefers-reduced-motion', () => {
@@ -558,23 +559,50 @@ describe('R17 CSS: decorative layers, Calm/Festive, reduced motion', () => {
     const keyframes = mediaBodies(css, '@keyframes daily-chart-line-draw')[0] ?? '';
     expect(keyframes).toContain('stroke-dashoffset: 0;');
     expect(keyframes).not.toMatch(/\b(width|height|top|left|margin|padding):/);
-    // Calm disables the draw entirely and leaves the final geometry visible.
-    expect(css).toMatch(
-      /html\[data-effects-intensity='calm'\]\s+\.daily-chart__svg\s+\.daily-chart__line,[\s\S]*?stroke-dasharray:\s*none;[\s\S]*?stroke-dashoffset:\s*0;[\s\S]*?animation:\s*none;/,
-    );
+    // There is no intensity-kill-switch rule left; the only animation disable
+    // path is the reduced-motion media query above. The final geometry stays
+    // visible because the default dash state is inert without .is-drawing.
+    expect(css).not.toMatch(/html\[data-effects-intensity='calm'\]/);
   });
 
-  it('styles the Effects section and keeps the account panel scrollable on short screens', () => {
+  it('styles the Effects section (without intensity) and keeps the account panel scrollable on short screens', () => {
     expect(css).toMatch(/\.account-effects\s*\{/);
     expect(css).toMatch(/\.account-effects__heading\s*\{/);
-    expect(css).toMatch(/\.account-effects__intensity\s*\{/);
-    expect(css).toMatch(/\.account-effects__intensity\s+\.segmented-button\s*\{[^}]*flex:\s*1 1 0;/);
+    // The removed intensity segmented control CSS must be gone.
+    expect(css).not.toMatch(/\.account-effects__intensity\s*\{/);
+    expect(css).not.toMatch(/\.account-effects__intensity\s+\.segmented-button/);
     const panel = rule(css, '.account-panel');
     expect(panel).toMatch(/max-height:\s*min\(78vh,\s*680px\);/);
     expect(panel).toMatch(/overflow-y:\s*auto;/);
     expect(panel).toMatch(/overscroll-behavior:\s*contain;/);
     // No expensive blur filters on the particle layers.
     expect(css).not.toMatch(/\.(sensory-particle|ambient-particle)[^{]*\{[^}]*filter:\s*blur/);
+  });
+
+  it('restores the rich particle CSS details and the approved fade-timing fix', () => {
+    // 42px press ring.
+    const press = rule(css, '.sensory-press');
+    expect(press).toMatch(/width:\s*42px;/);
+    expect(press).toMatch(/height:\s*42px;/);
+    expect(press).toMatch(/margin:\s*-21px 0 0 -21px;/);
+    expect(press).toMatch(/animation:\s*sensory-press-ring 420ms ease-out both;/);
+
+    // Full-size petals (8px default, 1.5 ratio) with the retained 1100ms fade.
+    const particle = rule(css, '.sensory-particle');
+    expect(particle).toMatch(/width:\s*var\(--p-size, 8px\);/);
+    expect(particle).toMatch(/height:\s*calc\(var\(--p-size, 8px\) \* 1\.5\);/);
+    expect(particle).toMatch(/animation:\s*sensory-particle-fly var\(--p-duration, 1100ms\)/);
+    expect(particle).toMatch(/opacity:\s*0;/);
+    expect(particle).toMatch(/transform:\s*translate\(-50%, -50%\) rotate\(0deg\) scale\(0\.4\);/);
+    expect(particle).toMatch(/border-radius:\s*75% 25% 75% 25%;/);
+
+    // Restored sparkle glow, 68% core gradient and 1.6s combo core duration.
+    expect(css).toMatch(/\.sensory-particle--sparkle\s*\{[^}]*box-shadow:\s*0 0 10px -1px/);
+    expect(css).toMatch(/\.sensory-particle--sparkle\s*\{[^}]*height:\s*var\(--p-size, 8px\);/);
+    const core = rule(css, '.sensory-effect__core');
+    expect(core).toMatch(/transparent 68%/);
+    expect(css).toMatch(/\.sensory-effect--combo \.sensory-effect__core\s*\{[^}]*animation-duration:\s*1\.6s;/);
+    expect(core).toMatch(/animation:\s*sensory-core-bloom 1\.8s ease-out both;/);
   });
 
   it('has no transform/opacity rule that could hide the whole overlay from assistive tech', () => {

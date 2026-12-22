@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ambientSoundLevel,
   isAmbientSoundActive,
   pauseAmbientSound,
   playComboApplause,
@@ -177,6 +178,8 @@ describe('success chime (Web Audio)', () => {
     const destination = created.contexts[0]?.destination;
     const master = created.gains.find((gain) => gain.connectedTo === destination);
     expect(master).toBeDefined();
+    // Approved soft master bus level.
+    expect(master?.ramp[0]).toEqual(['set', 0.75, 10]);
     const voices = created.gains.filter((gain) => gain !== master);
     expect(voices).toHaveLength(3);
     expect(voices.every((gain) => gain.ramp.length === 3)).toBe(true);
@@ -287,22 +290,35 @@ describe('combo applause (Web Audio, no recorded assets)', () => {
     expect(created.contexts).toHaveLength(1);
     expect(created.contexts[0]?.sampleRate).toBe(8000);
     expect(created.buffers).toHaveLength(1);
-    // The noise buffer is non-silent and deterministic, not an empty placeholder.
-    expect(created.buffers[0]?.samples.length).toBe(10000);
+    // The denser noise buffer is non-silent and deterministic, not an empty placeholder.
+    expect(created.buffers[0]?.samples.length).toBe(11200);
     expect(created.buffers[0]?.samples.some((value) => value !== 0)).toBe(true);
 
-    expect(created.sources).toHaveLength(3);
+    // Restored higher bands plus two extra denser/greater noise layers.
+    expect(created.sources).toHaveLength(5);
     expect(created.sources.every((source) => source.buffer === created.buffers[0])).toBe(true);
     expect(created.sources.every((source) => source.startedAt !== null && source.stoppedAt !== null)).toBe(true);
-    expect(created.filters).toHaveLength(3);
+    expect(created.filters).toHaveLength(5);
     expect(created.filters.every((filter) => filter.type === 'bandpass')).toBe(true);
-    // Three soft sparkle notes after the clap layers.
+    const bands = created.filters.map(
+      (filter) => (filter.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    );
+    expect(bands).toEqual([1700, 2300, 1300, 2900, 1100]);
+    const noisePeaks = created.filters.flatMap((filter) => {
+      const gain = filter.connectedTo as FakeGain | null;
+      return gain
+        ? gain.ramp.filter(([kind]) => kind === 'ramp').map(([, value]) => value)
+        : [];
+    });
+    expect(noisePeaks.length).toBeGreaterThan(0);
+    expect(Math.max(...noisePeaks)).toBeGreaterThan(0.075);
+    // Three restored higher sparkle notes after the clap layers.
     expect(created.oscillators).toHaveLength(3);
     expect(created.oscillators.every((oscillator) => oscillator.type === 'sine')).toBe(true);
     const frequencies = created.oscillators.map(
       (oscillator) => (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
     );
-    expect(frequencies).toEqual([523.25, 659.25, 783.99]);
+    expect(frequencies).toEqual([1046.5, 1318.51, 1567.98]);
   });
 
   it('falls back to the sparkle notes when noise nodes are unavailable', () => {
@@ -339,6 +355,9 @@ describe('sensory palette (shared master bus, synthesized only)', () => {
     expect(playUiTick()).toBe('played');
     expect(created.oscillators).toHaveLength(1);
     expect(created.oscillators[0]?.type).toBe('sine');
+    expect(
+      (created.oscillators[0]?.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    ).toBe(246.94);
     // The tick's own gain feeds the master bus, which feeds the speakers.
     const destination = created.contexts[0]?.destination;
     const master = created.gains.find((gain) => gain.connectedTo === destination);
@@ -355,25 +374,51 @@ describe('sensory palette (shared master bus, synthesized only)', () => {
       (oscillator) =>
         (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
     );
-    expect(frequencies[0]).toBeGreaterThan(frequencies[1] ?? 0);
+    expect(frequencies).toEqual([246.94, 196]);
     expect(created.contexts).toHaveLength(1);
+
+    // The soft tick variant keeps its own lower frequency.
+    created.oscillators.length = 0;
+    expect(playUiTick('soft')).toBe('played');
+    expect(
+      (created.oscillators[0]?.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    ).toBe(220);
   });
 
-  it('plays the calm confirmation quieter than the standard success chime', () => {
+  it('keeps the retained soft confirmation quieter than the active success chime', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     expect(playSoftCorrect()).toBe('played');
-    const calmPeaks = created.gains
+    const frequencies = created.oscillators.map(
+      (oscillator) =>
+        (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    );
+    expect(frequencies).toEqual([293.66, 369.99]);
+    const softPeaks = created.gains
       .flatMap((gain) => gain.ramp.filter(([kind]) => kind === 'ramp').map(([, value]) => value))
       .filter((value) => value > 0.01);
-    expect(calmPeaks.length).toBeGreaterThan(0);
-    expect(Math.max(...calmPeaks)).toBeLessThan(0.16);
+    expect(softPeaks.length).toBeGreaterThan(0);
+    expect(Math.max(...softPeaks)).toBeLessThan(0.16);
     expect(created.oscillators).toHaveLength(2);
   });
 
-  it('tiers the combo arpeggio at 10, 20 and 30+ (4, 6 and 8 notes)', () => {
+  it('tiers the restored higher triangle combo arpeggio at 10, 20 and 30+ (4, 6 and 8 notes)', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     expect(playComboArpeggio(10)).toBe('played');
     expect(created.oscillators).toHaveLength(4);
+    expect(created.oscillators.every((oscillator) => oscillator.type === 'triangle')).toBe(true);
+    const firstNotes = created.oscillators.map(
+      (oscillator) =>
+        (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    );
+    expect(firstNotes).toEqual([523.25, 659.25, 783.99, 1046.5]);
+    const destination = created.contexts[0]?.destination;
+    const master = created.gains.find((gain) => gain.connectedTo === destination);
+    expect(master).toBeDefined();
+    const arpPeaks = created.gains
+      .filter((gain) => gain !== master)
+      .flatMap((gain) => gain.ramp.filter(([kind]) => kind === 'ramp').map(([, value]) => value));
+    expect(Math.max(...arpPeaks)).toBeGreaterThanOrEqual(0.09);
+
     created.oscillators.length = 0;
     expect(playComboArpeggio(20)).toBe('played');
     expect(created.oscillators).toHaveLength(6);
@@ -382,10 +427,6 @@ describe('sensory palette (shared master bus, synthesized only)', () => {
     expect(created.oscillators).toHaveLength(8);
     // Ascending notes and one shared context/master bus.
     expect(created.contexts).toHaveLength(1);
-    const master = created.gains.find(
-      (gain) => gain.connectedTo === created.contexts[0]?.destination,
-    );
-    expect(master).toBeDefined();
     expect(
       created.gains
         .filter((gain) => gain !== master)
@@ -393,28 +434,72 @@ describe('sensory palette (shared master bus, synthesized only)', () => {
     ).toBe(true);
   });
 
-  it('plays a full-bloom bell/pad and results fanfares by performance tier', () => {
+  it('plays a richer full-bloom bell/pad and results fanfares by performance tier', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
-    expect(playFullBloomBell('standard')).toBe('played');
-    const fullBloomVoices = created.oscillators.length;
-    expect(fullBloomVoices).toBeGreaterThanOrEqual(9);
+    expect(playFullBloomBell()).toBe('played');
+    // 5 restored high bell notes + 5 octave shimmers + 3 pad notes.
+    expect(created.oscillators).toHaveLength(13);
+    const fullBloomNotes = created.oscillators
+      .filter((_, index) => index % 2 === 0 && index < 10)
+      .map(
+        (oscillator) =>
+          (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+      );
+    expect(fullBloomNotes).toEqual([523.25, 659.25, 783.99, 1046.5, 1318.51]);
 
+    // The single rich profile plays the same full bloom every time (no intensity).
     created.oscillators.length = 0;
-    expect(playFullBloomBell('calm')).toBe('played');
-    expect(created.oscillators.length).toBeLessThan(fullBloomVoices);
+    expect(playFullBloomBell()).toBe('played');
+    expect(created.oscillators).toHaveLength(13);
 
-    for (const [tier, notes] of [
-      ['perfect', 9],
-      ['great', 7],
-      ['good', 3],
-      ['fair', 2],
-      ['keep-going', 2],
+    for (const [tier, notes, triangles] of [
+      ['perfect', 9, 6],
+      ['great', 7, 4],
+      ['good', 3, 3],
+      ['fair', 2, 2],
+      ['keep-going', 2, 2],
     ] as const) {
       created.oscillators.length = 0;
-      expect(playResultsFanfare(tier, 'standard')).toBe('played');
+      expect(playResultsFanfare(tier)).toBe('played');
       expect(created.oscillators).toHaveLength(notes);
+      const tri = created.oscillators.filter((oscillator) => oscillator.type === 'triangle');
+      expect(tri).toHaveLength(triangles);
     }
     expect(created.contexts).toHaveLength(1);
+  });
+
+  it('adds airy and cheer noise swells to full bloom and results when noise nodes exist', () => {
+    vi.stubGlobal('AudioContext', FakeNoiseAudioContext);
+    expect(playFullBloomBell()).toBe('played');
+    expect(created.buffers).toHaveLength(2);
+    expect(created.filters).toHaveLength(2);
+    expect(created.filters.every((filter) => filter.type === 'bandpass')).toBe(true);
+    const bloomBands = created.filters.map(
+      (filter) => (filter.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    );
+    expect(bloomBands).toEqual([3200, 1400]);
+
+    created.buffers.length = 0;
+    created.filters.length = 0;
+    created.sources.length = 0;
+    created.oscillators.length = 0;
+    expect(playResultsFanfare('perfect')).toBe('played');
+    expect(created.buffers).toHaveLength(2);
+    expect(created.filters).toHaveLength(2);
+    const resultBands = created.filters.map(
+      (filter) => (filter.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    );
+    expect(resultBands).toEqual([3600, 1700]);
+    expect(created.oscillators).toHaveLength(9);
+
+    // A lower results tier still gets its light airy layer but no cheer chord.
+    created.buffers.length = 0;
+    created.filters.length = 0;
+    created.oscillators.length = 0;
+    expect(playResultsFanfare('good')).toBe('played');
+    expect(created.buffers).toHaveLength(1);
+    expect(created.filters).toHaveLength(1);
+    expect(created.oscillators).toHaveLength(3);
   });
 
   it('reports unsupported/failed for every palette cue without Web Audio', () => {
@@ -447,7 +532,8 @@ describe('ambient wind and chirps (opt-in, fades, pauses when hidden)', () => {
   it('loops a deterministic wind buffer through a lowpass into the master bus and reuses it', () => {
     vi.stubGlobal('AudioContext', FakeNoiseAudioContext);
     expect(isAmbientSoundActive()).toBe(false);
-    expect(startAmbientSound('standard')).toBe('played');
+    expect(ambientSoundLevel()).toBe(0.055);
+    expect(startAmbientSound()).toBe('played');
     expect(isAmbientSoundActive()).toBe(true);
     expect(created.sources).toHaveLength(1);
     expect(created.sources[0]?.loop).toBe(true);
@@ -457,21 +543,25 @@ describe('ambient wind and chirps (opt-in, fades, pauses when hidden)', () => {
     expect(created.buffers[0]?.samples.some((value) => value !== 0)).toBe(true);
     expect(created.filters).toHaveLength(1);
     expect(created.filters[0]?.type).toBe('lowpass');
+    // Brighter wind cutoff and grainier deterministic samples.
+    expect(
+      (created.filters[0]?.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
+    ).toBe(720);
 
     const destination = created.contexts[0]?.destination;
     const master = created.gains.find((gain) => gain.connectedTo === destination);
     expect(master).toBeDefined();
-    // The ambient gain fades in to the standard level and feeds the master bus.
+    // The ambient gain fades in to the richer level and feeds the master bus.
     expect(
       created.gains.some(
         (gain) =>
           gain.connectedTo === master &&
-          gain.ramp.some(([kind, value]) => kind === 'ramp' && Math.abs(value - 0.03) < 1e-9),
+          gain.ramp.some(([kind, value]) => kind === 'ramp' && Math.abs(value - 0.055) < 1e-9),
       ),
     ).toBe(true);
 
     // Calling again retunes the same loop rather than stacking another.
-    expect(startAmbientSound('festive')).toBe('played');
+    expect(startAmbientSound()).toBe('played');
     expect(created.contexts).toHaveLength(1);
     expect(created.sources).toHaveLength(1);
 
@@ -482,7 +572,7 @@ describe('ambient wind and chirps (opt-in, fades, pauses when hidden)', () => {
   it('pauses (fades out, stops the chirp timer) and resumes the existing loop', () => {
     vi.useFakeTimers();
     vi.stubGlobal('AudioContext', FakeNoiseAudioContext);
-    expect(startAmbientSound('standard')).toBe('played');
+    expect(startAmbientSound()).toBe('played');
     pauseAmbientSound();
     const oscillatorsAtPause = created.oscillators.length;
     vi.advanceTimersByTime(20_000);
@@ -490,7 +580,7 @@ describe('ambient wind and chirps (opt-in, fades, pauses when hidden)', () => {
     expect(created.oscillators.length).toBe(oscillatorsAtPause);
 
     // Resuming reuses the same wind source and starts chirps again.
-    expect(startAmbientSound('standard')).toBe('played');
+    expect(startAmbientSound()).toBe('played');
     expect(created.sources).toHaveLength(1);
     vi.advanceTimersByTime(5200);
     expect(created.oscillators.length).toBeGreaterThan(oscillatorsAtPause);

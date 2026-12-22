@@ -23,9 +23,9 @@ test('[DATA-01] seeded ket_words_test: 3 libraries, 76 groups (30/43/3), 2,843 e
   assert.deepEqual(state.groupsByBank, { units: 30, topics: 43, roots: 3 });
   assert.deepEqual(state.entriesByBank, { units: 1486, topics: 1253, roots: 104 });
   for (const table of Object.values(TABLES)) assert.ok(state.tables.includes(table), `table ${table} exists`);
-  assert.equal(state.counts.schema_migrations, 2, 'exactly two migrations applied (001_initial_schema, 002_default_mode)');
+  assert.equal(state.counts.schema_migrations, 3, 'exactly three migrations applied (001_initial_schema, 002_default_mode, 003_guest_account)');
   const migrationVersions = queryRows('SELECT version FROM schema_migrations ORDER BY version', { database: DB_NAME }).map((r) => r[0]);
-  assert.deepEqual(migrationVersions, ['001_initial_schema', '002_default_mode'], 'both migrations recorded in schema_migrations');
+  assert.deepEqual(migrationVersions, ['001_initial_schema', '002_default_mode', '003_guest_account'], 'all three migrations recorded in schema_migrations');
   const libIds = queryRows('SELECT id FROM libraries ORDER BY order_index', { database: DB_NAME }).map((r) => r[0]);
   assert.deepEqual(libIds, ['units', 'topics', 'roots']);
   // group id families

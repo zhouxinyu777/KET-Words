@@ -1,4 +1,4 @@
-import type { EffectsIntensity, ResultsTier } from './effects';
+import type { ResultsTier } from './effects';
 
 /**
  * Feedback and game sounds built with the Web Audio API (no recorded audio
@@ -6,9 +6,12 @@ import type { EffectsIntensity, ResultsTier } from './effects';
  * the first user gesture (see AudioUnlock), and feeds a single master bus that
  * every palette cue and the ambient loop share. Any missing or restricted
  * Web Audio API degrades silently so the quiz never breaks.
+ *
+ * The app has one rich effects profile (no intensity setting). Routine
+ * correct/UI/wrong cues stay warm and soft; milestone arpeggio, applause,
+ * full-bloom, results and ambient keep the fuller, noisier celebration.
  */
-// A warm, low register: the palette intentionally avoids the sharp high
-// arpeggios of the first v8 pass. E4–G4–B4 reads as a soft marimba/leaf chime.
+// A warm, low register: E4–G4–B4 reads as a soft marimba/leaf chime.
 const SUCCESS_NOTES = [329.63, 392, 493.88] as const;
 const MASTER_GAIN = 0.75;
 
@@ -253,6 +256,80 @@ function playTone(context: AudioContextLike, options: ToneOptions): boolean {
   }
 }
 
+function canSynthesizeNoise(context: AudioContextLike): boolean {
+  return (
+    typeof context.createBuffer === 'function' &&
+    typeof context.createBufferSource === 'function' &&
+    typeof context.createBiquadFilter === 'function'
+  );
+}
+
+interface NoiseSwellOptions {
+  start: number;
+  duration: number;
+  gain: number;
+  frequency: number;
+  q?: number;
+  seed?: number;
+  decay?: number;
+  shimmer?: number;
+}
+
+/**
+ * One short band-passed noise swell (airy/cheer texture) for the richer
+ * milestones. Synthesized from a deterministic buffer; environments without
+ * buffer/filter nodes simply skip it so the tonal cue still plays.
+ */
+function playNoiseSwell(
+  context: AudioContextLike,
+  master: GainLike,
+  options: NoiseSwellOptions,
+): boolean {
+  if (!canSynthesizeNoise(context)) return false;
+  try {
+    const sampleRate = context.sampleRate ?? 44100;
+    const buffer = context.createBuffer!(
+      1,
+      Math.max(1, Math.floor(sampleRate * options.duration)),
+      sampleRate,
+    );
+    const samples = buffer.getChannelData(0);
+    let seed = (options.seed ?? 0x2f6e2b1) >>> 0;
+    for (let index = 0; index < samples.length; index += 1) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const noise = (seed / 0xffffffff) * 2 - 1;
+      const time = index / sampleRate;
+      const env = Math.exp(-time * (options.decay ?? 2.2));
+      const shimmer = options.shimmer
+        ? 0.7 + 0.3 * Math.sin(time * 2 * Math.PI * options.shimmer)
+        : 1;
+      samples[index] = noise * env * shimmer;
+    }
+    const source = context.createBufferSource!();
+    source.buffer = buffer;
+    const filter = context.createBiquadFilter!();
+    filter.type = 'bandpass';
+    setAt(filter.frequency, options.frequency, options.start);
+    if (filter.Q) setAt(filter.Q, options.q ?? 0.8, options.start);
+    const gain = context.createGain();
+    setAt(gain.gain, 0.0001, options.start);
+    rampTo(
+      gain.gain,
+      options.gain,
+      options.start + Math.min(0.08, options.duration * 0.2),
+    );
+    rampTo(gain.gain, 0.0001, options.start + options.duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    source.start(options.start);
+    source.stop(options.start + options.duration + 0.05);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Plays the soft correct-answer chime. Safe to call when audio is unavailable. */
 export function playSuccessChime(): ChimeResult {
   try {
@@ -279,7 +356,10 @@ export function playSuccessChime(): ChimeResult {
   }
 }
 
-/** A quieter two-note confirmation used by the Calm intensity. */
+/**
+ * A quieter two-note confirmation retained as a soft alternative cue. The
+ * active correct answer keeps using the main chime above.
+ */
 export function playSoftCorrect(): ChimeResult {
   try {
     const context = getOrCreateContext();
@@ -355,33 +435,32 @@ export function playWrongFeedback(): ChimeResult {
 }
 
 const COMBO_TIER_NOTES: Record<10 | 20 | 30, readonly number[]> = {
-  10: [261.63, 329.63, 392, 523.25],
-  20: [261.63, 329.63, 392, 523.25, 659.25, 783.99],
-  30: [261.63, 329.63, 392, 523.25, 659.25, 783.99, 987.77, 1174.66],
+  10: [523.25, 659.25, 783.99, 1046.5],
+  20: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98],
+  30: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 1975.53, 2349.32],
 };
 
+/** Richer arpeggio volume restored for the single rich profile. */
+const COMBO_VOLUME = 0.095;
+
 /** Tiered ascending arpeggio: richer at 10, 20 and 30+ correct answers in a row. */
-export function playComboArpeggio(
-  combo: number,
-  intensity: EffectsIntensity = 'standard',
-): ChimeResult {
+export function playComboArpeggio(combo: number): ChimeResult {
   try {
     const context = getOrCreateContext();
     if (!context) return 'unsupported';
     ensureRunning(context);
     const tier: 10 | 20 | 30 = combo >= 30 ? 30 : combo >= 20 ? 20 : 10;
-    const volume = intensity === 'calm' ? 0.04 : intensity === 'festive' ? 0.07 : 0.055;
     const start = context.currentTime + 0.04;
     let played = false;
     for (const [index, frequency] of COMBO_TIER_NOTES[tier].entries()) {
       played =
         playTone(context, {
           frequency,
-          start: start + index * 0.085,
-          duration: 0.3,
-          volume,
-          type: 'sine',
-          attack: 0.03,
+          start: start + index * 0.075,
+          duration: 0.26,
+          volume: COMBO_VOLUME,
+          type: 'triangle',
+          attack: 0.012,
         }) || played;
     }
     return played ? 'played' : 'failed';
@@ -391,12 +470,14 @@ export function playComboArpeggio(
 }
 
 const APPLAUSE_LAYERS = [
-  { at: 0, gain: 0.05, frequency: 900, q: 0.6, duration: 1.1 },
-  { at: 0.11, gain: 0.04, frequency: 1300, q: 0.8, duration: 0.95 },
-  { at: 0.24, gain: 0.03, frequency: 750, q: 0.5, duration: 0.9 },
+  { at: 0, gain: 0.09, frequency: 1700, q: 0.7, duration: 1.15 },
+  { at: 0.07, gain: 0.075, frequency: 2300, q: 0.9, duration: 1.05 },
+  { at: 0.16, gain: 0.07, frequency: 1300, q: 0.6, duration: 0.95 },
+  { at: 0.24, gain: 0.06, frequency: 2900, q: 1.1, duration: 0.85 },
+  { at: 0.33, gain: 0.06, frequency: 1100, q: 0.5, duration: 0.9 },
 ] as const;
 
-const APPLAUSE_SPARKLE = [523.25, 659.25, 783.99] as const;
+const APPLAUSE_SPARKLE = [1046.5, 1318.51, 1567.98] as const;
 
 /**
  * Soft synthesized applause for a combo milestone: three overlapping bands of
@@ -411,14 +492,11 @@ export function playComboApplause(): ChimeResult {
     const master = getMasterGain(context);
 
     const start = context.currentTime + 0.02;
-    const canMakeNoise =
-      typeof context.createBuffer === 'function' &&
-      typeof context.createBufferSource === 'function' &&
-      typeof context.createBiquadFilter === 'function';
+    const canMakeNoise = canSynthesizeNoise(context);
 
     if (canMakeNoise) {
       const sampleRate = context.sampleRate ?? 44100;
-      const duration = 1.25;
+      const duration = 1.4;
       const buffer = context.createBuffer!(
         1,
         Math.max(1, Math.floor(sampleRate * duration)),
@@ -431,9 +509,9 @@ export function playComboApplause(): ChimeResult {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         const noise = (seed / 0xffffffff) * 2 - 1;
         const time = index / sampleRate;
-        // Several decaying bursts make the noise read as scattered claps.
-        const clap = 0.5 + 0.5 * Math.sin(time * 2 * Math.PI * 6.5) ** 2;
-        samples[index] = noise * Math.exp(-time * 3.4) * (0.35 + 0.65 * clap);
+        // Denser, livelier bursts make the noise read as scattered claps.
+        const clap = 0.5 + 0.5 * Math.sin(time * 2 * Math.PI * 8.5) ** 2;
+        samples[index] = noise * Math.exp(-time * 2.9) * (0.4 + 0.6 * clap);
       }
 
       for (const layer of APPLAUSE_LAYERS) {
@@ -461,9 +539,9 @@ export function playComboApplause(): ChimeResult {
         frequency,
         start: start + 0.05 + index * 0.09,
         duration: canMakeNoise ? 0.42 : 0.3,
-        volume: canMakeNoise ? 0.03 : 0.06,
+        volume: canMakeNoise ? 0.045 : 0.085,
         type: 'sine',
-        attack: 0.03,
+        attack: 0.02,
       });
     });
 
@@ -473,57 +551,77 @@ export function playComboApplause(): ChimeResult {
   }
 }
 
-/** A bell-and-pad bloom for a group that has just reached all-learned. */
-export function playFullBloomBell(intensity: EffectsIntensity = 'standard'): ChimeResult {
+const FULL_BLOOM_NOTES = [523.25, 659.25, 783.99, 1046.5, 1318.51] as const;
+const FULL_BLOOM_VOLUME = 0.08;
+const FULL_BLOOM_PAD = [261.63, 329.63, 392] as const;
+
+/** A richer bell-and-pad bloom for a group that has just reached all-learned. */
+export function playFullBloomBell(): ChimeResult {
   try {
     const context = getOrCreateContext();
     if (!context) return 'unsupported';
     ensureRunning(context);
     const start = context.currentTime + 0.03;
-    const volume = intensity === 'calm' ? 0.035 : intensity === 'festive' ? 0.06 : 0.05;
-    const bellNotes =
-      intensity === 'calm'
-        ? [261.63, 392]
-        : intensity === 'festive'
-          ? [261.63, 329.63, 392, 523.25, 659.25, 783.99]
-          : [261.63, 329.63, 392, 523.25];
+    const volume = FULL_BLOOM_VOLUME;
+    const master = getMasterGain(context);
     let played = false;
 
-    bellNotes.forEach((frequency, index) => {
-      const noteStart = start + index * 0.12;
+    FULL_BLOOM_NOTES.forEach((frequency, index) => {
+      const noteStart = start + index * 0.11;
       played =
         playTone(context, {
           frequency,
           start: noteStart,
-          duration: 1.2,
+          duration: 1.15,
           volume,
           type: 'sine',
-          attack: 0.035,
+          attack: 0.02,
         }) || played;
-      // A quiet fifth above gives the bloom a bell-like tail without the
-      // glassy octave sparkle of the initial version.
+      // A quiet octave shimmer gives the bloom a glassy, bell-like tail.
       played =
         playTone(context, {
-          frequency: frequency * 1.5,
+          frequency: frequency * 2,
           start: noteStart,
           duration: 0.7,
-          volume: volume * 0.18,
+          volume: volume * 0.28,
           type: 'sine',
-          attack: 0.03,
+          attack: 0.012,
         }) || played;
     });
 
     // A soft pad underneath, slower to attack and release.
-    [130.81, 164.81, 196].forEach((frequency, index) => {
+    FULL_BLOOM_PAD.forEach((frequency, index) => {
       played =
         playTone(context, {
           frequency,
           start: start + 0.05,
-          duration: 1.55,
-          volume: 0.016 + index * 0.002,
+          duration: 1.5,
+          volume: 0.022 + index * 0.002,
           type: 'sine',
-          attack: 0.3,
+          attack: 0.24,
         }) || played;
+    });
+
+    // Airy and cheering noise layers: a soft high shimmer plus a warmer cheer.
+    playNoiseSwell(context, master, {
+      start: start + 0.02,
+      duration: 1.3,
+      gain: 0.026,
+      frequency: 3200,
+      q: 0.7,
+      seed: 0x51f15e,
+      decay: 1.9,
+      shimmer: 3.1,
+    });
+    playNoiseSwell(context, master, {
+      start: start + 0.14,
+      duration: 1.05,
+      gain: 0.022,
+      frequency: 1400,
+      q: 0.9,
+      seed: 0x7a11ce,
+      decay: 2.4,
+      shimmer: 5.3,
     });
 
     return played ? 'played' : 'failed';
@@ -533,60 +631,81 @@ export function playFullBloomBell(intensity: EffectsIntensity = 'standard'): Chi
 }
 
 const FANFARE_NOTES: Record<ResultsTier, readonly number[]> = {
-  perfect: [261.63, 329.63, 392, 523.25, 659.25, 783.99],
-  great: [261.63, 329.63, 392, 523.25],
-  good: [261.63, 329.63, 392],
-  fair: [220, 261.63],
-  'keep-going': [196, 220],
+  perfect: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98],
+  great: [523.25, 659.25, 783.99, 1046.5],
+  good: [523.25, 659.25, 783.99],
+  fair: [440, 523.25],
+  'keep-going': [392, 440],
 };
 
 const FANFARE_VOLUME: Record<ResultsTier, number> = {
-  perfect: 0.07,
-  great: 0.062,
-  good: 0.055,
-  fair: 0.045,
-  'keep-going': 0.04,
+  perfect: 0.085,
+  great: 0.075,
+  good: 0.068,
+  fair: 0.055,
+  'keep-going': 0.048,
 };
 
+/** Richer volume restored for the single rich profile. */
+const FANFARE_VOLUME_SCALE = 1.15;
+
 /** Results fanfare scaled by the round's performance tier. */
-export function playResultsFanfare(
-  tier: ResultsTier,
-  intensity: EffectsIntensity = 'standard',
-): ChimeResult {
+export function playResultsFanfare(tier: ResultsTier): ChimeResult {
   try {
     const context = getOrCreateContext();
     if (!context) return 'unsupported';
     ensureRunning(context);
     const notes = FANFARE_NOTES[tier] ?? FANFARE_NOTES['keep-going'];
     const baseVolume = FANFARE_VOLUME[tier] ?? FANFARE_VOLUME['keep-going'];
-    const volume =
-      intensity === 'calm' ? baseVolume * 0.7 : intensity === 'festive' ? baseVolume * 1.15 : baseVolume;
+    const volume = baseVolume * FANFARE_VOLUME_SCALE;
     const start = context.currentTime + 0.04;
+    const master = getMasterGain(context);
     let played = false;
     notes.forEach((frequency, index) => {
       played =
         playTone(context, {
           frequency,
-          start: start + index * 0.1,
-          duration: 0.4,
+          start: start + index * 0.09,
+          duration: 0.34,
           volume,
-          type: 'sine',
-          attack: 0.03,
+          type: 'triangle',
+          attack: 0.014,
         }) || played;
     });
+    // A light airy sparkle runs with every tier; top tiers add a cheer layer.
+    playNoiseSwell(context, master, {
+      start: start + 0.02,
+      duration: 0.55,
+      gain: 0.017,
+      frequency: 3600,
+      q: 0.7,
+      seed: 0x3c6ef3,
+      decay: 2.6,
+      shimmer: 4.2,
+    });
     if (tier === 'perfect' || tier === 'great') {
-      // Land on a soft major chord after the run.
-      const chordStart = start + notes.length * 0.1 + 0.05;
-      [261.63, 329.63, 392].forEach((frequency) => {
+      // Land on a bright major chord after the run.
+      const chordStart = start + notes.length * 0.09 + 0.05;
+      [523.25, 659.25, 783.99].forEach((frequency) => {
         played =
           playTone(context, {
             frequency,
             start: chordStart,
-            duration: 0.85,
-            volume: volume * 0.45,
+            duration: 0.8,
+            volume: volume * 0.5,
             type: 'sine',
-            attack: 0.04,
+            attack: 0.03,
           }) || played;
+      });
+      playNoiseSwell(context, master, {
+        start: chordStart,
+        duration: 0.8,
+        gain: 0.024,
+        frequency: 1700,
+        q: 0.8,
+        seed: 0x2f6e2b1,
+        decay: 2.0,
+        shimmer: 5.5,
       });
     }
     return played ? 'played' : 'failed';
@@ -600,16 +719,14 @@ export function playResultsFanfare(
    default, fades in/out, and pauses (no timer, faded gain) while hidden.
    -------------------------------------------------------------------------- */
 
-const AMBIENT_LEVELS: Record<EffectsIntensity, number> = {
-  calm: 0.018,
-  standard: 0.03,
-  festive: 0.042,
-};
+/** Richer ambient level restored for the single rich profile. */
+const AMBIENT_LEVEL = 0.055;
+const AMBIENT_WIND_CUTOFF = 720;
 
 const AMBIENT_CHIRP_INTERVAL_MS = 5200;
 
-export function ambientSoundLevel(intensity: EffectsIntensity): number {
-  return AMBIENT_LEVELS[intensity];
+export function ambientSoundLevel(): number {
+  return AMBIENT_LEVEL;
 }
 
 function createWindBuffer(context: AudioContextLike): AudioBufferLike | null {
@@ -618,16 +735,18 @@ function createWindBuffer(context: AudioContextLike): AudioBufferLike | null {
     const sampleRate = context.sampleRate ?? 44100;
     const buffer = context.createBuffer(1, Math.max(1, Math.floor(sampleRate * 2)), sampleRate);
     const samples = buffer.getChannelData(0);
-    // Brown-ish smoothed noise with a slow gust LFO: wind, not static hiss.
+    // Brighter, grainier wind: smoothed noise plus a little live white grain,
+    // under a slow gust LFO so it still reads as wind rather than static hiss.
     let seed = 0x51f15e;
     let smooth = 0;
     for (let index = 0; index < samples.length; index += 1) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const white = (seed / 0xffffffff) * 2 - 1;
-      smooth = smooth * 0.995 + white * 0.005;
+      smooth = smooth * 0.992 + white * 0.008;
       const time = index / sampleRate;
       const gust = 0.55 + 0.45 * Math.sin(time * Math.PI * 2 * 0.25);
-      samples[index] = Math.max(-1, Math.min(1, smooth * 7)) * gust;
+      const grain = white * 0.16 * (0.6 + 0.4 * Math.sin(time * Math.PI * 2 * 0.8));
+      samples[index] = Math.max(-1, Math.min(1, smooth * 7 + grain)) * gust;
     }
     return buffer;
   } catch {
@@ -642,26 +761,26 @@ function playAmbientChirp(state: AmbientState): void {
   const context = state.context;
   const start = context.currentTime + 0.05;
   const pair = state.chirpCount % 3;
-  const low = pair === 0 ? 880 : pair === 1 ? 987.77 : 783.99;
-  const high = pair === 0 ? 1108.73 : pair === 1 ? 1318.51 : 1046.5;
+  const low = pair === 0 ? 1760 : pair === 1 ? 1975.53 : 1567.98;
+  const high = pair === 0 ? 2217.46 : pair === 1 ? 2637.02 : 2093;
   state.chirpCount += 1;
   playTone(context, {
     frequency: low,
     endFrequency: high,
     start,
-    duration: 0.18,
-    volume: 0.009,
+    duration: 0.16,
+    volume: 0.012,
     type: 'sine',
-    attack: 0.05,
+    attack: 0.04,
   });
   playTone(context, {
     frequency: high,
     endFrequency: low,
-    start: start + 0.2,
-    duration: 0.16,
-    volume: 0.006,
+    start: start + 0.18,
+    duration: 0.14,
+    volume: 0.008,
     type: 'sine',
-    attack: 0.04,
+    attack: 0.03,
   });
 }
 
@@ -686,12 +805,12 @@ function ensureAmbientTimer(state: AmbientState): void {
  * 'unsupported' when Web Audio is missing and never throws. Calling this while
  * the loop is paused resumes it with a fade.
  */
-export function startAmbientSound(intensity: EffectsIntensity = 'standard'): ChimeResult {
+export function startAmbientSound(): ChimeResult {
   try {
     const context = getOrCreateContext();
     if (!context) return 'unsupported';
     ensureRunning(context);
-    const level = AMBIENT_LEVELS[intensity] ?? AMBIENT_LEVELS.standard;
+    const level = AMBIENT_LEVEL;
 
     if (ambientState && ambientState.context === context) {
       ambientState.level = level;
@@ -723,7 +842,7 @@ export function startAmbientSound(intensity: EffectsIntensity = 'standard'): Chi
               const filter = context.createBiquadFilter();
               if (filter) {
                 filter.type = 'lowpass';
-                setAt(filter.frequency, 420, now);
+                setAt(filter.frequency, AMBIENT_WIND_CUTOFF, now);
                 if (filter.Q) setAt(filter.Q, 0.4, now);
                 createdSource.connect(filter);
                 filter.connect(gain);

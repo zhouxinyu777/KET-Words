@@ -87,6 +87,16 @@ or email, matched case-insensitively and trimmed.
 
 - Success: `200 { "user": User }`, sets a new session cookie. Multiple logins create independent sessions.
 - Failure: `401 INVALID_CREDENTIALS` with the same message for unknown account and wrong password.
+- Shared guest account: migration `003_guest_account.sql` provisions one normal
+  user row with username `guest`, email `guest@guest.com`, password `12345678`,
+  `defaultMode: "en-zh"`, and `autoPlayAudio: false`. Logging in with either the
+  username or the email returns the same `user.id` (fixed UUID
+  `b33293d5-21fc-4a30-927b-a9a2d167e16c`) and the normal session cookie; there is
+  no separate guest endpoint or token. Every guest login shares that one row, so
+  progress, mistakes, and settings (including the auto-play switch and any
+  password change) are shared across guest sessions by design. Registering with
+  username `guest` or email `guest@guest.com` is handled by the usual uniqueness
+  checks (`409 USERNAME_TAKEN` / `409 EMAIL_TAKEN`).
 
 ### POST `/api/auth/logout`
 
@@ -363,7 +373,7 @@ A session records a planned test and the answers submitted with its id. Its
 
 - `scopeType`: `library` | `group` | `mistakes`.
 - `scopeId`: `"all"` for a library test, the group id for a group test, `"mistakes"` for a mistake re-test.
-- `plannedCount`: the resolved number of planned questions (`entryIds.length`) — 10/20, the pool size when smaller, or the full pool for All.
+- `plannedCount`: the resolved number of planned questions (`entryIds.length`) — the requested 10/20/30/50 for a library or 10/20/30 for a group, the pool size when smaller, or the full pool for All.
 - `correct` / `total`: tracked answers so far (on completion, the final correct/answered counts).
 - `total` is **not** the planned count.
 
@@ -375,9 +385,9 @@ Unknown fields -> `400 VALIDATION_ERROR`.
 
 | `scopeType` | `libraryId` | `groupId` | `mode` | `plannedCount` | Pool / behavior |
 |---|---|---|---|---|---|
-| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10` or `20` only; `"all"`, `null`, missing -> 400 | all entries of the library; ordered New (unseen) -> Learning (seen, not learned) -> Learned. A 10/20 selection fills New first, then Learning, then Learned, taking lower tiers only to reach the size; picks randomly within each tier, and selection does not depend on `shuffle`. Size = min(requested, pool size); saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true |
-| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20 use the same New -> Learning -> Learned priority selection; All selects every entry and orders them New -> Learning -> Learned; saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true; size = min(requested, group size) or full group size |
-| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/10/20/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
+| `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10`, `20`, `30`, or `50` only; `"all"`, `null`, missing -> 400 | all entries of the library; ordered New (unseen) -> Learning (seen, not learned) -> Learned. A numeric selection (10/20/30/50) fills New first, then Learning, then Learned, taking lower tiers only to reach the size; picks randomly within each tier, and selection does not depend on `shuffle`. Size = min(requested, pool size); saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true |
+| `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `30`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20/30 use the same New -> Learning -> Learned priority selection; All selects every entry and orders them New -> Learning -> Learned; saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true; size = min(requested, group size) or full group size |
+| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/numeric/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
 
 - `shuffle` (optional boolean): when `true`, the saved question order is
   randomized **within each learning tier** for library/group sessions (for
@@ -434,7 +444,7 @@ Requires auth. No body required.
 - Sessions are revoked server-side on logout and on password change; expired `auth_sessions` rows are rejected by the lookup (`expires_at > now`).
 - There is no login rate limiter in this app; put a proxy/rate limit in front of a public deployment.
 - The vocabulary and health endpoints are public; every user-owned endpoint requires the session cookie.
-- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. No table or column stores a day streak.
+- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / `guest@guest.com` / password `12345678`); it adds no table, column, or endpoint. No table or column stores a day streak.
 
 ## Database migrations and runbook
 
@@ -447,6 +457,7 @@ command is run; the migrator creates the database when it is missing.
 |---|---|
 | `001_initial_schema.sql` | Creates `libraries`, `groups`, `entries`, `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers`. |
 | `002_default_mode.sql` | Adds `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (utf8mb4 binary collation) plus the `chk_users_default_mode` CHECK constraint allowing only `en-zh`, `zh-en`, `spelling`, `mixed`. Adding the column with a default backfills every existing account to `en-zh`. |
+| `003_guest_account.sql` | Provisions the shared guest account: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, email `guest@guest.com`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. It only inserts that one row; no schema or API change. |
 
 Idempotency and safety:
 
@@ -462,6 +473,16 @@ Idempotency and safety:
   low-level nuance: `utf8mb4_bin` is a PAD SPACE collation, so a hand-written
   SQL statement can store a trailing-space value such as `'zh-en '`; the API
   rejects surrounding whitespace, so no application path can store it.
+- `003_guest_account.sql` is self-idempotent as well: it inserts the guest row
+  only when the reserved guest id is not already the exact guest account
+  (id + username + email), so running the file or `pnpm db:migrate` again is a
+  no-op and never resets the guest's password, settings, or progress. The
+  `users` unique keys are the conflict guard: if an unrelated account already
+  uses the username `guest` (case-insensitive), the email `guest@guest.com`, or
+  the reserved guest id, the INSERT fails with a duplicate-key error naming
+  `users.uq_users_username`, `users.uq_users_email`, or `users.PRIMARY`. The
+  migration is then not recorded, the runner exits non-zero, and no existing row
+  is changed; resolve the conflict and rerun.
 - `pnpm db:seed` upserts vocabulary from `src/data/generated.ts` and verifies
   3 libraries / 76 groups / 2,843 entries. It does not touch `users`, sessions,
   progress, or settings, so re-running it is safe and preserves every account's
@@ -490,6 +511,29 @@ Upgrade runbook (database already at `001_initial_schema` with existing accounts
    a fresh login, and a server restart.
 6. New accounts created after the upgrade start with `en-zh` from the column
    default; no extra action is needed.
+
+Shared guest account (`003_guest_account.sql`): on an existing database, run
+`pnpm db:migrate` again after deploying the migration. Expected output:
+`Applied migration 003_guest_account.sql` and `1 migration(s) applied, 2 already
+applied`. The migration only inserts the guest row (or does nothing when that
+exact guest row already exists) and never touches other accounts, progress, or
+settings. Verify:
+
+- `SELECT id, username, email, auto_play_audio, default_mode FROM users WHERE username = 'guest';`
+  -> one row: `b33293d5-21fc-4a30-927b-a9a2d167e16c`, `guest`, `guest@guest.com`,
+  `0`, `en-zh`.
+- `SELECT version FROM schema_migrations ORDER BY version;` -> includes
+  `003_guest_account`.
+- `POST /api/auth/login` with `{"identifier":"guest","password":"12345678"}` or
+  `{"identifier":"guest@guest.com","password":"12345678"}` -> `200` with the
+  normal session cookie and `user.defaultMode: "en-zh"`,
+  `user.autoPlayAudio: false`.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 3 already applied`.
+
+If that migration fails with `Duplicate entry ... for key 'users.uq_users_username'`
+(or `uq_users_email` / `PRIMARY`), an unrelated account already occupies the
+reserved guest username, email, or id. The migration made no changes; rename or
+remove that conflicting account, then rerun `pnpm db:migrate`.
 
 Fresh database: run `pnpm db:setup` (or `pnpm db:migrate` then `pnpm db:seed`).
 The migrator creates the database when it is missing and both steps are

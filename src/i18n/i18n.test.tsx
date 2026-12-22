@@ -9,6 +9,7 @@ import { ApiError, getErrorMessage } from '../lib/api';
 import { validateLoginFields, validateRegisterFields } from '../lib/authForm';
 import { formatChartDate } from '../lib/dailyChart';
 import { formatSessionDate } from '../lib/date';
+import { SESSION_COUNTS } from '../lib/modes';
 import { getScoreMessage } from '../lib/stats';
 import {
   MockApi,
@@ -75,6 +76,7 @@ describe('global language switch', () => {
     );
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toBe('Sign in · KET Words');
+    expect(screen.getByRole('button', { name: 'GUEST ENTRY' })).toBeInTheDocument();
 
     await first.user.click(within(englishSwitch).getByRole('button', { name: '中文' }));
 
@@ -82,6 +84,8 @@ describe('global language switch', () => {
     expect(screen.getByLabelText('用户名或邮箱')).toBeInTheDocument();
     expect(screen.getByLabelText('密码')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '访客进入' })).toBeInTheDocument();
+    expect(screen.getByText(/共享访客账户/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '创建账户' })).toBeInTheDocument();
     expect(screen.getByText('A2 Key 词汇训练')).toBeInTheDocument();
     const chineseSwitch = screen.getByRole('group', { name: '语言' });
@@ -316,8 +320,13 @@ describe('global language switch', () => {
     expect(screen.getByRole('checkbox', { name: /自动播放发音/ })).not.toBeChecked();
     expect(screen.getByText('音效', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText('特效')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: '特效强度' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '特效强度' })).not.toBeInTheDocument();
+    expect(screen.getByText(/始终使用同一套丰富特效/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '环境音' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '触感反馈' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '退出登录' })).toBeInTheDocument();
+    // The account email is API data only, never rendered in the signed-in UI.
+    expect(document.body.textContent).not.toContain('alice@example.com');
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(
@@ -459,6 +468,49 @@ describe('global language switch', () => {
     );
     expect(document.title).toBe('错题 · KET Words');
     mistakesView.unmount();
+  });
+});
+
+describe('localized Quick Test launcher copy', () => {
+  it('shows the 10/20/30/50 options with an accurate whole-library hint in English and Chinese', async () => {
+    const english = renderApp('/quick-test/units', { user: makeUser() });
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: en.quickTest.heading(en.banks.units.title),
+      }),
+    ).toBeInTheDocument();
+    const englishCounts = screen.getByRole('group', { name: 'Number of questions' });
+    expect(
+      within(englishCounts)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(SESSION_COUNTS.map(String));
+    const englishHint = within(englishCounts).getByText(en.launcher.libraryOnlyHint);
+    expect(englishHint).toHaveClass('choice-group__hint');
+    expect(englishHint).toHaveTextContent('10, 20, 30 or 50');
+    expect(englishHint).not.toHaveTextContent(/10 or 20/);
+    english.unmount();
+
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'zh');
+    const chinese = renderApp('/quick-test/units', { user: makeUser() });
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: zh.quickTest.heading(zh.banks.units.title),
+      }),
+    ).toBeInTheDocument();
+    const chineseCounts = screen.getByRole('group', { name: '题目数量' });
+    expect(
+      within(chineseCounts)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(SESSION_COUNTS.map(String));
+    const chineseHint = within(chineseCounts).getByText(zh.launcher.libraryOnlyHint);
+    expect(chineseHint).toHaveClass('choice-group__hint');
+    expect(chineseHint).toHaveTextContent('10、20、30 或 50');
+    expect(chineseHint).not.toHaveTextContent(/10 或 20/);
+    chinese.unmount();
   });
 });
 

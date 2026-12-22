@@ -6,15 +6,15 @@ import { dispatchEffectEvent, type EffectPoint } from '../lib/effectsRuntime';
 /**
  * Component-facing way to trigger one coherent effect moment. Preferences are
  * read at dispatch time (sound effects = the existing backgroundSound switch,
- * intensity, haptics) and pronunciation is never involved.
+ * haptics) and pronunciation is never involved.
  */
 export function useEffects(): {
   emit: (event: EffectEvent, point?: EffectPoint) => EffectPlan | null;
 } {
-  const { backgroundSound, effectsIntensity, haptics } = usePreferences();
+  const { backgroundSound, haptics } = usePreferences();
   const settings = useMemo(
-    () => ({ soundEffects: backgroundSound, effectsIntensity, haptics }),
-    [backgroundSound, effectsIntensity, haptics],
+    () => ({ soundEffects: backgroundSound, haptics }),
+    [backgroundSound, haptics],
   );
   const emit = useCallback(
     (event: EffectEvent, point?: EffectPoint) => dispatchEffectEvent(event, settings, point),

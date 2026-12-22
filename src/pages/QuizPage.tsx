@@ -1276,8 +1276,12 @@ export function QuizPage() {
   }
 
   const parsedCount = parseSessionCount(searchParams.get('count'));
-  // "All" only exists for group scopes; whole-library tests stay at 10 or 20.
-  const requestedCount: RequestedCount = parsedCount === 'all' && scopeId === 'all' ? 10 : parsedCount;
+  // "All" only exists for group/mistakes scopes; 50 is whole-library only.
+  // Invalid cross-scope URLs fall back to 10 rather than sending a rejected count.
+  const requestedCount: RequestedCount =
+    (parsedCount === 'all' && scopeId === 'all') || (parsedCount === 50 && scopeId !== 'all')
+      ? 10
+      : parsedCount;
 
   return (
     <QuizSession

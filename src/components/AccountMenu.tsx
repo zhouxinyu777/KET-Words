@@ -5,24 +5,21 @@ import type { SessionMode } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useI18n } from '../i18n/I18nContext';
-import { EFFECTS_INTENSITIES } from '../lib/effects';
 import { isSessionMode, normalizeDefaultMode } from '../lib/modes';
 
 /**
  * Top-bar account control: shows the signed-in username, the account's default
  * test mode, the per-user auto-play audio switch, and one Effects section
- * (intensity, sound effects, ambient sound, haptics) plus Sign out. Account
- * settings persist through PATCH /api/auth/settings; the Effects controls are
- * device preferences stored locally (the backgroundSound key/semantics are
- * kept for Sound effects).
+ * (sound effects, ambient sound, haptics) plus Sign out. Account settings
+ * persist through PATCH /api/auth/settings; the Effects controls are device
+ * preferences stored locally (the backgroundSound key/semantics are kept for
+ * Sound effects). The signed-in email is never displayed in the UI.
  */
 export function AccountMenu() {
   const { user, logout, updateAutoPlayAudio, updateDefaultMode } = useAuth();
   const {
     backgroundSound,
     toggleBackgroundSound,
-    effectsIntensity,
-    setEffectsIntensity,
     ambientSound,
     toggleAmbientSound,
     haptics,
@@ -128,7 +125,6 @@ export function AccountMenu() {
         <div className="account-panel" id="account-panel">
           <div className="account-identity">
             <strong>{user.username}</strong>
-            <span>{user.email}</span>
           </div>
 
           <div className="account-setting">
@@ -183,35 +179,6 @@ export function AccountMenu() {
                 {m.account.effectsHeading}
               </h3>
               <p className="account-effects__hint">{m.account.effectsHint}</p>
-            </div>
-
-            <div className="account-setting account-setting--effects">
-              <span className="account-setting__label" id="account-effects-intensity-label">
-                {m.account.effectsIntensityLabel}
-              </span>
-              <span className="account-setting__hint" id="account-effects-intensity-hint">
-                {m.account.effectsIntensityHint}
-              </span>
-              <div
-                className="segmented account-effects__intensity"
-                role="group"
-                aria-labelledby="account-effects-intensity-label"
-                aria-describedby="account-effects-intensity-hint"
-              >
-                {EFFECTS_INTENSITIES.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className={`segmented-button${
-                      effectsIntensity === option ? ' is-active' : ''
-                    }`}
-                    aria-pressed={effectsIntensity === option}
-                    onClick={() => setEffectsIntensity(option)}
-                  >
-                    {m.account.intensity[option]}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <label className="account-switch">

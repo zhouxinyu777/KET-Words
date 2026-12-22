@@ -5,6 +5,9 @@
 node_modules/
 artifacts/tmp/
 artifacts/logs/
+# A stray Vitest config-root scratch path (t36): the workspace ACL denies
+# removing the empty directory, so keep it out of git's untracked scan.
+frontend/qa/
 
 # Keep the archived final evidence logs (the transient logs/ directory stays ignored).
 !artifacts/api-tests-final.log
