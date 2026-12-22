@@ -159,17 +159,17 @@ afterEach(() => {
 });
 
 describe('success chime (Web Audio)', () => {
-  it('plays a bright three-note arpeggio with gain envelopes', () => {
+  it('plays a low, soft three-note arpeggio with gain envelopes', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     expect(playSuccessChime()).toBe('played');
 
     expect(created.contexts).toHaveLength(1);
     expect(created.oscillators).toHaveLength(3);
-    expect(created.oscillators.every((oscillator) => oscillator.type === 'triangle')).toBe(true);
+    expect(created.oscillators.every((oscillator) => oscillator.type === 'sine')).toBe(true);
     const frequencies = created.oscillators.map(
       (oscillator) => (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
     );
-    expect(frequencies).toEqual([880, 1174.66, 1567.98]);
+    expect(frequencies).toEqual([329.63, 392, 493.88]);
     // Notes are scheduled in order and each gain envelope rises then falls.
     expect(created.oscillators[1]?.startedAt).toBeGreaterThan(created.oscillators[0]?.startedAt ?? 0);
     expect(created.oscillators.every((oscillator) => oscillator.startedAt !== null && oscillator.stoppedAt !== null)).toBe(true);
@@ -302,7 +302,7 @@ describe('combo applause (Web Audio, no recorded assets)', () => {
     const frequencies = created.oscillators.map(
       (oscillator) => (oscillator.frequency.setValueAtTime as ReturnType<typeof vi.fn>).mock.calls[0]?.[0],
     );
-    expect(frequencies).toEqual([1046.5, 1318.51, 1567.98]);
+    expect(frequencies).toEqual([523.25, 659.25, 783.99]);
   });
 
   it('falls back to the sparkle notes when noise nodes are unavailable', () => {
@@ -338,7 +338,7 @@ describe('sensory palette (shared master bus, synthesized only)', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     expect(playUiTick()).toBe('played');
     expect(created.oscillators).toHaveLength(1);
-    expect(created.oscillators[0]?.type).toBe('triangle');
+    expect(created.oscillators[0]?.type).toBe('sine');
     // The tick's own gain feeds the master bus, which feeds the speakers.
     const destination = created.contexts[0]?.destination;
     const master = created.gains.find((gain) => gain.connectedTo === destination);
@@ -466,7 +466,7 @@ describe('ambient wind and chirps (opt-in, fades, pauses when hidden)', () => {
       created.gains.some(
         (gain) =>
           gain.connectedTo === master &&
-          gain.ramp.some(([kind, value]) => kind === 'ramp' && Math.abs(value - 0.038) < 1e-9),
+          gain.ramp.some(([kind, value]) => kind === 'ramp' && Math.abs(value - 0.03) < 1e-9),
       ),
     ).toBe(true);
 

@@ -7,8 +7,10 @@ import type { EffectsIntensity, ResultsTier } from './effects';
  * every palette cue and the ambient loop share. Any missing or restricted
  * Web Audio API degrades silently so the quiz never breaks.
  */
-const SUCCESS_NOTES = [880, 1174.66, 1567.98] as const;
-const MASTER_GAIN = 0.9;
+// A warm, low register: the palette intentionally avoids the sharp high
+// arpeggios of the first v8 pass. E4–G4–B4 reads as a soft marimba/leaf chime.
+const SUCCESS_NOTES = [329.63, 392, 493.88] as const;
+const MASTER_GAIN = 0.75;
 
 export type ChimeResult = 'played' | 'unsupported' | 'failed';
 
@@ -251,7 +253,7 @@ function playTone(context: AudioContextLike, options: ToneOptions): boolean {
   }
 }
 
-/** Plays the bright correct-answer chime. Safe to call when audio is unavailable. */
+/** Plays the soft correct-answer chime. Safe to call when audio is unavailable. */
 export function playSuccessChime(): ChimeResult {
   try {
     const context = getOrCreateContext();
@@ -264,11 +266,11 @@ export function playSuccessChime(): ChimeResult {
       played =
         playTone(context, {
           frequency,
-          start: start + index * 0.065,
-          duration: 0.32,
-          volume: 0.16,
-          type: 'triangle',
-          attack: 0.02,
+          start: start + index * 0.085,
+          duration: 0.44,
+          volume: 0.1,
+          type: 'sine',
+          attack: 0.045,
         }) || played;
     }
     return played ? 'played' : 'failed';
@@ -285,15 +287,15 @@ export function playSoftCorrect(): ChimeResult {
     ensureRunning(context);
     const start = context.currentTime + 0.02;
     let played = false;
-    for (const [index, frequency] of [880, 1174.66].entries()) {
+    for (const [index, frequency] of [293.66, 369.99].entries()) {
       played =
         playTone(context, {
           frequency,
-          start: start + index * 0.075,
-          duration: 0.26,
-          volume: 0.075,
+          start: start + index * 0.09,
+          duration: 0.38,
+          volume: 0.05,
           type: 'sine',
-          attack: 0.02,
+          attack: 0.04,
         }) || played;
     }
     return played ? 'played' : 'failed';
@@ -308,14 +310,14 @@ export function playUiTick(kind: 'tap' | 'soft' = 'tap'): ChimeResult {
     const context = getOrCreateContext();
     if (!context) return 'unsupported';
     ensureRunning(context);
-    const frequency = kind === 'soft' ? 560 : 740;
+    const frequency = kind === 'soft' ? 220 : 246.94;
     return playTone(context, {
       frequency,
       start: context.currentTime + 0.005,
-      duration: 0.05,
-      volume: 0.03,
-      type: 'triangle',
-      attack: 0.004,
+      duration: 0.045,
+      volume: 0.02,
+      type: 'sine',
+      attack: 0.006,
     })
       ? 'played'
       : 'failed';
@@ -333,8 +335,8 @@ export function playWrongFeedback(): ChimeResult {
     const start = context.currentTime + 0.02;
     let played = false;
     for (const [index, note] of [
-      { frequency: 392, volume: 0.055, duration: 0.18 },
-      { frequency: 311.13, volume: 0.045, duration: 0.24 },
+      { frequency: 246.94, volume: 0.04, duration: 0.22 },
+      { frequency: 196, volume: 0.032, duration: 0.28 },
     ].entries()) {
       played =
         playTone(context, {
@@ -353,9 +355,9 @@ export function playWrongFeedback(): ChimeResult {
 }
 
 const COMBO_TIER_NOTES: Record<10 | 20 | 30, readonly number[]> = {
-  10: [523.25, 659.25, 783.99, 1046.5],
-  20: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98],
-  30: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 1975.53, 2349.32],
+  10: [261.63, 329.63, 392, 523.25],
+  20: [261.63, 329.63, 392, 523.25, 659.25, 783.99],
+  30: [261.63, 329.63, 392, 523.25, 659.25, 783.99, 987.77, 1174.66],
 };
 
 /** Tiered ascending arpeggio: richer at 10, 20 and 30+ correct answers in a row. */
@@ -368,18 +370,18 @@ export function playComboArpeggio(
     if (!context) return 'unsupported';
     ensureRunning(context);
     const tier: 10 | 20 | 30 = combo >= 30 ? 30 : combo >= 20 ? 20 : 10;
-    const volume = intensity === 'calm' ? 0.05 : intensity === 'festive' ? 0.095 : 0.075;
+    const volume = intensity === 'calm' ? 0.04 : intensity === 'festive' ? 0.07 : 0.055;
     const start = context.currentTime + 0.04;
     let played = false;
     for (const [index, frequency] of COMBO_TIER_NOTES[tier].entries()) {
       played =
         playTone(context, {
           frequency,
-          start: start + index * 0.075,
-          duration: 0.26,
+          start: start + index * 0.085,
+          duration: 0.3,
           volume,
-          type: 'triangle',
-          attack: 0.012,
+          type: 'sine',
+          attack: 0.03,
         }) || played;
     }
     return played ? 'played' : 'failed';
@@ -389,12 +391,12 @@ export function playComboArpeggio(
 }
 
 const APPLAUSE_LAYERS = [
-  { at: 0, gain: 0.075, frequency: 1700, q: 0.7, duration: 1.1 },
-  { at: 0.11, gain: 0.06, frequency: 2300, q: 0.9, duration: 0.95 },
-  { at: 0.24, gain: 0.05, frequency: 1300, q: 0.6, duration: 0.9 },
+  { at: 0, gain: 0.05, frequency: 900, q: 0.6, duration: 1.1 },
+  { at: 0.11, gain: 0.04, frequency: 1300, q: 0.8, duration: 0.95 },
+  { at: 0.24, gain: 0.03, frequency: 750, q: 0.5, duration: 0.9 },
 ] as const;
 
-const APPLAUSE_SPARKLE = [1046.5, 1318.51, 1567.98] as const;
+const APPLAUSE_SPARKLE = [523.25, 659.25, 783.99] as const;
 
 /**
  * Soft synthesized applause for a combo milestone: three overlapping bands of
@@ -459,9 +461,9 @@ export function playComboApplause(): ChimeResult {
         frequency,
         start: start + 0.05 + index * 0.09,
         duration: canMakeNoise ? 0.42 : 0.3,
-        volume: canMakeNoise ? 0.045 : 0.08,
+        volume: canMakeNoise ? 0.03 : 0.06,
         type: 'sine',
-        attack: 0.02,
+        attack: 0.03,
       });
     });
 
@@ -478,48 +480,49 @@ export function playFullBloomBell(intensity: EffectsIntensity = 'standard'): Chi
     if (!context) return 'unsupported';
     ensureRunning(context);
     const start = context.currentTime + 0.03;
-    const volume = intensity === 'calm' ? 0.045 : intensity === 'festive' ? 0.08 : 0.065;
+    const volume = intensity === 'calm' ? 0.035 : intensity === 'festive' ? 0.06 : 0.05;
     const bellNotes =
       intensity === 'calm'
-        ? [523.25, 783.99]
+        ? [261.63, 392]
         : intensity === 'festive'
-          ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
-          : [523.25, 659.25, 783.99, 1046.5];
+          ? [261.63, 329.63, 392, 523.25, 659.25, 783.99]
+          : [261.63, 329.63, 392, 523.25];
     let played = false;
 
     bellNotes.forEach((frequency, index) => {
-      const noteStart = start + index * 0.11;
+      const noteStart = start + index * 0.12;
       played =
         playTone(context, {
           frequency,
           start: noteStart,
-          duration: 1.15,
+          duration: 1.2,
           volume,
           type: 'sine',
-          attack: 0.02,
+          attack: 0.035,
         }) || played;
-      // A quiet octave shimmer gives the bloom a bell-like tail.
+      // A quiet fifth above gives the bloom a bell-like tail without the
+      // glassy octave sparkle of the initial version.
       played =
         playTone(context, {
-          frequency: frequency * 2,
+          frequency: frequency * 1.5,
           start: noteStart,
           duration: 0.7,
-          volume: volume * 0.28,
+          volume: volume * 0.18,
           type: 'sine',
-          attack: 0.012,
+          attack: 0.03,
         }) || played;
     });
 
     // A soft pad underneath, slower to attack and release.
-    [261.63, 329.63, 392].forEach((frequency, index) => {
+    [130.81, 164.81, 196].forEach((frequency, index) => {
       played =
         playTone(context, {
           frequency,
           start: start + 0.05,
-          duration: 1.5,
-          volume: 0.022 + index * 0.002,
+          duration: 1.55,
+          volume: 0.016 + index * 0.002,
           type: 'sine',
-          attack: 0.24,
+          attack: 0.3,
         }) || played;
     });
 
@@ -530,19 +533,19 @@ export function playFullBloomBell(intensity: EffectsIntensity = 'standard'): Chi
 }
 
 const FANFARE_NOTES: Record<ResultsTier, readonly number[]> = {
-  perfect: [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98],
-  great: [523.25, 659.25, 783.99, 1046.5],
-  good: [523.25, 659.25, 783.99],
-  fair: [440, 523.25],
-  'keep-going': [392, 440],
+  perfect: [261.63, 329.63, 392, 523.25, 659.25, 783.99],
+  great: [261.63, 329.63, 392, 523.25],
+  good: [261.63, 329.63, 392],
+  fair: [220, 261.63],
+  'keep-going': [196, 220],
 };
 
 const FANFARE_VOLUME: Record<ResultsTier, number> = {
-  perfect: 0.085,
-  great: 0.075,
-  good: 0.068,
-  fair: 0.055,
-  'keep-going': 0.048,
+  perfect: 0.07,
+  great: 0.062,
+  good: 0.055,
+  fair: 0.045,
+  'keep-going': 0.04,
 };
 
 /** Results fanfare scaled by the round's performance tier. */
@@ -564,25 +567,25 @@ export function playResultsFanfare(
       played =
         playTone(context, {
           frequency,
-          start: start + index * 0.09,
-          duration: 0.34,
+          start: start + index * 0.1,
+          duration: 0.4,
           volume,
-          type: 'triangle',
-          attack: 0.014,
+          type: 'sine',
+          attack: 0.03,
         }) || played;
     });
     if (tier === 'perfect' || tier === 'great') {
       // Land on a soft major chord after the run.
-      const chordStart = start + notes.length * 0.09 + 0.05;
-      [523.25, 659.25, 783.99].forEach((frequency) => {
+      const chordStart = start + notes.length * 0.1 + 0.05;
+      [261.63, 329.63, 392].forEach((frequency) => {
         played =
           playTone(context, {
             frequency,
             start: chordStart,
-            duration: 0.8,
-            volume: volume * 0.5,
+            duration: 0.85,
+            volume: volume * 0.45,
             type: 'sine',
-            attack: 0.03,
+            attack: 0.04,
           }) || played;
       });
     }
@@ -598,9 +601,9 @@ export function playResultsFanfare(
    -------------------------------------------------------------------------- */
 
 const AMBIENT_LEVELS: Record<EffectsIntensity, number> = {
-  calm: 0.022,
-  standard: 0.038,
-  festive: 0.055,
+  calm: 0.018,
+  standard: 0.03,
+  festive: 0.042,
 };
 
 const AMBIENT_CHIRP_INTERVAL_MS = 5200;
@@ -639,26 +642,26 @@ function playAmbientChirp(state: AmbientState): void {
   const context = state.context;
   const start = context.currentTime + 0.05;
   const pair = state.chirpCount % 3;
-  const low = pair === 0 ? 1760 : pair === 1 ? 1975.53 : 1567.98;
-  const high = pair === 0 ? 2217.46 : pair === 1 ? 2637.02 : 2093;
+  const low = pair === 0 ? 880 : pair === 1 ? 987.77 : 783.99;
+  const high = pair === 0 ? 1108.73 : pair === 1 ? 1318.51 : 1046.5;
   state.chirpCount += 1;
   playTone(context, {
     frequency: low,
     endFrequency: high,
     start,
-    duration: 0.16,
-    volume: 0.012,
+    duration: 0.18,
+    volume: 0.009,
     type: 'sine',
-    attack: 0.04,
+    attack: 0.05,
   });
   playTone(context, {
     frequency: high,
     endFrequency: low,
-    start: start + 0.18,
-    duration: 0.14,
-    volume: 0.008,
+    start: start + 0.2,
+    duration: 0.16,
+    volume: 0.006,
     type: 'sine',
-    attack: 0.03,
+    attack: 0.04,
   });
 }
 

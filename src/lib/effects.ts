@@ -152,22 +152,29 @@ interface BasePlan {
   priority: number;
   sounds: SoundCue[];
   haptic: HapticCue | null;
-  visual: Omit<VisualCue, 'tone' | 'particles' | 'still'> & { baseParticles: number };
+  visual:
+    | (Omit<VisualCue, 'tone' | 'particles' | 'still'> & { baseParticles: number })
+    | null;
   holdMs: number;
 }
 
+/*
+ * Restrained counts: transient dust is reserved for milestones and results.
+ * Routine answer feedback relies on the existing feedback card, answer state,
+ * sound and haptics rather than a particle burst.
+ */
 const RESULTS_PARTICLES: Record<ResultsTier, number> = {
-  perfect: 34,
-  great: 28,
-  good: 22,
-  fair: 16,
-  'keep-going': 10,
+  perfect: 14,
+  great: 12,
+  good: 10,
+  fair: 7,
+  'keep-going': 4,
 };
 
 const COMBO_PARTICLES: Record<10 | 20 | 30, number> = {
-  10: 18,
-  20: 26,
-  30: 34,
+  10: 8,
+  20: 12,
+  30: 16,
 };
 
 function basePlanFor(event: EffectEvent): BasePlan {
@@ -185,7 +192,9 @@ function basePlanFor(event: EffectEvent): BasePlan {
         priority: EFFECT_PRIORITIES['answer.correct'],
         sounds: ['correct'],
         haptic: 'correct',
-        visual: { kind: 'correct', baseParticles: 8 },
+        // Routine answers stay quiet visually; the feedback card and selected
+        // option already communicate the result without a confetti burst.
+        visual: null,
         holdMs: EFFECT_HOLD_MS['answer.correct'],
       };
     case 'answer.wrong':
@@ -193,7 +202,7 @@ function basePlanFor(event: EffectEvent): BasePlan {
         priority: EFFECT_PRIORITIES['answer.wrong'],
         sounds: ['wrong'],
         haptic: 'wrong',
-        visual: { kind: 'wrong', baseParticles: 5 },
+        visual: null,
         holdMs: EFFECT_HOLD_MS['answer.wrong'],
       };
     case 'combo.milestone': {
@@ -211,7 +220,7 @@ function basePlanFor(event: EffectEvent): BasePlan {
         priority: EFFECT_PRIORITIES['garden.full-bloom'],
         sounds: ['full-bloom'],
         haptic: 'full-bloom',
-        visual: { kind: 'full-bloom', baseParticles: 36 },
+        visual: { kind: 'full-bloom', baseParticles: 18 },
         holdMs: EFFECT_HOLD_MS['garden.full-bloom'],
       };
     case 'results.complete': {
@@ -247,6 +256,7 @@ function adjustVisual(
   intensity: EffectsIntensity,
   reducedMotion: boolean,
 ): Omit<VisualCue, 'tone'> | null {
+  if (!base) return null;
   const { baseParticles, ...rest } = base;
   // Press feedback is a motion cue: Calm and reduced-motion drop it entirely.
   if (rest.kind === 'press' && (reducedMotion || intensity === 'calm')) return null;
@@ -256,14 +266,14 @@ function adjustVisual(
 
   if (intensity === 'calm') {
     still = true;
-    particles = Math.min(baseParticles, rest.kind === 'correct' || rest.kind === 'wrong' ? 4 : 10);
+    particles = Math.min(baseParticles, 8);
   } else if (intensity === 'festive') {
-    particles = Math.min(baseParticles + 6, MAX_PARTICLES);
+    particles = Math.min(baseParticles + 4, MAX_PARTICLES);
   }
 
   if (reducedMotion) {
     still = true;
-    particles = Math.min(particles, rest.kind === 'correct' || rest.kind === 'wrong' ? 4 : 8);
+    particles = Math.min(particles, 8);
   }
 
   return {
@@ -433,17 +443,19 @@ function round(value: number, digits = 1): number {
 const TONE_COUNT = 3;
 
 function pickKind(kind: VisualCueKind, index: number): ParticleKind {
+  // Transient dust is deliberately limited to fine light specks and the
+  // occasional small leaf. The larger petal/seed cutouts stay in the static
+  // Word Garden illustrations rather than flying across the quiz.
   switch (kind) {
     case 'correct':
-      return index % 2 === 0 ? 'sparkle' : 'petal';
     case 'wrong':
-      return index % 3 === 2 ? 'seed' : 'leaf';
+      return index % 3 === 0 ? 'leaf' : 'sparkle';
     case 'combo':
-      return index % 5 === 4 ? 'sparkle' : 'petal';
+      return index % 6 === 0 ? 'leaf' : 'sparkle';
     case 'full-bloom':
-      return index % 8 >= 5 ? 'leaf' : 'petal';
+      return index % 5 === 0 ? 'leaf' : 'sparkle';
     case 'results':
-      return index % 4 === 3 ? 'sparkle' : 'petal';
+      return index % 7 === 0 ? 'leaf' : 'sparkle';
     default:
       return 'sparkle';
   }
@@ -477,7 +489,7 @@ export function buildEffectParticles(
         y: round(dropY),
         rotate: Math.round((random() - 0.5) * 140),
         delay: cue.still ? 0 : Math.round(random() * 180),
-        size: round(6 + random() * 4),
+        size: round(4 + random() * 3),
         tone: index % TONE_COUNT,
       };
     }
@@ -485,27 +497,27 @@ export function buildEffectParticles(
     const angle = (index / total) * Math.PI * 2 + (random() - 0.5) * 0.5;
     const baseRadius =
       cue.kind === 'full-bloom'
-        ? 60 + random() * 150
+        ? 46 + random() * 110
         : cue.kind === 'combo'
-          ? 58 + random() * 125
+          ? 40 + random() * 88
           : cue.kind === 'results'
-            ? 65 + random() * 140
-            : 42 + random() * 78;
+            ? 44 + random() * 102
+            : 28 + random() * 56;
     const radius = baseRadius * scale * jitter;
-    const lift = cue.kind === 'correct' ? 16 : cue.kind === 'results' ? 26 : 0;
+    const lift = cue.kind === 'results' ? 18 : 0;
 
     return {
       kind,
       x: round(Math.cos(angle) * radius),
       y: round(Math.sin(angle) * radius * 0.72 - lift),
-      rotate: Math.round((angle * 180) / Math.PI + 40 + random() * 40),
+      rotate: Math.round((angle * 180) / Math.PI + 40 + random() * 30),
       delay: cue.still ? 0 : Math.round(random() * 160),
       size:
         cue.kind === 'full-bloom'
-          ? round(9 + random() * 7)
+          ? round(4 + random() * 4)
           : cue.kind === 'combo'
-            ? round(8 + random() * 6)
-            : round(6 + random() * 6),
+            ? round(3 + random() * 4)
+            : round(3 + random() * 3),
       tone: index % TONE_COUNT,
     };
   });

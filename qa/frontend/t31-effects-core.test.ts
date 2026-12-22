@@ -261,14 +261,18 @@ function eventFor(type: EffectEventType): EffectEvent {
 }
 
 describe('R17 pure event → effect mapping', () => {
-  it('maps every event to one coherent plan with a sound cue, one haptic and one visual', () => {
+  it('maps every event to one coherent plan, with particle visuals reserved for milestones', () => {
     for (const type of EVENT_TYPES) {
       const plan = mapEffectEvent(eventFor(type), standard);
       expect(plan.event).toBe(type);
       expect(plan.sounds.length, `${type} needs a sound`).toBeGreaterThan(0);
       expect(plan.sounds.length, `${type} must not stack cue sets`).toBeLessThanOrEqual(2);
       expect(plan.haptic, `${type} needs one haptic`).not.toBeNull();
-      expect(plan.visual, `${type} needs one visual moment`).not.toBeNull();
+      if (type === 'answer.correct' || type === 'answer.wrong') {
+        expect(plan.visual, `${type} stays quiet visually`).toBeNull();
+      } else {
+        expect(plan.visual, `${type} needs one visual moment`).not.toBeNull();
+      }
       expect(plan.holdMs).toBe(EFFECT_HOLD_MS[type]);
     }
 
@@ -302,7 +306,9 @@ describe('R17 pure event → effect mapping', () => {
       const plan = mapEffectEvent(eventFor(type), settings({ soundEffects: false }));
       expect(plan.sounds, `${type} must be silent`).toEqual([]);
       expect(plan.haptic).not.toBeNull();
-      expect(plan.visual).not.toBeNull();
+      expect(Boolean(plan.visual)).toBe(
+        type !== 'answer.correct' && type !== 'answer.wrong',
+      );
     }
   });
 
@@ -311,7 +317,9 @@ describe('R17 pure event → effect mapping', () => {
       const plan = mapEffectEvent(eventFor(type), settings({ haptics: false }));
       expect(plan.haptic).toBeNull();
       expect(plan.sounds.length).toBeGreaterThan(0);
-      expect(plan.visual).not.toBeNull();
+      expect(Boolean(plan.visual)).toBe(
+        type !== 'answer.correct' && type !== 'answer.wrong',
+      );
     }
   });
 
@@ -320,12 +328,12 @@ describe('R17 pure event → effect mapping', () => {
 
     const correct = mapEffectEvent({ type: 'answer.correct' }, calm);
     expect(correct.sounds).toEqual(['correct-soft']);
-    expect(correct.visual).toMatchObject({ kind: 'correct', still: true, particles: 4 });
+    expect(correct.visual).toBeNull();
     expect(correct.haptic).toBe('correct');
 
     const wrong = mapEffectEvent({ type: 'answer.wrong' }, calm);
     expect(wrong.sounds).toEqual(['wrong']);
-    expect(wrong.visual).toMatchObject({ still: true, particles: 4 });
+    expect(wrong.visual).toBeNull();
 
     // A press ripple is motion-only and is dropped entirely in Calm.
     const tick = mapEffectEvent({ type: 'ui.tick' }, calm);
@@ -337,27 +345,27 @@ describe('R17 pure event → effect mapping', () => {
       const plan = mapEffectEvent({ type: 'combo.milestone', combo }, calm);
       expect(plan.sounds).toEqual(['combo-arpeggio']);
       expect(plan.visual).toMatchObject({ still: true });
-      expect(plan.visual!.particles).toBeLessThanOrEqual(10);
+      expect(plan.visual!.particles).toBeLessThanOrEqual(8);
     }
 
     const bloom = mapEffectEvent({ type: 'garden.full-bloom' }, calm);
     expect(bloom.sounds).toEqual(['full-bloom']);
     expect(bloom.visual).toMatchObject({ still: true });
-    expect(bloom.visual!.particles).toBeLessThanOrEqual(10);
+    expect(bloom.visual!.particles).toBeLessThanOrEqual(8);
 
     const results = mapEffectEvent({ type: 'results.complete', accuracy: 100 }, calm);
     expect(results.sounds).toEqual(['results-fanfare']);
     expect(results.visual).toMatchObject({ still: true });
-    expect(results.visual!.particles).toBeLessThanOrEqual(10);
+    expect(results.visual!.particles).toBeLessThanOrEqual(8);
   });
 
   it('makes Festive richer but never above the hard particle caps', () => {
     const festive = settings({ effectsIntensity: 'festive' });
-    const standardCorrect = mapEffectEvent({ type: 'answer.correct' }, standard);
-    const festiveCorrect = mapEffectEvent({ type: 'answer.correct' }, festive);
-    expect(festiveCorrect.visual!.still).toBe(false);
-    expect(festiveCorrect.visual!.particles).toBeGreaterThan(standardCorrect.visual!.particles);
-    expect(festiveCorrect.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
+    const standardCombo = mapEffectEvent({ type: 'combo.milestone', combo: 10 }, standard);
+    const festiveCombo = mapEffectEvent({ type: 'combo.milestone', combo: 10 }, festive);
+    expect(festiveCombo.visual!.still).toBe(false);
+    expect(festiveCombo.visual!.particles).toBeGreaterThan(standardCombo.visual!.particles);
+    expect(festiveCombo.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
 
     // Press ripple returns in Festive (standard as well), unlike Calm. Festive
     // reports the richer particle count, but the layer still renders a press as
@@ -377,7 +385,7 @@ describe('R17 pure event → effect mapping', () => {
       ),
     ).toEqual([]);
 
-    for (const type of ['answer.correct', 'answer.wrong', 'combo.milestone', 'garden.full-bloom', 'results.complete'] as const) {
+    for (const type of ['combo.milestone', 'garden.full-bloom', 'results.complete'] as const) {
       const event: EffectEvent =
         type === 'combo.milestone'
           ? { type, combo: 40 }
@@ -388,18 +396,20 @@ describe('R17 pure event → effect mapping', () => {
       expect(plan.visual!.particles, `${type} festive cap`).toBeLessThanOrEqual(MAX_PARTICLES);
       expect(plan.visual!.particles).toBeGreaterThan(0);
     }
-    // Full bloom and a perfect results are exactly at the 40-particle ceiling.
-    expect(mapEffectEvent({ type: 'garden.full-bloom' }, festive).visual!.particles).toBe(40);
+    expect(mapEffectEvent({ type: 'answer.correct' }, festive).visual).toBeNull();
+    expect(mapEffectEvent({ type: 'answer.wrong' }, festive).visual).toBeNull();
+    // Festive adds a small, bounded amount even to the largest moments.
+    expect(mapEffectEvent({ type: 'garden.full-bloom' }, festive).visual!.particles).toBe(22);
     expect(
       mapEffectEvent({ type: 'results.complete', accuracy: 100 }, festive).visual!.particles,
-    ).toBe(40);
+    ).toBe(18);
   });
 
   it('turns motion into still clusters under prefers-reduced-motion, even in Festive', () => {
     const reduced = settings({ reducedMotion: true });
     for (const type of EVENT_TYPES) {
       const plan = mapEffectEvent(eventFor(type), reduced);
-      if (type === 'ui.tick') {
+      if (type === 'ui.tick' || type === 'answer.correct' || type === 'answer.wrong') {
         expect(plan.visual).toBeNull();
       } else {
         expect(plan.visual, type).toMatchObject({ still: true });
@@ -437,9 +447,9 @@ describe('R17 pure event → effect mapping', () => {
 
     const comboPlan = (combo: number) =>
       mapEffectEvent({ type: 'combo.milestone', combo }, standard);
-    expect(comboPlan(10).visual).toMatchObject({ kind: 'combo', tier: '10', particles: 18 });
-    expect(comboPlan(20).visual).toMatchObject({ kind: 'combo', tier: '20', particles: 26 });
-    expect(comboPlan(30).visual).toMatchObject({ kind: 'combo', tier: '30', particles: 34 });
+    expect(comboPlan(10).visual).toMatchObject({ kind: 'combo', tier: '10', particles: 8 });
+    expect(comboPlan(20).visual).toMatchObject({ kind: 'combo', tier: '20', particles: 12 });
+    expect(comboPlan(30).visual).toMatchObject({ kind: 'combo', tier: '30', particles: 16 });
     expect(comboPlan(10).sounds).toEqual(['combo-arpeggio', 'applause']);
     expect(comboPlan(10).haptic).toBe('milestone');
 
@@ -459,20 +469,22 @@ describe('R17 pure event → effect mapping', () => {
     expect(resultsPlan(100).visual).toMatchObject({
       kind: 'results',
       tier: 'perfect',
-      particles: 34,
+      particles: 14,
     });
-    expect(resultsPlan(90).visual).toMatchObject({ tier: 'great', particles: 28 });
-    expect(resultsPlan(70).visual).toMatchObject({ tier: 'good', particles: 22 });
-    expect(resultsPlan(50).visual).toMatchObject({ tier: 'fair', particles: 16 });
-    expect(resultsPlan(10).visual).toMatchObject({ tier: 'keep-going', particles: 10 });
+    expect(resultsPlan(90).visual).toMatchObject({ tier: 'great', particles: 12 });
+    expect(resultsPlan(70).visual).toMatchObject({ tier: 'good', particles: 10 });
+    expect(resultsPlan(50).visual).toMatchObject({ tier: 'fair', particles: 7 });
+    expect(resultsPlan(10).visual).toMatchObject({ tier: 'keep-going', particles: 4 });
     expect(resultsPlan(90).sounds).toEqual(['results-fanfare']);
     expect(resultsPlan(90).haptic).toBe('results');
   });
 
   it('keeps the existing Garden bank tones on visuals', () => {
-    const plan = mapEffectEvent({ type: 'answer.correct', tone: 'topics' }, standard);
+    const plan = mapEffectEvent({ type: 'combo.milestone', combo: 10, tone: 'topics' }, standard);
     expect(plan.visual?.tone).toBe('topics');
-    expect(mapEffectEvent({ type: 'answer.correct' }, standard).visual?.tone).toBe('neutral');
+    expect(
+      mapEffectEvent({ type: 'combo.milestone', combo: 10 }, standard).visual?.tone,
+    ).toBe('neutral');
   });
 });
 
@@ -784,7 +796,7 @@ describe('R17 sound engine: shared context and master bus', () => {
     const masters = masterGains(context);
     expect(masters).toHaveLength(1);
     const master = masters[0]!;
-    expect(master.gain.calls[0]).toMatchObject({ method: 'set', value: 0.9 });
+    expect(master.gain.calls[0]).toMatchObject({ method: 'set', value: 0.75 });
     const toneAndLayerGains = context.gains.filter((gain) => gain !== master);
     expect(toneAndLayerGains.length).toBeGreaterThan(0);
     for (const gain of toneAndLayerGains) {
@@ -844,23 +856,23 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(audio.playUiTick()).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(1);
-    expect(frequencies(context)).toEqual([740]);
+    expect(frequencies(context)).toEqual([246.94]);
     expect(context.oscillators[0]!.startedAt).not.toBeNull();
     expect(context.oscillators[0]!.stoppedAt).toBeGreaterThan(
       context.oscillators[0]!.startedAt ?? 0,
     );
 
     expect(audio.playUiTick('soft')).toBe('played');
-    expect(frequencies(context, 1)).toEqual([560]);
+    expect(frequencies(context, 1)).toEqual([220]);
     expect(volumeOf(context.oscillators[0]!)).toBeLessThanOrEqual(0.05);
   });
 
-  it('synthesizes the bright correct chime and its quieter Calm variant', () => {
+  it('synthesizes the low, soft correct chime and its quieter Calm variant', () => {
     expect(audio.playSuccessChime()).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(3);
-    expect(frequencies(context)).toEqual([880, 1174.66, 1567.98]);
-    expect(context.oscillators.every((osc) => osc.type === 'triangle')).toBe(true);
+    expect(frequencies(context)).toEqual([329.63, 392, 493.88]);
+    expect(context.oscillators.every((osc) => osc.type === 'sine')).toBe(true);
     const starts = context.oscillators.map((osc) => osc.startedAt ?? 0);
     expect(starts[0]).toBeLessThan(starts[1]!);
     expect(starts[1]).toBeLessThan(starts[2]!);
@@ -869,7 +881,7 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(audio.playSoftCorrect()).toBe('played');
     const soft = context.oscillators.slice(3);
     expect(soft).toHaveLength(2);
-    expect(soft.map(frequencyOf)).toEqual([880, 1174.66]);
+    expect(soft.map(frequencyOf)).toEqual([293.66, 369.99]);
     expect(soft.every((osc) => osc.type === 'sine')).toBe(true);
     expect(volumeOf(soft[0]!)).toBeLessThan(successVolume);
   });
@@ -879,8 +891,8 @@ describe('R17 sound engine: synthesized cue families', () => {
     const context = lastContext();
     expect(context.oscillators).toHaveLength(2);
     const [first, second] = frequencies(context);
-    expect(first).toBe(392);
-    expect(second).toBe(311.13);
+    expect(first).toBe(246.94);
+    expect(second).toBe(196);
     expect(second!).toBeLessThan(first!);
     expect(context.oscillators.every((osc) => osc.type === 'sine')).toBe(true);
     expect(volumeOf(context.oscillators[0]!)).toBeLessThanOrEqual(0.06);
@@ -890,15 +902,15 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(audio.playComboArpeggio(10, 'standard')).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(4);
-    expect(frequencies(context)).toEqual([523.25, 659.25, 783.99, 1046.5]);
+    expect(frequencies(context)).toEqual([261.63, 329.63, 392, 523.25]);
     const standardVolume = volumeOf(context.oscillators[3]!);
 
     expect(audio.playComboArpeggio(20, 'standard')).toBe('played');
-    expect(frequencies(context, 4)).toEqual([523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]);
+    expect(frequencies(context, 4)).toEqual([261.63, 329.63, 392, 523.25, 659.25, 783.99]);
 
     expect(audio.playComboArpeggio(40, 'standard')).toBe('played');
     expect(frequencies(context, 10)).toHaveLength(8);
-    expect(frequencies(context, 10).at(-1)).toBe(2349.32);
+    expect(frequencies(context, 10).at(-1)).toBe(1174.66);
 
     expect(audio.playComboArpeggio(10, 'calm')).toBe('played');
     const calmVolume = volumeOf(context.oscillators[18]!);
@@ -930,7 +942,7 @@ describe('R17 sound engine: synthesized cue families', () => {
     }
     // ...plus exactly one three-note sparkle.
     expect(context.oscillators).toHaveLength(3);
-    expect(frequencies(context)).toEqual([1046.5, 1318.51, 1567.98]);
+    expect(frequencies(context)).toEqual([523.25, 659.25, 783.99]);
     // The whole applause moment owns no timer/interval of its own.
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -966,7 +978,7 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(narrowContexts).toHaveLength(1);
     const narrow = narrowContexts[0]!;
     expect(narrow.oscillators).toHaveLength(3);
-    expect(narrow.oscillators.map(frequencyOf)).toEqual([1046.5, 1318.51, 1567.98]);
+    expect(narrow.oscillators.map(frequencyOf)).toEqual([523.25, 659.25, 783.99]);
     expect(narrow.gains.filter((gain) => gain.connections.includes(narrow.destination))).toHaveLength(1);
 
     // The rest of the palette and the ambient loop (no wind source) still work.
@@ -981,19 +993,19 @@ describe('R17 sound engine: synthesized cue families', () => {
   it('tiers the full-bloom bell/pad by intensity and keeps Calm smallest', () => {
     expect(audio.playFullBloomBell('calm')).toBe('played');
     const context = lastContext();
-    expect(context.oscillators).toHaveLength(7); // 2 notes x (base + octave) + 3 pad
+    expect(context.oscillators).toHaveLength(7); // 2 notes x (base + fifth) + 3 pad
     expect(frequencies(context)).toEqual([
-      523.25, 1046.5, 783.99, 1567.98, 261.63, 329.63, 392,
+      261.63, 392.445, 392, 588, 130.81, 164.81, 196,
     ]);
 
     expect(audio.playFullBloomBell('standard')).toBe('played');
     expect(context.oscillators).toHaveLength(7 + 11); // 4 notes x 2 + 3 pad
     expect(frequencies(context, 7)).toHaveLength(11);
-    expect(frequencies(context, 7)).toContain(523.25);
-    expect(frequencies(context, 7)).toContain(1046.5);
+    expect(frequencies(context, 7)).toContain(261.63);
+    expect(frequencies(context, 7)).toContain(392.445);
 
     expect(audio.playFullBloomBell('festive')).toBe('played');
-    expect(context.oscillators).toHaveLength(18 + 13); // 5 notes x 2 + 3 pad
+    expect(context.oscillators).toHaveLength(18 + 15); // 6 notes x 2 + 3 pad
     expect(volumeOf(context.oscillators[7]!)).toBeLessThan(
       volumeOf(context.oscillators[18]!),
     );
@@ -1003,14 +1015,14 @@ describe('R17 sound engine: synthesized cue families', () => {
     expect(audio.playResultsFanfare('keep-going')).toBe('played');
     const context = lastContext();
     expect(context.oscillators).toHaveLength(2);
-    expect(frequencies(context)).toEqual([392, 440]);
+    expect(frequencies(context)).toEqual([196, 220]);
 
     expect(audio.playResultsFanfare('perfect')).toBe('played');
     expect(context.oscillators).toHaveLength(2 + 9); // 6-note run + 3-note chord
     expect(frequencies(context, 2).slice(0, 6)).toEqual([
-      523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98,
+      261.63, 329.63, 392, 523.25, 659.25, 783.99,
     ]);
-    expect(frequencies(context, 2).slice(6)).toEqual([523.25, 659.25, 783.99]);
+    expect(frequencies(context, 2).slice(6)).toEqual([261.63, 329.63, 392]);
 
     expect(audio.playResultsFanfare('great')).toBe('played');
     expect(context.oscillators).toHaveLength(11 + 7); // 4-note run + chord
@@ -1112,9 +1124,9 @@ describe('R17 sound engine: graceful fallbacks', () => {
 
 describe('R17 ambient sound loop', () => {
   it('exposes a level per intensity and starts a looping wind bed through the master bus', () => {
-    expect(audio.ambientSoundLevel('calm')).toBe(0.022);
-    expect(audio.ambientSoundLevel('standard')).toBe(0.038);
-    expect(audio.ambientSoundLevel('festive')).toBe(0.055);
+    expect(audio.ambientSoundLevel('calm')).toBe(0.018);
+    expect(audio.ambientSoundLevel('standard')).toBe(0.03);
+    expect(audio.ambientSoundLevel('festive')).toBe(0.042);
 
     vi.useFakeTimers();
     expect(audio.startAmbientSound('standard')).toBe('played');
@@ -1138,7 +1150,7 @@ describe('R17 ambient sound loop', () => {
     expect(ambientGain.connections).toContain(master);
     const fadeIn = ambientGain.gain.firstRamp();
     expect(fadeIn?.method).toBe('exp');
-    expect(fadeIn?.value).toBe(0.038);
+    expect(fadeIn?.value).toBe(0.03);
     // The wind loop does not put any oscillator on the graph until a chirp.
     expect(context.oscillators).toHaveLength(0);
 
@@ -1146,7 +1158,7 @@ describe('R17 ambient sound loop', () => {
     expect(audio.startAmbientSound('festive')).toBe('played');
     expect(context.sources).toHaveLength(1);
     expect(audio.isAmbientSoundActive()).toBe(true);
-    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.055 });
+    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.042 });
 
     audio.stopAmbientSound(0);
     expect(audio.isAmbientSoundActive()).toBe(false);
@@ -1196,7 +1208,7 @@ describe('R17 ambient sound loop', () => {
     audio.pauseAmbientSound();
     expect(audio.startAmbientSound('festive')).toBe('played');
     expect(vi.getTimerCount()).toBe(1);
-    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.055 });
+    expect(ambientGain.gain.calls.at(-1)).toMatchObject({ method: 'exp', value: 0.042 });
     vi.advanceTimersByTime(5200);
     expect(context.oscillators).toHaveLength(2);
     expect(context.sources).toHaveLength(1);

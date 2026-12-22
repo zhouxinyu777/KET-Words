@@ -26,31 +26,20 @@ function settings(overrides: Partial<EffectSettings> = {}): EffectSettings {
 }
 
 describe('event → effect mapping', () => {
-  it('maps a correct answer to one chime, one haptic and one micro petal moment', () => {
+  it('gives a correct answer a quiet chime and haptic with no particle burst', () => {
     const plan = mapEffectEvent({ type: 'answer.correct', tone: 'topics' }, settings());
     expect(plan.event).toBe('answer.correct');
     expect(plan.priority).toBe(EFFECT_PRIORITIES['answer.correct']);
     expect(plan.sounds).toEqual(['correct']);
     expect(plan.haptic).toBe('correct');
-    expect(plan.visual).toMatchObject({
-      kind: 'correct',
-      tone: 'topics',
-      particles: 8,
-      still: false,
-    });
+    expect(plan.visual).toBeNull();
   });
 
-  it('maps a wrong answer to a gentle cue and falling leaves instead of a burst', () => {
+  it('gives a wrong answer a gentle cue and haptic with no falling-particle overlay', () => {
     const plan = mapEffectEvent({ type: 'answer.wrong' }, settings());
     expect(plan.sounds).toEqual(['wrong']);
     expect(plan.haptic).toBe('wrong');
-    expect(plan.visual).toMatchObject({ kind: 'wrong', tone: 'neutral', particles: 5, still: false });
-    const particles = buildEffectParticles(plan.visual!);
-    expect(particles.length).toBeGreaterThan(0);
-    // Wrong-answer particles mostly fall downward (positive y offsets).
-    expect(particles.filter((particle) => particle.y > 0).length).toBeGreaterThan(
-      particles.length / 2,
-    );
+    expect(plan.visual).toBeNull();
   });
 
   it('tiers the combo moment at 10/20/30+ with richer visuals', () => {
@@ -82,17 +71,17 @@ describe('event → effect mapping', () => {
     const particles = [100, 90, 70, 50, 20].map(
       (accuracy) => mapEffectEvent({ type: 'results.complete', accuracy }, settings()).visual!.particles,
     );
-    expect(particles).toEqual([34, 28, 22, 16, 10]);
+    expect(particles).toEqual([14, 12, 10, 7, 4]);
     expect(
       mapEffectEvent({ type: 'results.complete', accuracy: 100 }, settings()).sounds,
     ).toEqual(['results-fanfare']);
   });
 
-  it('maps a full-bloom reveal to the bell, long haptic and the largest petal moment', () => {
+  it('maps a full-bloom reveal to the bell, long haptic and a restrained dust moment', () => {
     const plan = mapEffectEvent({ type: 'garden.full-bloom', tone: 'units' }, settings());
     expect(plan.sounds).toEqual(['full-bloom']);
     expect(plan.haptic).toBe('full-bloom');
-    expect(plan.visual).toMatchObject({ kind: 'full-bloom', tone: 'units', particles: 36 });
+    expect(plan.visual).toMatchObject({ kind: 'full-bloom', tone: 'units', particles: 18 });
     expect(plan.priority).toBe(EFFECT_PRIORITIES['garden.full-bloom']);
   });
 
@@ -100,12 +89,18 @@ describe('event → effect mapping', () => {
     const noSound = mapEffectEvent({ type: 'answer.correct' }, settings({ soundEffects: false }));
     expect(noSound.sounds).toEqual([]);
     expect(noSound.haptic).toBe('correct');
-    expect(noSound.visual).not.toBeNull();
+    expect(noSound.visual).toBeNull();
 
     const noHaptics = mapEffectEvent({ type: 'answer.correct' }, settings({ haptics: false }));
     expect(noHaptics.sounds).toEqual(['correct']);
     expect(noHaptics.haptic).toBeNull();
-    expect(noHaptics.visual).not.toBeNull();
+    expect(noHaptics.visual).toBeNull();
+
+    const milestone = mapEffectEvent(
+      { type: 'combo.milestone', combo: 10 },
+      settings({ haptics: false }),
+    );
+    expect(milestone.visual).not.toBeNull();
   });
 
   it('makes Calm quieter and static, and Festive richer (within caps)', () => {
@@ -114,7 +109,7 @@ describe('event → effect mapping', () => {
       settings({ effectsIntensity: 'calm' }),
     );
     expect(calm.sounds).toEqual(['correct-soft']);
-    expect(calm.visual).toMatchObject({ still: true, particles: 4 });
+    expect(calm.visual).toBeNull();
 
     const calmCombo = mapEffectEvent(
       { type: 'combo.milestone', combo: 30 },
@@ -122,33 +117,32 @@ describe('event → effect mapping', () => {
     );
     // Calm drops the applause layer and stays under its static particle cap.
     expect(calmCombo.sounds).toEqual(['combo-arpeggio']);
-    expect(calmCombo.visual).toMatchObject({ still: true, particles: 10 });
+    expect(calmCombo.visual).toMatchObject({ still: true, particles: 8 });
 
     const festive = mapEffectEvent(
       { type: 'answer.correct' },
       settings({ effectsIntensity: 'festive' }),
     );
-    expect(festive.visual).toMatchObject({ still: false, particles: 14 });
+    expect(festive.visual).toBeNull();
 
     const festiveFull = mapEffectEvent(
       { type: 'garden.full-bloom' },
       settings({ effectsIntensity: 'festive' }),
     );
     expect(festiveFull.visual!.particles).toBeLessThanOrEqual(MAX_PARTICLES);
-    expect(festiveFull.visual!.particles).toBe(40);
+    expect(festiveFull.visual!.particles).toBe(22);
 
     const festiveResults = mapEffectEvent(
       { type: 'results.complete', accuracy: 100 },
       settings({ effectsIntensity: 'festive' }),
     );
-    // 34 + 6 would be 40; the hard cap keeps it at 40 max.
-    expect(festiveResults.visual!.particles).toBe(40);
+    expect(festiveResults.visual!.particles).toBe(18);
   });
 
   it('turns motion cues into static/reduced ones under prefers-reduced-motion', () => {
     const reduced = settings({ reducedMotion: true });
     const correct = mapEffectEvent({ type: 'answer.correct' }, reduced);
-    expect(correct.visual).toMatchObject({ still: true, particles: 4 });
+    expect(correct.visual).toBeNull();
     const combo = mapEffectEvent({ type: 'combo.milestone', combo: 20 }, reduced);
     expect(combo.visual).toMatchObject({ still: true, particles: 8 });
     // The press ripple is motion-only, so it is dropped entirely.

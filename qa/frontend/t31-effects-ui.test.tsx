@@ -400,7 +400,7 @@ describe('R17 Effects preferences (device-local)', () => {
    -------------------------------------------------------------------------- */
 
 describe('R17 runtime dispatch adapter', () => {
-  it('maps a correct answer to exactly one chime, one correct pulse and one petal moment', () => {
+  it('maps a correct answer to exactly one chime and one correct pulse, with no particle overlay', () => {
     const vibrate = stubVibrate();
     const seen: VisualEffectInstance[] = [];
     subscribeVisualEffects((instance) => seen.push(instance));
@@ -420,13 +420,7 @@ describe('R17 runtime dispatch adapter', () => {
     expect(audioMocks.playResultsFanfare).not.toHaveBeenCalled();
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenCalledWith(16);
-    expect(seen).toHaveLength(1);
-    expect(seen[0]!.cue).toMatchObject({
-      kind: 'correct',
-      tone: 'units',
-      particles: 8,
-      still: false,
-    });
+    expect(seen).toHaveLength(0);
   });
 
   it('sends UI ticks, wrong answers and full bloom through their own families', () => {
@@ -440,10 +434,11 @@ describe('R17 runtime dispatch adapter', () => {
     expect(vibrate).toHaveBeenLastCalledWith(8);
     expect(seen.at(-1)).toMatchObject({ cue: { kind: 'press' }, point: { x: 40, y: 60 } });
 
+    const afterTick = seen.length;
     dispatchEffectEvent({ type: 'answer.wrong', key: 'w1' }, runtimeSettings());
     expect(audioMocks.playWrongFeedback).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenLastCalledWith([12, 36, 14]);
-    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'wrong', particles: 5 });
+    expect(seen).toHaveLength(afterTick);
 
     dispatchEffectEvent(
       { type: 'garden.full-bloom', tone: 'topics', key: 'g1' },
@@ -455,7 +450,7 @@ describe('R17 runtime dispatch adapter', () => {
     expect(seen.at(-1)!.cue).toMatchObject({
       kind: 'full-bloom',
       tone: 'topics',
-      particles: 36,
+      particles: 18,
     });
   });
 
@@ -476,7 +471,7 @@ describe('R17 runtime dispatch adapter', () => {
     expect(seen.at(-1)!.cue).toMatchObject({
       kind: 'combo',
       tier: '20',
-      particles: 26,
+      particles: 12,
       tone: 'roots',
     });
 
@@ -498,7 +493,7 @@ describe('R17 runtime dispatch adapter', () => {
       expect(audioMocks.playResultsFanfare).toHaveBeenCalledTimes(1);
       expect(audioMocks.playResultsFanfare).toHaveBeenCalledWith('great', 'standard');
       expect(vibrate).toHaveBeenLastCalledWith([18, 40, 18, 40, 30]);
-      expect(seen.at(-1)!.cue).toMatchObject({ kind: 'results', tier: 'great', particles: 28 });
+      expect(seen.at(-1)!.cue).toMatchObject({ kind: 'results', tier: 'great', particles: 12 });
     });
   });
 
@@ -513,7 +508,7 @@ describe('R17 runtime dispatch adapter', () => {
     );
     expect(audioMocks.playSoftCorrect).toHaveBeenCalledTimes(1);
     expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
-    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'correct', particles: 4, still: true });
+    expect(seen).toHaveLength(0);
     expect(vibrate).toHaveBeenLastCalledWith(16);
 
     dispatchEffectEvent(
@@ -523,7 +518,7 @@ describe('R17 runtime dispatch adapter', () => {
     expect(audioMocks.playComboArpeggio).toHaveBeenLastCalledWith(10, 'calm');
     expect(audioMocks.playComboApplause).not.toHaveBeenCalled();
     expect(seen.at(-1)!.cue).toMatchObject({ kind: 'combo', still: true });
-    expect(seen.at(-1)!.cue.particles).toBeLessThanOrEqual(10);
+    expect(seen.at(-1)!.cue.particles).toBeLessThanOrEqual(8);
 
     dispatchEffectEvent(
       { type: 'combo.milestone', combo: 10, key: 'festive-c10' },
@@ -532,7 +527,7 @@ describe('R17 runtime dispatch adapter', () => {
     expect(audioMocks.playComboArpeggio).toHaveBeenLastCalledWith(10, 'festive');
     expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
     expect(seen.at(-1)!.cue).toMatchObject({ kind: 'combo', still: false });
-    expect(seen.at(-1)!.cue.particles).toBeGreaterThan(18);
+    expect(seen.at(-1)!.cue.particles).toBeGreaterThan(8);
     expect(seen.at(-1)!.cue.particles).toBeLessThanOrEqual(40);
   });
 
@@ -566,10 +561,9 @@ describe('R17 runtime dispatch adapter', () => {
     expect(audioMocks.playUiTick).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenLastCalledWith(8);
 
-    // A higher-priority answer moment then renders a still cluster while the
-    // sound/haptic channels continue as normal.
+    // A routine answer stays visually quiet while sound/haptics continue.
     dispatchEffectEvent({ type: 'answer.correct', key: 'reduced-1' }, runtimeSettings());
-    expect(seen.at(-1)!.cue).toMatchObject({ kind: 'correct', particles: 4, still: true });
+    expect(seen).toHaveLength(0);
     expect(audioMocks.playSuccessChime).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenLastCalledWith(16);
 
@@ -596,14 +590,23 @@ describe('R17 runtime dispatch adapter', () => {
       expect(audioMocks[name], `${name} must stay silent`).not.toHaveBeenCalled();
     }
     expect(vibrate).toHaveBeenCalledWith(16);
-    expect(seen).toHaveLength(1);
+    expect(seen).toHaveLength(0);
 
     dispatchEffectEvent(
-      { type: 'answer.correct', key: 'no-haptics-1' },
+      { type: 'combo.milestone', combo: 10, key: 'silent-c10' },
+      runtimeSettings({ soundEffects: false }),
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.cue).toMatchObject({ kind: 'combo' });
+    expect(vibrate).toHaveBeenCalledTimes(2);
+
+    dispatchEffectEvent(
+      { type: 'combo.milestone', combo: 20, key: 'no-haptics-c20' },
       runtimeSettings({ haptics: false }),
     );
-    expect(vibrate).toHaveBeenCalledTimes(1);
-    expect(audioMocks.playSuccessChime).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    expect(audioMocks.playComboArpeggio).toHaveBeenCalledTimes(1);
+    expect(audioMocks.playComboApplause).toHaveBeenCalledTimes(1);
     expect(seen).toHaveLength(2);
   });
 
@@ -643,7 +646,7 @@ describe('R17 runtime dispatch adapter', () => {
 
   it('survives a throwing audio function or visual listener and still serves the others', () => {
     stubVibrate();
-    audioMocks.playSuccessChime.mockImplementationOnce(() => {
+    audioMocks.playComboArpeggio.mockImplementationOnce(() => {
       throw new Error('audio exploded');
     });
     const first = vi.fn(() => {
@@ -655,7 +658,10 @@ describe('R17 runtime dispatch adapter', () => {
 
     let plan: ReturnType<typeof dispatchEffectEvent> = null;
     expect(() => {
-      plan = dispatchEffectEvent({ type: 'answer.correct', key: 'boom' }, runtimeSettings());
+      plan = dispatchEffectEvent(
+        { type: 'combo.milestone', combo: 10, key: 'boom' },
+        runtimeSettings(),
+      );
     }).not.toThrow();
     expect(plan).not.toBeNull();
     expect(first).toHaveBeenCalledTimes(1);
@@ -850,15 +856,15 @@ describe('R17 quiz sound/haptic/visual integration', () => {
     // second chime.
     expect(audioMocks.playUiTick.mock.calls.length).toBeGreaterThanOrEqual(1);
 
-    const layer = document.querySelector('.sensory-layer') as HTMLElement;
-    expect(layer).not.toBeNull();
-    expect(layer).toHaveAttribute('aria-hidden', 'true');
-    const micro = layer.querySelector('.sensory-effect--correct') as HTMLElement;
-    expect(micro).not.toBeNull();
-    expect(micro).toHaveClass('bank-tone--units');
-    expect(micro.querySelectorAll('.sensory-particle')).toHaveLength(8);
-    expect(layer.querySelectorAll('button, a, input, select, [tabindex]')).toHaveLength(0);
-    expect(layer.textContent).toBe('');
+    // Routine answers deliberately have no particle overlay: the feedback card
+    // and selected-option state are the visual confirmation.
+    expect(document.querySelector('.sensory-effect--correct')).toBeNull();
+    const layer = document.querySelector('.sensory-layer') as HTMLElement | null;
+    if (layer) {
+      expect(layer).toHaveAttribute('aria-hidden', 'true');
+      expect(layer.querySelectorAll('button, a, input, select, [tabindex]')).toHaveLength(0);
+      expect(layer.textContent).toBe('');
+    }
 
     // Nothing replays the chime after the moment (no delayed duplicate).
     await new Promise((resolve) => setTimeout(resolve, 280));
@@ -877,7 +883,7 @@ describe('R17 quiz sound/haptic/visual integration', () => {
     expect(audioMocks.playWrongFeedback).toHaveBeenCalledTimes(1);
     expect(audioMocks.playSuccessChime).not.toHaveBeenCalled();
     expect(vibrate).toHaveBeenCalledWith([12, 36, 14]);
-    expect(document.querySelector('.sensory-effect--wrong')).not.toBeNull();
+    expect(document.querySelector('.sensory-effect--wrong')).toBeNull();
 
     // Wrong answers do not auto-advance: the round waits for OK or NEXT.
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -905,8 +911,8 @@ describe('R17 quiz sound/haptic/visual integration', () => {
       expect(audioMocks[name], `${name} must be muted`).not.toHaveBeenCalled();
     }
     expect(vibrate).toHaveBeenCalledWith(16);
-    // Visual feedback is not tied to the sound switch.
-    expect(document.querySelector('.sensory-effect--correct')).not.toBeNull();
+    // Routine answers have no particle overlay regardless of the sound switch.
+    expect(document.querySelector('.sensory-effect--correct')).toBeNull();
     // Pronunciation is not tied to the sound switch either.
     expect(speechMocks.speakWord).toHaveBeenCalledTimes(1);
   });
@@ -941,7 +947,7 @@ describe('R17 quiz sound/haptic/visual integration', () => {
     expect(overlays).toHaveLength(1);
     const overlay = overlays[0] as HTMLElement;
     expect(overlay).toHaveAttribute('data-effect-tier', '10');
-    expect(overlay.querySelectorAll('.sensory-particle')).toHaveLength(18);
+    expect(overlay.querySelectorAll('.sensory-particle')).toHaveLength(8);
   });
 });
 
@@ -973,16 +979,25 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
     expect(press.querySelectorAll('.sensory-press')).toHaveLength(1);
     expect(press.querySelectorAll('.sensory-particle')).toHaveLength(0);
 
-    // A correct-answer moment supersedes the quiet press and renders petals.
+    // A routine answer stays visually quiet, even when it supersedes the press.
     act(() => {
       dispatchEffectEvent(
         { type: 'answer.correct', tone: 'units', key: 'a1' },
         runtimeSettings({ soundEffects: false, haptics: false }),
       );
     });
+    expect(layer.querySelector('.sensory-effect--correct')).toBeNull();
+
+    // A milestone supersedes the quiet press and renders fine dust.
+    act(() => {
+      dispatchEffectEvent(
+        { type: 'combo.milestone', combo: 10, tone: 'units', key: 'c1' },
+        runtimeSettings({ soundEffects: false, haptics: false }),
+      );
+    });
     expect(layer.querySelectorAll('button, a, input, select, textarea, [tabindex]')).toHaveLength(0);
-    const effect = layer.querySelector('.sensory-effect--correct') as HTMLElement;
-    expect(effect).toHaveAttribute('data-effect-kind', 'correct');
+    const effect = layer.querySelector('.sensory-effect--combo') as HTMLElement;
+    expect(effect).toHaveAttribute('data-effect-kind', 'combo');
     expect(effect).toHaveClass('bank-tone--units');
     expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(8);
   });
@@ -992,20 +1007,20 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
     act(() => {
       for (const key of ['k1', 'k2', 'k3']) {
         dispatchEffectEvent(
-          { type: 'answer.correct', key },
+          { type: 'combo.milestone', combo: 10, key },
           runtimeSettings({ soundEffects: false, haptics: false }),
         );
       }
     });
-    expect(document.querySelectorAll('.sensory-effect--correct')).toHaveLength(3);
+    expect(document.querySelectorAll('.sensory-effect--combo')).toHaveLength(3);
 
     act(() => {
       dispatchEffectEvent(
-        { type: 'answer.correct', key: 'k4' },
+        { type: 'combo.milestone', combo: 20, key: 'k4' },
         runtimeSettings({ soundEffects: false, haptics: false }),
       );
     });
-    const effects = document.querySelectorAll('.sensory-effect--correct');
+    const effects = document.querySelectorAll('.sensory-effect--combo');
     expect(effects).toHaveLength(3);
     // No element ever exceeds the hard per-effect particle cap.
     for (const effect of effects) {
@@ -1018,21 +1033,21 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
     const view = render(<SensoryLayer />);
     act(() => {
       dispatchEffectEvent(
-        { type: 'answer.correct', key: 't1' },
+        { type: 'combo.milestone', combo: 10, key: 't1' },
         runtimeSettings({ soundEffects: false, haptics: false }),
       );
     });
-    expect(document.querySelectorAll('.sensory-effect--correct')).toHaveLength(1);
+    expect(document.querySelectorAll('.sensory-effect--combo')).toHaveLength(1);
     expect(vi.getTimerCount()).toBeGreaterThan(0);
 
     act(() => {
-      vi.advanceTimersByTime(949);
+      vi.advanceTimersByTime(1749);
     });
-    expect(document.querySelectorAll('.sensory-effect--correct')).toHaveLength(1);
+    expect(document.querySelectorAll('.sensory-effect--combo')).toHaveLength(1);
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(document.querySelectorAll('.sensory-effect--correct')).toHaveLength(0);
+    expect(document.querySelectorAll('.sensory-effect--combo')).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
 
     act(() => {
@@ -1053,7 +1068,7 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
     render(<SensoryLayer />);
     act(() => {
       dispatchEffectEvent(
-        { type: 'answer.correct', key: 'v1' },
+        { type: 'ui.tick', key: 'v1' },
         runtimeSettings({ soundEffects: false, haptics: false }),
       );
     });
@@ -1066,7 +1081,7 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
     // Dispatches while hidden add no DOM effect...
     act(() => {
       dispatchEffectEvent(
-        { type: 'answer.correct', key: 'v2' },
+        { type: 'ui.tick', key: 'v2' },
         runtimeSettings({ soundEffects: false, haptics: false }),
       );
     });
@@ -1080,7 +1095,7 @@ describe('R17 SensoryLayer DOM and cleanup', () => {
       // A new key outside the previous hold still renders after returning.
       vi.advanceTimersByTime(250);
       dispatchEffectEvent(
-        { type: 'answer.correct', key: 'v3' },
+        { type: 'ui.tick', key: 'v3' },
         runtimeSettings({ soundEffects: false, haptics: false }),
       );
     });

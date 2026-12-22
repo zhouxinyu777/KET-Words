@@ -316,15 +316,15 @@ describe('Effects in the quiz', () => {
     expect(audioMocks.playSoftCorrect).not.toHaveBeenCalled();
     expect(vibrate).toHaveBeenCalledWith(16);
 
-    // The visual moment is decorative, non-interactive and aria-hidden.
-    const layer = document.querySelector('.sensory-layer') as HTMLElement;
-    expect(layer).not.toBeNull();
-    expect(layer).toHaveAttribute('aria-hidden', 'true');
-    const micro = layer.querySelector('.sensory-effect--correct');
-    expect(micro).not.toBeNull();
-    expect(micro?.querySelectorAll('.sensory-particle').length).toBe(8);
-    expect(layer.querySelectorAll('button, a, input, [tabindex]')).toHaveLength(0);
-    expect(layer.textContent).toBe('');
+    // Routine answers no longer throw a particle burst; the persistent
+    // feedback card and option state carry the visual confirmation.
+    expect(document.querySelector('.sensory-effect--correct')).toBeNull();
+    const layer = document.querySelector('.sensory-layer') as HTMLElement | null;
+    if (layer) {
+      expect(layer).toHaveAttribute('aria-hidden', 'true');
+      expect(layer.querySelectorAll('button, a, input, [tabindex]')).toHaveLength(0);
+      expect(layer.textContent).toBe('');
+    }
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('Question 2 of 10')).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe('Effects in the quiz', () => {
     expect(celebration.querySelectorAll('.combo-petal')).toHaveLength(14);
     const overlay = document.querySelector('.sensory-effect--combo') as HTMLElement;
     expect(overlay).toHaveAttribute('data-effect-tier', '10');
-    expect(overlay.querySelectorAll('.sensory-particle').length).toBe(18);
+    expect(overlay.querySelectorAll('.sensory-particle').length).toBe(8);
   });
 
   it('celebrates results by performance once when a round finishes', async () => {
@@ -430,11 +430,19 @@ describe('Visual layer DOM and accessibility', () => {
         { soundEffects: false, effectsIntensity: 'standard', haptics: false },
       );
     });
+    expect(container.querySelector('.sensory-effect--correct')).toBeNull();
+
+    act(() => {
+      dispatchEffectEvent(
+        { type: 'combo.milestone', combo: 10, tone: 'units' },
+        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+      );
+    });
     expect(container.querySelectorAll('.sensory-layer')).toHaveLength(1);
     const layer = container.querySelector('.sensory-layer') as HTMLElement;
     expect(layer).toHaveAttribute('aria-hidden', 'true');
     expect(layer.textContent).toBe('');
-    const effect = layer.querySelector('.sensory-effect--correct') as HTMLElement;
+    const effect = layer.querySelector('.sensory-effect--combo') as HTMLElement;
     expect(effect).toHaveClass('bank-tone--units');
     expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(8);
     expect(layer.querySelectorAll('.sensory-particle').length).toBeLessThanOrEqual(MAX_PARTICLES);
@@ -465,12 +473,17 @@ describe('Visual layer DOM and accessibility', () => {
         { type: 'ui.tick' },
         { soundEffects: false, effectsIntensity: 'standard', haptics: false },
       );
+      dispatchEffectEvent(
+        { type: 'combo.milestone', combo: 10 },
+        { soundEffects: false, effectsIntensity: 'standard', haptics: false },
+      );
     });
-    const effect = document.querySelector('.sensory-effect--correct') as HTMLElement;
+    const effect = document.querySelector('.sensory-effect--combo') as HTMLElement;
     expect(effect).toHaveClass('is-static');
-    expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(4);
+    expect(effect.querySelectorAll('.sensory-particle')).toHaveLength(8);
     // The press ripple is motion-only and is not rendered at all under reduced motion.
     expect(document.querySelector('.sensory-effect--press')).toBeNull();
+    expect(document.querySelector('.sensory-effect--correct')).toBeNull();
   });
 
   it('scales and pauses the ambient Home/library layer and keeps it decorative', async () => {
