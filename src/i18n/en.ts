@@ -498,7 +498,6 @@ export const en = {
       emailRequired: 'Enter your email address.',
       emailInvalid: 'Enter a valid email address.',
       registerPasswordRequired: 'Choose a password.',
-      
       passwordWhitespace: 'Password must not be only whitespace.',
       usernameTaken: 'That username is already taken.',
       emailTaken: 'That email is already registered.',

@@ -481,7 +481,6 @@ export const zh: Messages = {
       emailRequired: '请输入邮箱地址。',
       emailInvalid: '请输入有效的邮箱地址。',
       registerPasswordRequired: '请设置密码。',
-      
       passwordWhitespace: '密码不能只包含空白字符。',
       usernameTaken: '该用户名已被使用。',
       emailTaken: '该邮箱已被注册。',
