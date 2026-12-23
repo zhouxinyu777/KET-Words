@@ -681,7 +681,7 @@ describe('R17 account-menu Effects settings', () => {
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
     await new Promise((resolve) => setTimeout(resolve, 80));
 
-    await user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
     const section = screen.getByRole('region', { name: 'Effects' });
     const sound = within(section).getByRole('checkbox', { name: 'Sound effects' });
     const ambient = within(section).getByRole('checkbox', { name: 'Ambient sound' });
@@ -739,7 +739,7 @@ describe('R17 account-menu Effects settings', () => {
     unmount();
     const second = setup('/', { user: makeUser() });
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
-    await second.user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
+    await second.user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
     const restored = screen.getByRole('region', { name: 'Effects' });
     expect(within(restored).queryByRole('group', { name: /intensity/i })).toBeNull();
     expect(restored).not.toHaveTextContent(/Effects intensity/);
@@ -752,7 +752,7 @@ describe('R17 account-menu Effects settings', () => {
   it('localizes the complete Effects section in Chinese with the same semantics', async () => {
     window.localStorage.setItem('ket-words:language', 'zh');
     const { user } = setup('/', { user: makeUser() });
-    const trigger = await screen.findByRole('button', { name: '账户菜单：alice' });
+    const trigger = await screen.findByRole('button', { name: '账户菜单：Alice' });
     await user.click(trigger);
 
     const section = screen.getByRole('region', { name: '特效' });

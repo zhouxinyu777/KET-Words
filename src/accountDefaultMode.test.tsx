@@ -8,6 +8,7 @@ import { PreferencesProvider } from './context/PreferencesContext';
 import { LANGUAGE_STORAGE_KEY, I18nProvider } from './i18n/I18nContext';
 import type { User } from './lib/api';
 import { DEFAULT_TEST_MODE, normalizeDefaultMode } from './lib/modes';
+import { capitalizeEnglishInitial } from './lib/displayName';
 import {
   MockApi,
   makeAccount,
@@ -74,7 +75,9 @@ async function openAccountMenu(
   user: ReturnType<typeof userEvent.setup>,
   username = 'alice',
 ) {
-  await user.click(screen.getByRole('button', { name: `Account menu: ${username}` }));
+  await user.click(
+    screen.getByRole('button', { name: `Account menu: ${capitalizeEnglishInitial(username)}` }),
+  );
 }
 
 beforeEach(() => {
@@ -391,7 +394,7 @@ describe('account default test mode', () => {
       user: makeUser({ defaultMode: 'en-zh' }),
     });
     await screen.findByRole('heading', { level: 1, name: '快速测试 · 单元词汇' });
-    await user.click(screen.getByRole('button', { name: '账户菜单：alice' }));
+    await user.click(screen.getByRole('button', { name: '账户菜单：Alice' }));
 
     const select = screen.getByLabelText('默认测试模式');
     expect(

@@ -171,7 +171,7 @@ afterEach(() => {
 });
 
 async function openAccountMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
+  await user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
 }
 
 describe('Effects settings (account menu, device-local)', () => {

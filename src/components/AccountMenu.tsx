@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useI18n } from '../i18n/I18nContext';
 import { isSessionMode, normalizeDefaultMode } from '../lib/modes';
+import { capitalizeEnglishInitial } from '../lib/displayName';
 
 /**
  * Top-bar account control: shows the signed-in username, the account's default
@@ -100,6 +101,8 @@ export function AccountMenu() {
     }
   }
 
+  const displayName = capitalizeEnglishInitial(user.username);
+
   return (
     <div className="account-menu" ref={rootRef}>
       <button
@@ -107,13 +110,13 @@ export function AccountMenu() {
         className="account-trigger"
         aria-expanded={open}
         aria-controls="account-panel"
-        aria-label={m.account.menuAria(user.username)}
+        aria-label={m.account.menuAria(displayName)}
         onClick={() => setOpen((current) => !current)}
       >
         <span className="account-avatar" aria-hidden="true">
-          {user.username.slice(0, 1).toUpperCase()}
+          {displayName.slice(0, 1)}
         </span>
-        <span className="account-name">{user.username}</span>
+        <span className="account-name">{displayName}</span>
         <ChevronDown
           size={14}
           aria-hidden="true"
@@ -124,7 +127,7 @@ export function AccountMenu() {
       {open && (
         <div className="account-panel" id="account-panel">
           <div className="account-identity">
-            <strong>{user.username}</strong>
+            <strong>{displayName}</strong>
           </div>
 
           <div className="account-setting">

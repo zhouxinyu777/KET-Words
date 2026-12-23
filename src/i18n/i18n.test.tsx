@@ -315,7 +315,7 @@ describe('global language switch', () => {
     }
     expect(screen.getByRole('group', { name: '语言' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '账户菜单：alice' }));
+    await user.click(screen.getByRole('button', { name: '账户菜单：Alice' }));
     expect(screen.getByText('自动播放发音')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /自动播放发音/ })).not.toBeChecked();
     expect(screen.getByText('音效', { selector: 'span' })).toBeInTheDocument();

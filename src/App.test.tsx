@@ -197,7 +197,7 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByText('43 topics')).toBeInTheDocument();
     expect(screen.getByText('3 groups')).toBeInTheDocument();
     expect(screen.queryByText(/today's goal|daily goal/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Account menu: alice' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Account menu: Alice' })).toBeInTheDocument();
     // The signed-in email is never displayed in the app UI.
     expect(document.body.textContent).not.toContain('alice@example.com');
     expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
@@ -259,8 +259,8 @@ describe('KET Words auth-first app', () => {
     // The email stays in login/register/API data but never appears after sign-in.
     expect(document.body.textContent).not.toContain('guest@guest.com');
     expect(document.body.innerHTML).not.toContain('guest@guest.com');
-    await user.click(screen.getByRole('button', { name: 'Account menu: guest' }));
-    expect(screen.getAllByText('guest').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Account menu: Guest' }));
+    expect(screen.getAllByText('Guest').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('guest@guest.com');
     expect(document.body.innerHTML).not.toContain('guest@guest.com');
     expect(api.currentUser?.email).toBe('guest@guest.com');
@@ -380,7 +380,7 @@ describe('KET Words auth-first app', () => {
       password: 'password123',
     });
 
-    await user.click(screen.getByRole('button', { name: 'Account menu: new_learner' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: New_learner' }));
     expect(screen.getByRole('checkbox', { name: /Auto-play audio/i })).not.toBeChecked();
     expect(document.body.textContent).not.toContain('new.learner@example.com');
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
@@ -406,7 +406,7 @@ describe('KET Words auth-first app', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Progress' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Account menu: alice' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Account menu: Alice' })).toBeInTheDocument();
   });
 
   it('loads server progress and keeps it across a reload without localStorage', async () => {
@@ -671,7 +671,7 @@ describe('KET Words auth-first app', () => {
     });
 
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
-    await user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
     const checkbox = screen.getByRole('checkbox', { name: /Auto-play audio/i });
     expect(checkbox).not.toBeChecked();
 
@@ -686,7 +686,7 @@ describe('KET Words auth-first app', () => {
     unmount();
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
-    await user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
     expect(screen.getByRole('checkbox', { name: /Auto-play audio/i })).toBeChecked();
   });
 

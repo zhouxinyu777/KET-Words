@@ -179,9 +179,9 @@ describe('R22 GUEST ENTRY on the login page', () => {
     const email = 'guest@guest.com';
     expect(document.body.textContent).not.toContain(email);
     expect(document.body.innerHTML).not.toContain(email);
-    await user.click(screen.getByRole('button', { name: 'Account menu: guest' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: Guest' }));
     const panel = document.getElementById('account-panel') as HTMLElement;
-    expect(within(panel).getAllByText('guest').length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText('Guest').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain(email);
     expect(document.body.innerHTML).not.toContain(email);
     expect(screen.queryByText(email)).toBeNull();
@@ -198,7 +198,7 @@ describe('R22 GUEST ENTRY on the login page', () => {
     expect(api.currentUser?.id).toBe('user-guest');
     expect(api.progressResponse().entries[entry.id]?.learned).toBe(true);
 
-    await user.click(screen.getByRole('button', { name: 'Account menu: guest' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: Guest' }));
     expect(document.body.textContent).not.toContain(email);
   });
 
@@ -298,9 +298,9 @@ describe('R22 no signed-in page displays the user email', () => {
     expect(document.body.innerHTML).not.toContain(email);
     expect(screen.queryByText(email)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Account menu: alice' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
     const panel = document.getElementById('account-panel') as HTMLElement;
-    expect(within(panel).getAllByText('alice').length).toBeGreaterThan(0);
+    expect(within(panel).getAllByText('Alice').length).toBeGreaterThan(0);
     expect(within(panel).queryByText(email)).toBeNull();
     expect(panel.textContent).not.toContain(email);
     expect(panel.innerHTML).not.toContain(email);
@@ -331,7 +331,7 @@ describe('R22 no signed-in page displays the user email', () => {
 
     expect(document.body.textContent).not.toContain(email);
     expect(document.body.innerHTML).not.toContain(email);
-    await user.click(screen.getByRole('button', { name: 'Account menu: new_learner' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu: New_learner' }));
     expect(document.body.textContent).not.toContain(email);
     expect(document.body.innerHTML).not.toContain(email);
   });
