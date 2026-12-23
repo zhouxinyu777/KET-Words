@@ -7,7 +7,7 @@ import { collectDbState, assertSeedCounts, orphanChecks, TABLES } from '../lib/v
 import { EXPECTED, loadVocab } from '../lib/fixtures.mjs';
 import {
   BASE_URL, CONFIG, DB_NAME, newClient, registerUser, loginClient, answer, answerCorrect, answerWrong,
-  getProgress, getMistakes, snapshotUserState, progressRow, mistakeRow, userRowByEmail, lit, entry,
+  getProgress, getMistakes, snapshotUserState, progressRow, mistakeRow, userRowByUsername, lit, entry,
   ENTRIES, sortedKeys, countRows, glossOf, correctText,
 } from './helpers.mjs';
 
@@ -25,14 +25,22 @@ test('[DATA-01] seeded ket_words_test: 3 libraries, 76 groups (30/43/3), 2,843 e
   for (const table of Object.values(TABLES)) assert.ok(state.tables.includes(table), `table ${table} exists`);
   assert.equal(
     state.counts.schema_migrations,
-    4,
-    'exactly four migrations applied (001_initial_schema, 002_default_mode, 003_guest_account, 004_libraries_scope)',
+    5,
+    'exactly five migrations applied (001_initial_schema, 002_default_mode, 003_guest_account, 004_libraries_scope, 005_remove_email)',
   );
   const migrationVersions = queryRows('SELECT version FROM schema_migrations ORDER BY version', { database: DB_NAME }).map((r) => r[0]);
   assert.deepEqual(
     migrationVersions,
-    ['001_initial_schema', '002_default_mode', '003_guest_account', '004_libraries_scope'],
-    'all four migrations recorded in schema_migrations',
+    ['001_initial_schema', '002_default_mode', '003_guest_account', '004_libraries_scope', '005_remove_email'],
+    'all five migrations recorded in schema_migrations',
+  );
+  assert.equal(
+    queryRows(
+      "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'email'",
+      { database: DB_NAME },
+    ).length,
+    0,
+    'migration 005 removed the legacy email column',
   );
   const libIds = queryRows('SELECT id FROM libraries ORDER BY order_index', { database: DB_NAME }).map((r) => r[0]);
   assert.deepEqual(libIds, ['units', 'topics', 'roots']);
@@ -46,7 +54,7 @@ test('[DATA-01] seeded ket_words_test: 3 libraries, 76 groups (30/43/3), 2,843 e
 });
 
 test('[DATA-02] migrate + seed again is idempotent and preserves existing user data; ket_words stays untouched', async () => {
-  const { client, userId, email } = await registerUser('seed');
+  const { client, userId, username } = await registerUser('seed');
   await answerCorrect(client, ENTRIES.abroad, 'en-zh');
   await answerWrong(client, ENTRIES.able, 'spelling');
   const progressBefore = await getProgress(client);
@@ -65,7 +73,7 @@ test('[DATA-02] migrate + seed again is idempotent and preserves existing user d
   assert.deepEqual(assertSeedCounts(dbAfter), []);
   assert.deepEqual(snapshotUserState(userId), userStateBefore, 'user rows/progress must survive re-seeding');
   assert.deepEqual(await getProgress(client), progressBefore, 'progress API unchanged after re-seeding');
-  const user = userRowByEmail(email);
+  const user = userRowByUsername(username);
   assert.ok(user, 'user still exists after re-seed');
   assert.equal(user.id, userId);
   const apiAfter = await newClient().get('/api/libraries');
@@ -138,7 +146,7 @@ test('[DATA-03] schema: 15 FK constraints, primary/unique keys, JSON columns, no
       ORDER BY INDEX_NAME`,
     { database: db },
   ).map(([i, c]) => `${i}:${c}`);
-  assert.deepEqual(uniques, ['uq_users_email:email', 'uq_users_username:username']);
+  assert.deepEqual(uniques, ['uq_users_username:username']);
 
   // JSON columns + key columns.
   const jsonCols = queryRows(
@@ -306,7 +314,7 @@ test('[DATA-06] answers persist into user_entry_progress, user_mistakes, user_mo
 });
 
 test('[DATA-07] data is served from MySQL: a brand-new backend process on 3102 reads the same user progress', async () => {
-  const { client, email, password } = await registerUser('restart');
+  const { client, username, password } = await registerUser('restart');
   await answerCorrect(client, ENTRIES.abroad, 'en-zh');
   await answerWrong(client, ENTRIES.advertisement, 'spelling');
   const progressBefore = await getProgress(client);
@@ -321,7 +329,7 @@ test('[DATA-07] data is served from MySQL: a brand-new backend process on 3102 r
   try {
     backend2 = await startBackend({ cfg: cfg2, logFile: `${CONFIG.logDir}/backend-restart-check.log`, timeoutMs: 45_000 });
     assert.equal(backend2.health.status, 200);
-    const second = await loginClient(email, password, cfg2.api.baseUrl, 'restart-3102');
+    const second = await loginClient(username, password, cfg2.api.baseUrl, 'restart-3102');
     assert.equal(second.response.status, 200);
     const progressAfter = await getProgress(second.client);
     assert.deepEqual(progressAfter, progressBefore, 'fresh backend process must return identical progress');

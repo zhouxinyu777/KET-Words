@@ -25,7 +25,7 @@ import {
  *   RANK-02 the Progress ranking card: loading/error/retry/populated states,
  *           current rank + total, top-10 table, highlighted current row,
  *           outside-top-10 tfoot, shared ranks, capitalization, EN/ZH copy,
- *           accessible semantics, no email, global ranking unaffected by the
+ *           accessible semantics, no private account data, global ranking unaffected by the
  *           bank filter, and MockApi libraries/ranking behavior.
  *
  * jsdom + Testing Library + the product MockApi only. No Playwright/Chromium,
@@ -445,7 +445,7 @@ describe('R24 Progress ranking card', () => {
     expect(rankingCalls(api)).toHaveLength(2);
   });
 
-  it('[RANK-02] shows the current rank/total, top-10 table, counts, highlighted row, capitalized names and no email', async () => {
+  it('[RANK-02] shows the current rank/total, top-10 table, counts, highlighted row, capitalized names and no private account data', async () => {
     const { api, user } = setup('/progress', BASE_OPTIONS);
     await screen.findByRole('heading', { level: 1, name: 'Progress' });
     expect(await screen.findByText('Your rank')).toBeInTheDocument();
@@ -510,7 +510,7 @@ describe('R24 Progress ranking card', () => {
       expect(within(row).queryByText('You')).not.toBeInTheDocument();
     }
 
-    // Display names capitalize the first English letter; emails never render.
+    // Display names capitalize the first English letter; private identifiers never render.
     expect(within(table).queryByText('bob', { selector: '.ranking-name' })).not.toBeInTheDocument();
     expect(within(table).queryByText('carol', { selector: '.ranking-name' })).not.toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toContain('alice@example.com');

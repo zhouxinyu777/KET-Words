@@ -14,7 +14,7 @@ describes the endpoints implemented in `server/src/routes/**`.
 Every non-2xx API response has one envelope:
 
 ```json
-{ "error": { "code": "VALIDATION_ERROR", "message": "Request validation failed.", "details": [ { "field": "email", "message": "Enter a valid email address." } ] } }
+{ "error": { "code": "VALIDATION_ERROR", "message": "Request validation failed.", "details": [ { "field": "username", "message": "Choose a username." } ] } }
 ```
 
 - `details` is present for `VALIDATION_ERROR` and is a list of `{ field, message }`.
@@ -34,7 +34,7 @@ Every non-2xx API response has one envelope:
 | 401 | `UNAUTHENTICATED` | Missing, invalid, expired, revoked, or logged-out session cookie |
 | 401 | `INVALID_CREDENTIALS` | Wrong login identifier or password |
 | 404 | `NOT_FOUND` / `LIBRARY_NOT_FOUND` / `GROUP_NOT_FOUND` / `ENTRY_NOT_FOUND` / `SESSION_NOT_FOUND` | Missing resource. Sessions not owned by the caller also return `404 SESSION_NOT_FOUND` |
-| 409 | `USERNAME_TAKEN` / `EMAIL_TAKEN` | Registration conflict (case-insensitive) |
+| 409 | `USERNAME_TAKEN` | Registration conflict (case-insensitive) |
 | 409 | `ALREADY_ANSWERED` | `(sessionId, entryId)` already answered; nothing changed |
 | 409 | `SESSION_NOT_ACTIVE` | Session already completed |
 | 409 | `NO_MISTAKES` | Tried to start a `mistakes` session with no active mistakes |
@@ -51,7 +51,7 @@ Every non-2xx API response has one envelope:
 ### User JSON
 
 ```json
-{ "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": true, "defaultMode": "en-zh", "createdAt": "2026-12-20T14:00:00.000Z" }
+{ "id": "uuid", "username": "Alice", "autoPlayAudio": true, "defaultMode": "en-zh", "createdAt": "2026-12-20T14:00:00.000Z" }
 ```
 
 - `autoPlayAudio` is always a boolean (default `false`).
@@ -62,39 +62,37 @@ Every non-2xx API response has one envelope:
   still takes an explicit `mode` for each test. A per-test mode override exists
   only in the client's mounted launcher state: it is not sent to the settings
   endpoint and never changes `defaultMode`.
-- The same User JSON (exactly these six keys) is returned by register, login,
+- The same User JSON (exactly these five keys) is returned by register, login,
   `GET /api/auth/me`, and `PATCH /api/auth/settings`.
 - `password_hash` is never returned.
 
 ### POST `/api/auth/register`
 
-Body: `{ "username": string, "email": string, "password": string }` (no other fields).
+Body: `{ "username": string, "password": string }` (no other fields; a supplied email field is an unknown field and is rejected).
 
 - `username`: trimmed, 3-32 chars, regex `^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$`; case is preserved, uniqueness is case-insensitive.
-- `email`: trimmed and lower-cased; valid `local@domain.tld`, max 254 chars, stored/returned lower-case.
 - `password`: any non-empty password that is not all whitespace; there is no minimum length (practical max 100,000 characters, bounded by the request body). Passwords over 72 UTF-8 bytes are SHA-256 pre-hashed before bcrypt and stored with a `bcrypt-sha256$` marker; shorter passwords use standard bcrypt.
 - Success: `201 { "user": User }` and sets the session cookie (user is logged in). New accounts start with `autoPlayAudio: false` and `defaultMode: "en-zh"`.
-- Conflicts: `409 USERNAME_TAKEN` or `409 EMAIL_TAKEN` (checked case-insensitively).
+- Conflicts: `409 USERNAME_TAKEN` (checked case-insensitively).
 
 ### POST `/api/auth/login`
 
-Body: `{ "identifier": string, "password": string }`. `identifier` is the username
-or email, matched case-insensitively and trimmed.
+Body: `{ "identifier": string, "password": string }`. `identifier` is the username,
+matched case-insensitively and trimmed.
 
 - Success: `200 { "user": User }`, sets a new session cookie. Multiple logins create independent sessions.
 - Failure: `401 INVALID_CREDENTIALS` with the same message for unknown account and wrong password.
 - Shared guest account: migration `003_guest_account.sql` provisions one normal
   user row when no account named `guest` exists. On a fresh database that row has
-  username `guest`, email `guest@guest.com`, password `12345678`,
-  `defaultMode: "en-zh"`, `autoPlayAudio: false`, and the fixed UUID
+  username `guest`, password `12345678`, `defaultMode: "en-zh"`,
+  `autoPlayAudio: false`, and the fixed UUID
   `b33293d5-21fc-4a30-927b-a9a2d167e16c`; an existing guest-named account is used
-  as-is. Logging in with either the username or the default email returns the
-  same `user.id` and the normal session cookie; there is no separate guest
-  endpoint or token. Every guest login shares that one row, so progress,
-  mistakes, and settings (including the auto-play switch and any password
-  change) are shared across guest sessions by design. Registering with username
-  `guest` or email `guest@guest.com` is handled by the usual uniqueness checks
-  (`409 USERNAME_TAKEN` / `409 EMAIL_TAKEN`).
+  as-is. Logging in with the username returns the same `user.id` and the normal
+  session cookie; there is no separate guest endpoint or token. Every guest login
+  shares that one row, so progress, mistakes, and settings (including the
+  auto-play switch and any password change) are shared across guest sessions by
+  design. Registering with username `guest` is handled by the usual uniqueness
+  check (`409 USERNAME_TAKEN`).
 
 ### POST `/api/auth/logout`
 
@@ -141,14 +139,14 @@ Examples:
 PATCH /api/auth/settings
 { "defaultMode": "mixed" }
 
-200 { "user": { "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": false, "defaultMode": "mixed", "createdAt": "2026-12-20T14:00:00.000Z" } }
+200 { "user": { "id": "uuid", "username": "Alice", "autoPlayAudio": false, "defaultMode": "mixed", "createdAt": "2026-12-20T14:00:00.000Z" } }
 ```
 
 ```json
 PATCH /api/auth/settings
 { "autoPlayAudio": true, "defaultMode": "zh-en" }
 
-200 { "user": { "id": "uuid", "username": "Alice", "email": "alice@example.com", "autoPlayAudio": true, "defaultMode": "zh-en", "createdAt": "2026-12-20T14:00:00.000Z" } }
+200 { "user": { "id": "uuid", "username": "Alice", "autoPlayAudio": true, "defaultMode": "zh-en", "createdAt": "2026-12-20T14:00:00.000Z" } }
 ```
 
 ### POST `/api/auth/change-password`
@@ -355,7 +353,7 @@ parameters. Returns the Progress-page leaderboard across **all** libraries:
   even when the caller is outside the top 10, and may duplicate its `entries`
   row. `isCurrentUser` is `true` only on the caller's row(s).
 - Each row has exactly the keys `rank`, `username`, `learned`, `learning`, and
-  `isCurrentUser`. Email and password/hash data are never returned.
+  `isCurrentUser`. Passwords/hashes and private account data are never returned.
 - Read-only: no progress, session, or account row is changed.
 
 ## GET `/api/mistakes`
@@ -480,7 +478,7 @@ Requires auth. No body required.
 - Sessions are revoked server-side on logout and on password change; expired `auth_sessions` rows are rejected by the lookup (`expires_at > now`).
 - There is no login rate limiter in this app; put a proxy/rate limit in front of a public deployment.
 - The vocabulary and health endpoints are public; every user-owned endpoint requires the session cookie.
-- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / `guest@guest.com` / password `12345678`); it adds no table, column, or endpoint. `server/migrations/004_libraries_scope.sql` only replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` so `scope_type` may also be `libraries`; it adds no table or column. No table or column stores a day streak.
+- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / password `12345678`); it adds no table, column, or endpoint. `server/migrations/004_libraries_scope.sql` only replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` so `scope_type` may also be `libraries`; it adds no table or column. `server/migrations/005_remove_email.sql` only removes the legacy contact column and its unique key; it adds no table or endpoint. No table or column stores a day streak.
 
 ## Database migrations and runbook
 
@@ -493,8 +491,9 @@ command is run; the migrator creates the database when it is missing.
 |---|---|
 | `001_initial_schema.sql` | Creates `libraries`, `groups`, `entries`, `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers`. |
 | `002_default_mode.sql` | Adds `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (utf8mb4 binary collation) plus the `chk_users_default_mode` CHECK constraint allowing only `en-zh`, `zh-en`, `spelling`, `mixed`. Adding the column with a default backfills every existing account to `en-zh`. |
-| `003_guest_account.sql` | Provisions the shared guest account when no account with username `guest` exists: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, email `guest@guest.com`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. An existing guest-named account (any id/email) is left untouched. It only inserts that one row; no schema or API change. |
+| `003_guest_account.sql` | Provisions the shared guest account when no account with username `guest` exists: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. An existing guest-named account is left untouched. The legacy contact value inserted by this historical migration is removed by 005 in the same run. It only inserts that one row; no schema or API change. |
 | `004_libraries_scope.sql` | Replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` with one that also allows `scope_type = 'libraries'` (`library`, `group`, `libraries`, `mistakes`). `chk_sessions_scope_columns` already forces `group_id` to be NULL for non-group scopes, and the API forces `library_id` to be NULL for all-libraries sessions. No table, column, or row is added or changed. |
+| `005_remove_email.sql` | Drops the legacy `users.email` column and its `uq_users_email` unique key, guarded by `information_schema` so it is safe to rerun. Username is the sole login identifier and unique account key; no other column, row, progress, session, or setting is changed. |
 
 Idempotency and safety:
 
@@ -514,17 +513,13 @@ Idempotency and safety:
   low-level nuance: `utf8mb4_bin` is a PAD SPACE collation, so a hand-written
   SQL statement can store a trailing-space value such as `'zh-en '`; the API
   rejects surrounding whitespace, so no application path can store it.
-- `003_guest_account.sql` is self-idempotent as well: it inserts the guest row
-  only when no account has the username `guest` (case-insensitive; the users
-  collation makes `Guest`/`GUEST` count as that name), so running the file or
-  `pnpm db:migrate` again is a no-op and never resets the guest's password,
-  settings, or progress. An existing guest-named account is left untouched even
-  when its id or email differs from the fixed values; it is the guest by name.
-  If no guest-named account exists but another account already uses the email
-  `guest@guest.com` or the fixed guest id, the INSERT fails with a duplicate-key
-  error naming `users.uq_users_email` or `users.PRIMARY`; the migration is then
-  not recorded, the runner exits non-zero, and no existing row is changed.
-  Resolve that conflict and rerun.
+- `003_guest_account.sql` is self-idempotent by username: it inserts the guest
+  row only when no account has the username `guest` (case-insensitive; the
+  users collation makes `Guest`/`GUEST` count as that name), so running the file
+  or `pnpm db:migrate` again is a no-op and never resets the guest's password,
+  settings, or progress. An existing guest-named account is left untouched; it
+  is the guest by name. Migration 005 then removes the legacy email column from
+  `users`, so fresh and upgraded databases end with username-only accounts.
 - `004_libraries_scope.sql` is self-idempotent: it drops `chk_sessions_scope_type`
   only when the constraint exists (`information_schema` guard) and then adds the
   widened constraint under the same name. Running the file by hand again, or
@@ -561,36 +556,36 @@ Upgrade runbook (database already at `001_initial_schema` with existing accounts
    default; no extra action is needed.
 
 Shared guest account (`003_guest_account.sql`): on an existing database, run
-`pnpm db:migrate` again after deploying the migration. Expected output:
-`Applied migration 003_guest_account.sql` and `1 migration(s) applied, 2 already
-applied`. The migration only inserts the guest row (or does nothing when an
-account with username `guest` already exists, regardless of its id/email) and
-never touches other accounts, progress, or settings. Verify:
+`pnpm db:migrate` again after deploying the migration. A database at 001 + 002
+applies 003, 004 and 005 in one run (`3 migration(s) applied, 2 already
+applied`); a database at 001-003 applies 004 and 005. The migration only inserts
+the guest row (or does nothing when an account with username `guest` already
+exists) and never touches other accounts, progress, or settings. After all five
+migrations, verify:
 
-- `SELECT id, username, email, auto_play_audio, default_mode FROM users WHERE username = 'guest';`
-  -> one row: `b33293d5-21fc-4a30-927b-a9a2d167e16c`, `guest`, `guest@guest.com`,
-  `0`, `en-zh`.
-- `SELECT version FROM schema_migrations ORDER BY version;` -> includes
-  `003_guest_account`.
-- `POST /api/auth/login` with `{"identifier":"guest","password":"12345678"}` or
-  `{"identifier":"guest@guest.com","password":"12345678"}` -> `200` with the
-  normal session cookie and `user.defaultMode: "en-zh"`,
+- `SHOW COLUMNS FROM users LIKE 'email';` -> no rows: migration 005 removed the
+  legacy contact column.
+- `SELECT id, username, auto_play_audio, default_mode FROM users WHERE username = 'guest';`
+  -> one row: `b33293d5-21fc-4a30-927b-a9a2d167e16c`, `guest`, `0`, `en-zh`.
+- `SELECT version FROM schema_migrations ORDER BY version;` -> includes all five
+  migrations, including `003_guest_account` and `005_remove_email`.
+- `POST /api/auth/login` with `{"identifier":"guest","password":"12345678"}` ->
+  `200` with the normal session cookie and `user.defaultMode: "en-zh"`,
   `user.autoPlayAudio: false`.
-- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 4 already applied`
-  once migration 004 is also present.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 5 already applied`.
 
-If that migration fails with `Duplicate entry ... for key 'users.uq_users_email'`
-or `'PRIMARY'`, an unrelated account already occupies the guest email or fixed
-id. The migration made no changes; rename or remove that conflicting account,
-then rerun `pnpm db:migrate`. A pre-existing account named `guest` (any case) is
-the guest by name: the migration is a no-op and does not insert a second row,
-even when that account's id/email differ from the fixed defaults.
+If migration 003 fails on a duplicate-key conflict (for example the fixed guest
+id or a legacy contact value owned by another account), it made no changes;
+rename or remove that conflicting account, then rerun `pnpm db:migrate`. A
+pre-existing account named `guest` (any case) is the guest by name: migration 003
+is a no-op and does not insert a second row.
 
 All-libraries scope (`004_libraries_scope.sql`): on a database already at
 `001`-`003`, deploy the new server code and run `pnpm db:migrate`. Expected
 output: `Applied migration 004_libraries_scope.sql` and
-`1 migration(s) applied, 3 already applied`. Only the `test_sessions` scope CHECK
-constraint is replaced; no table, column, or row is added or changed. Verify:
+`2 migration(s) applied, 3 already applied` (004 plus the email-removal
+migration). Only the `test_sessions` scope CHECK constraint is replaced; no
+table, column, or row is added or changed. Verify:
 
 - `SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'chk_sessions_scope_type';`
   -> includes `'library'`, `'group'`, `'libraries'`, `'mistakes'`.
@@ -601,7 +596,7 @@ constraint is replaced; no table, column, or row is added or changed. Verify:
   `scopeType: "libraries"`, `libraryId: null`, `scopeId: "all"`; the stored
   `test_sessions` row has `scope_type = 'libraries'`, `library_id IS NULL`, and
   `group_id IS NULL`.
-- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 4 already applied`.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 5 already applied`.
 
 Fresh database: run `pnpm db:setup` (or `pnpm db:migrate` then `pnpm db:seed`).
 The migrator creates the database when it is missing and both steps are
@@ -614,6 +609,10 @@ previous server code, then run
 `ALTER TABLE users DROP CHECK chk_users_default_mode; ALTER TABLE users DROP COLUMN default_mode; DELETE FROM schema_migrations WHERE version = '002_default_mode';`
 Dropping the column discards every account's saved default mode. Never roll
 back by resetting the database.
+
+Migration `005_remove_email.sql` is destructive for the legacy contact values;
+they are gone after it runs. Restore from a backup if those values must be
+recovered. Re-adding the column and unique key would not restore the data.
 
 Rolling back only the all-libraries scope (`004_libraries_scope.sql`): the
 endpoint and UI must stop creating `libraries` sessions first, then any rows

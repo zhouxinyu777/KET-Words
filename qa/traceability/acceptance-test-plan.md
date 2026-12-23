@@ -111,7 +111,7 @@ back to this plan.
 - Console: collect `console.error`, `pageerror`, failed requests (>399, except expected
   401 checks). Any unexpected error fails the case.
 - Test users: create fresh users via the API/registration per case (helper `makeUser()`),
-  then log in through the UI; never reuse fixed fixture emails across runs that did not
+  then log in through the UI; never reuse fixed fixture usernames across runs that did not
   reset the DB.
 - "Auto-advance timing band": the exact feedback delay is a frontend implementation
   detail. PASS band = advance happens with no user input, after the success feedback is
@@ -320,7 +320,7 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
   (helpers/constants in `qa/lib/verify.mjs`). 2. For each: list columns, PK, unique
   keys, FKs (`information_schema.KEY_COLUMN_USAGE` / `REFERENTIAL_CONSTRAINTS`).
   3. Check PKs: libraries(id); groups(library_id,id); entries(id); users(id),
-  UNIQUE(username), UNIQUE(email); auth_sessions(id); user_entry_progress(user_id,
+  UNIQUE(username) (migration 005 removes the legacy email column); auth_sessions(id); user_entry_progress(user_id,
   entry_id); user_mistakes(user_id, entry_id); user_mode_stats(user_id, library_id,
   mode); user_daily_stats(user_id, stat_date); test_sessions(id);
   test_session_answers(session_id, entry_id). Check FKs: groups→libraries,
@@ -401,32 +401,30 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 
 ### AUTH-01 — Register a new user succeeds (R3)
 - Type: API. Priority: P0.
-- Steps: `POST /api/auth/register` with `{username, email, password}` (fresh
+- Steps: `POST /api/auth/register` with `{username, password}` (fresh
   `makeUser()` from `qa/lib/fixtures.mjs`).
-- Expected: 201 `{user}` with exactly `id` (uuid), `username`, `email` (trimmed +
-  lowercased), `autoPlayAudio: false`, `createdAt` (ISO-8601 UTC) — no other user
-  fields, no `password`/`password_hash`; sets session cookie `ket_session`
+- Expected: 201 `{user}` with exactly `id` (uuid), `username`, `autoPlayAudio: false`,
+  `defaultMode: "en-zh"`, `createdAt` (ISO-8601 UTC) — no other user fields, no
+  `password`/`password_hash`; sets session cookie `ket_session`
   (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age` from `SESSION_TTL_HOURS`);
   `GET /api/auth/me` with the same client returns the same user; DB `users` has exactly
   one new row with a bcrypt `password_hash`.
 - Evidence: response headers + body + DB row.
 
-### AUTH-02 — Duplicate email/username rejected (R3)
+### AUTH-02 — Duplicate username rejected (R3)
 - Type: API. Priority: P0.
-- Steps: register user U. Then register again with (a) the same email in different case
-  (`QA...` upper/mixed) and a new username → expect 409 `EMAIL_TAKEN`; (b) the same
-  username in different case (`QA_ALICE`) with a new email → 409 `USERNAME_TAKEN`;
-  (c) unique username and email with a different password → succeeds (separate user).
-- Expected: 409 uniform JSON error codes; no second row for the duplicate; the original
-  password still works. Email/username uniqueness is case-insensitive (utf8mb4_0900_ai_ci).
+- Steps: register user U. Then register again with (a) the same username in different case
+  (`QA_ALICE`) → expect 409 `USERNAME_TAKEN`; (b) the same username lower-case → 409
+  `USERNAME_TAKEN`; (c) a new username with a different password → succeeds (separate user).
+- Expected: 409 uniform JSON error; no second row for the duplicate; the original
+  password still works. Username uniqueness is case-insensitive (utf8mb4_0900_ai_ci).
 - Evidence: responses + DB count.
 
 ### AUTH-03 — Registration and login input validation (R3)
 - Type: API. Priority: P0.
-- Steps: attempt register/login with: missing fields, empty body, invalid email
-  (`not-an-email`, `a@b`, no TLD), username 2 chars / 33 chars / invalid chars
-  (`bad name!`), non-string types (`password: 12345678`,
-  `email: ["x"]`), leading/trailing spaces in email (trimmed), and malformed JSON.
+- Steps: attempt register/login with: missing fields, empty body, username 2 chars /
+  33 chars / invalid chars (`bad name!`), non-string types (`password: 12345678`,
+  `username: true`), a supplied email field (now an unknown field), and malformed JSON.
 - Expected: 400 `VALIDATION_ERROR` with `error.details` (or clear message); no user
   created; no 5xx; no stack traces; passwords never echoed. Passwords are any
   non-empty, non-whitespace-only string (1-char and >72-byte accepted); username
@@ -436,8 +434,8 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 ### AUTH-04 — Login / me / logout lifecycle (R3)
 - Type: API. Priority: P0.
 - Steps: 1. Register Alice (`POST /api/auth/register`). 2. New client:
-  `POST /api/auth/login` with `{identifier: email, password}` → 200 `{user}` + cookie.
-  Repeat with `identifier: username` and different email casing → works. 3. `GET
+  `POST /api/auth/login` with `{identifier: username, password}` → 200 `{user}` + cookie.
+  Repeat with the username in a different case and surrounding spaces → works. 3. `GET
   /api/auth/me` → same user. 4. `POST /api/auth/logout` → 200 `{ok:true}` and cookie
   cleared (`Set-Cookie` with empty/expired value). 5. `GET /api/auth/me` after logout →
   401 `UNAUTHENTICATED`. 6. Login again works.
@@ -447,8 +445,8 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 
 ### AUTH-05 — Wrong credentials produce uniform errors (R3)
 - Type: API. Priority: P0.
-- Steps: login with existing email + wrong password; login with unknown email; login
-  with wrong-case password; login with empty password; login with SQL-injection-shaped
+- Steps: login with existing username + wrong password; login with an unknown username;
+  login with wrong-case password; login with empty password; login with SQL-injection-shaped
   identifier/password.
 - Expected: all 401 `INVALID_CREDENTIALS` with the same generic message (no user
   enumeration, no SQL error); no cookie set; account still logs in with correct
@@ -519,7 +517,7 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 - Steps: 1. Unauthenticated → auth screen. 2. Register a fresh user via the form (bad
   input first → inline error, then valid). 3. Land on Home with the user's identity
   shown. 4. Reload → still signed in. 5. Logout → auth screen. 6. Login again via form
-  (username or email + password) → Home. 7. Try wrong password in UI → visible error,
+  (username + password) → Home. 7. Try wrong password in UI → visible error,
   no navigation. 8. Check `document.cookie` on an app page does not expose `ket_session`.
 - Expected: full flow works, errors are visible and non-destructive, no app content
   before auth; session survives reload via HttpOnly cookie.
@@ -528,7 +526,7 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 ### AUTH-12 — Account settings API (autoPlayAudio) validation/persistence (R3, R9)
 - Type: API + DB. Priority: P0.
 - Steps: 1. After register, `GET /api/auth/me` returns `{user}` with exactly
-  `{id, username, email, autoPlayAudio, defaultMode, createdAt}` (v4: `defaultMode` added
+  `{id, username, autoPlayAudio, defaultMode, createdAt}` (v4: `defaultMode` added
   by migration 002); default `autoPlayAudio` is false and `defaultMode` is `"en-zh"`.
   2. `PATCH /api/auth/settings` with `{autoPlayAudio: true}` → 200 `{user}` with true;
      re-read returns true; DB `users.auto_play_audio = 1`. 3. Invalid bodies:
@@ -1213,9 +1211,9 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
 ### AUTH-13 — New accounts start with defaultMode "en-zh" in every User JSON (R3, R12)
 - Type: API + DB (API runner, `[AUTH-13]`). Priority: P0.
 - Steps: 1. Register → 201 `{user}` with keys out of `{autoPlayAudio, createdAt,
-  defaultMode, email, id, username}` and `defaultMode: "en-zh"`, `autoPlayAudio: false`;
+  defaultMode, id, username}` and `defaultMode: "en-zh"`, `autoPlayAudio: false`;
   DB `users.default_mode = 'en-zh'`. 2. `GET /api/auth/me` equals the register user JSON.
-  3. Login by email and by username with fresh clients → same User JSON, `defaultMode:
+  3. Login by username (including case variants) with fresh clients → same User JSON, `defaultMode:
   "en-zh"`. 4. Answer + create/complete a session (unrelated activity) → `/me`, login and
   DB still `en-zh`. 5. Raw SQL insert without `default_mode` → `en-zh`.
 - Expected: the en-zh default is returned in every User JSON (register/login/me) and
@@ -1225,7 +1223,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
 ### AUTH-14 — PATCH /api/auth/settings defaultMode: modes, both fields, validation, persistence, isolation (R3, R12)
 - Type: API + DB (API runner, `[AUTH-14]`). Priority: P0.
 - Steps: 1. For each of `zh-en`, `spelling`, `mixed`, `en-zh`: PATCH `{defaultMode}` →
-  200 `{user}` only, 6-key User JSON, `defaultMode` matches, `autoPlayAudio` unchanged,
+  200 `{user}` only, 5-key User JSON, `defaultMode` matches, `autoPlayAudio` unchanged,
   `/me`, DB `users.default_mode` and a fresh login all agree. 2. PATCH
   `{autoPlayAudio: true, defaultMode: "mixed"}` → both applied together;
   autoPlayAudio-only leaves defaultMode; defaultMode-only leaves autoPlayAudio
@@ -1236,7 +1234,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   autoPlayAudio alone and mixed with a valid/invalid defaultMode (all-or-nothing);
   non-object JSON bodies. 4. Missing/garbage cookie → 401 `UNAUTHENTICATED`. 5. Per-user
   isolation: Alice's `mixed` does not touch Bob's `en-zh`; Bob's `spelling` does not
-  touch Alice; Bob's requests carrying Alice's `userId`/`id`/`username`/`email` are
+  touch Alice; Bob's requests carrying Alice's `userId`/`id`/`username` are
   rejected and Alice's snapshot is byte-identical. 6. After answers and logout, fresh
   logins restore each user's own mode; DB rows match.
 - Expected: exact enum validation, atomic updates, partial updates preserve the other
@@ -1254,8 +1252,8 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   Chinese form alert; button re-enabled. 5. Wrong credentials (401) → Chinese invalid
   credentials alert, stays on `#/login`. 6. Switch back to EN and to 中文 live. 7. Go to
   register: heading/labels/button Chinese; empty and invalid submits show Chinese rule
-  messages. 8. Register with an existing email (409 `EMAIL_TAKEN`) → Chinese inline
-  email error, no form alert, stays on `#/register`. 9. Real reload → still Chinese.
+  messages. 8. Register with an existing username (409 `USERNAME_TAKEN`) → Chinese inline
+  username error, no form alert, stays on `#/register`. 9. Real reload → still Chinese.
   10. Loading state: hold `GET /api/auth/me`; `Checking your session…` shows the switch;
       click 中文 → `正在检查登录状态…` + message live; release → Chinese login page
       (still no reload before release); switch visible + usable. 11. Boot error: fulfill
@@ -1325,7 +1323,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   old topbar expectation `#/test/units/all/en-zh?count=10` is **SUPERSEDED by ALL-03**. The
   library-launcher URLs in this case (`#/test/units/all/...`) are unchanged and are distinct
   from the topbar shortcut.
-- Steps: 1. `GET /api/auth/me` → 6-key User JSON with `defaultMode: "en-zh"`. 2. Home
+- Steps: 1. `GET /api/auth/me` → 5-key User JSON with `defaultMode: "en-zh"`. 2. Home
   topbar Start test href `#/test/libraries/all/en-zh?count=10` (v10 R23; the old
   `#/test/units/all/en-zh?count=10` topbar expectation is SUPERSEDED by ALL-03). 3. Account menu: labelled
   Default test mode select, options `en-zh/zh-en/spelling/mixed` labelled Meaning
@@ -1982,7 +1980,7 @@ no screenshot refresh and no `server/**`/`docs/**` edits.
   mirror their once-only reveal immediately instead of the hook's comment promising
   they wait for a later visit); real-device checks remain manual residuals.
 
-## v9 addendum (t34/t35/t36/t39) — Quick Test 30/50, single rich effects profile, restored sound/particles, Chinese POS badge, female-first voice, guest entry and hidden signed-in email (R18–R22)
+## v9 addendum (t34/t35/t36/t39) — Quick Test 30/50, single rich effects profile, restored sound/particles, Chinese POS badge, female-first voice, guest entry and username-only accounts (R18–R22)
 
 The v9 corrections are verified **without browser automation** by the QA-owned
 `qa/frontend/` Vitest/jsdom + source/CSS static suite (updated t26/t31 files plus new
@@ -2170,76 +2168,55 @@ Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
 - Evidence: `qa/frontend/t36-voice.test.ts` (10 tests), product `src/lib/speech.test.ts`,
   `src/App.test.tsx` auto-play and first-gesture tests; `qa/reports/t36-v9-corrections.md`.
 
-### GUEST-01 — Shared guest account migration: exact row/hash/defaults, idempotency, conflicts, login by username/email, shared data, registration collisions (R22)
+### GUEST-01 — Shared guest migration + username-only accounts: row/hash/defaults, idempotency, conflicts, shared data (R22)
 - Type: API/DB (Node test + real backend + `ket_words_test` + isolated `ket_words_test_guest_*` scratch DBs). Priority: P0.
-- Steps: 1. On the migrated test DB: `schema_migrations` records 003 once; exactly one
-   row has username guest / email guest@guest.com / reserved id
-   b33293d5-21fc-4a30-927b-a9a2d167e16c; `auto_play_audio=0`, `default_mode='en-zh'`;
-   `password_hash` is bcrypt `$2b$10$…` cost 10, `bcrypt.compare('12345678', hash)` true
-   and near-miss/other passwords false. 2. Login with identifier guest, guest@guest.com,
-   GUEST and Guest@Guest.com + 12345678 → 200, same user id, normal user JSON; /me
-   works; wrong password → 401 INVALID_CREDENTIALS and no session. 3. Two independent
-   sessions PATCH/read the same settings and one session's correct answer is visible in
-   the other's and a third session's `/api/progress`; restore defaults. 4. Hand-run the
-   003 SQL after setting the guest's autoPlayAudio=true/defaultMode=spelling → row
-   unchanged (settings preserved), user count unchanged; re-run `pnpm db:migrate` →
-   exit 0 "0 migration(s) applied, 4 already applied" (v10 adds 004_libraries_scope),
-   row unchanged, 003 still once; restore defaults. 5. Register attempts with username guest/Guest or email
-   guest@guest.com/GUEST@GUEST.COM → 409 USERNAME_TAKEN/EMAIL_TAKEN, no new user.
-   6. Scratch DBs migrated only through 001/002: a pre-existing account with username
-   "Guest" (different id/email) → migrate succeeds, records 003, leaves that row
-   untouched, and inserts no fixed-id guest row; a pre-existing email
-   "GUEST@guest.com" or the reserved id (with no guest-named account) → `pnpm db:migrate`
-   exits non-zero naming 003 and uq_users_email / PRIMARY, does not record 003, leaves
-   the existing row byte-identical (auto_play_audio=1, zh-en), and inserts no guest
-   row. 6b. A 001/002 scratch DB with a guest row and 003 recorded under the old
-   checksum → migrate refreshes the checksum, applies 004, and leaves the guest row
-   byte-identical. 7. Scratch clean DB → migrate applies 003 and 004 once each
-   ("2 migration(s) applied, 2 already applied"; v10 adds 004_libraries_scope), guest row
-   exact + bcrypt valid; after changing guest settings in SQL, rerun reports "0
-   migration(s) applied, 4 already applied" and preserves the changes and single user.
-   8. Migration SQL is INSERT-only
-   (`INSERT … SELECT … WHERE NOT EXISTS`), no ALTER/CREATE/DROP/UPDATE/DELETE; docs
-   describe credentials/idempotency/conflict/no schema change.
-- Expected: the shared guest is provisioned once and safely, existing guest-named
-  accounts are left untouched, authenticates by username or email with the exact
-  password, shares one row across sessions, fails clearly on email/reserved-id
-  conflicts without overwriting anyone, and normal registration collisions follow
-  existing uniqueness rules.
-- Evidence: `qa/tests/guest.test.mjs` (7 tests), `qa/tests/docs-contract.test.mjs`
-  (`[R22]`), `server/migrations/003_guest_account.sql`, `server/API.md`;
-  `qa/reports/t36-v9-corrections.md`; logs `qa/artifacts/logs/t36-api-*.log`.
+- Steps: 1. On the migrated test DB: `schema_migrations` records 003, 004 and 005 once; exactly
+   one row has username guest and reserved id `b33293d5-21fc-4a30-927b-a9a2d167e16c`;
+   `auto_play_audio=0`, `default_mode='en-zh'`; `password_hash` is bcrypt cost 10 and
+   verifies `12345678` (near-miss/other passwords fail); the legacy email column and
+   unique key are gone after migration 005.
+- 2. Login with identifier guest, GUEST or Guest + 12345678 → 200, same user id, five-key
+   User JSON; /me works; wrong password → 401 INVALID_CREDENTIALS and no session.
+- 3. Two independent sessions PATCH/read the same settings and one session's correct answer
+   is visible in the other and in a third session's `/api/progress`; restore defaults.
+- 4. Re-run `pnpm db:migrate` after guest settings change → exit 0 "0 migration(s) applied,
+   5 already applied"; row unchanged, 003 still once; restore defaults.
+- 5. Register attempts with username guest/Guest → 409 USERNAME_TAKEN, no new user.
+- 6. Scratch DBs at 001/002: a pre-existing account with username "Guest" → migrate succeeds,
+   records 003, leaves that row untouched and inserts no fixed-id guest row; the reserved id
+   (with no guest-named account) → migrate exits non-zero naming 003 and PRIMARY, records no
+   003, leaves the existing row unchanged and inserts no guest row. A scratch DB with 003
+   recorded under the old checksum → migrate refreshes the checksum and applies 004/005.
+   7. A clean 001/002 scratch DB → migrate applies 003, 004 and 005 once each; guest row exact
+   + bcrypt valid; changing guest settings and rerunning preserves them and leaves one user.
+- Expected: the shared guest is provisioned once and safely, an existing guest-named account
+  is left untouched, login is by username with the exact password, sessions share one row,
+  fixed-id conflicts fail clearly without overwriting anyone, and migration 005 leaves
+  username as the sole account identifier.
+- Evidence: `qa/tests/guest.test.mjs` (7 tests), `qa/tests/docs-contract.test.mjs` (`[R22]`),
+  `server/migrations/003_guest_account.sql`, `server/migrations/005_remove_email.sql`,
+  `server/API.md`.
 
-### GUEST-02 — Login GUEST ENTRY below Sign In (direct login, busy/error, EN/ZH) and no signed-in email display while forms/API keep email (R22)
-- Type: Vitest/jsdom (real app + MockApi) + source checks (no browser). Priority: P0/P1.
-- Steps: 1. Open `/login`: `Sign in` button is followed immediately
-   (`nextElementSibling`) by the native `GUEST ENTRY` link (real anchor, enabled, no
-   aria-disabled/aria-busy), with the hint "Signs in to the shared guest account; guest progress is
-   shared."; username/email and password fields stay empty. 2. Click GUEST ENTRY →
-   home; one `POST /api/auth/login` with exactly `{identifier:'guest',password:'12345678'}`;
-   `MockApi` mirrors migration 003 by auto-provisioning guest / guest@guest.com /
-   12345678; logged-in user is `user-guest`, email still in API data; nothing in
-   `document.body.textContent`/`innerHTML` or the opened account panel contains
-   guest@guest.com; seeded progress is visible on the shared guest row. 3. Sign out,
-   GUEST ENTRY again → same `user-guest` id and same shared progress. 4. With language
-   zh: button 访客进入, subtitle 使用共享访客账户登录；访客进度为共享数据。; a queued 401 →
-   alert 用户名/邮箱或密码不正确，请重试。; no "请输入用户名或邮箱。"/"请输入密码。" field errors;
-   button re-enabled without aria-busy; login request body is still the guest
-   credentials. 5. Gate the login fetch: clicking shows `Entering guest…` button
-   disabled with `aria-busy=true` and `Signing in…` disabled; release → home as guest.
-   6. Signed-in normal account (`alice@example.com`): home + open account panel show
-   username but never the email; API user still has it. 7. Register through the form:
-   Email input is type=email and retains the typed value before submit; after account
-   creation home + account panel never contain the email; all signed-in
-   components/pages source (excluding Login/Register) does not read `.email` or
-   render an email literal; LoginPage still holds GUEST_CREDENTIALS and RegisterPage
-   keeps its email field.
-- Expected: GUEST ENTRY is directly under Sign In, signs in with the shared guest
-  account through the normal login flow with busy/error/localized states, and no
-  signed-in page displays the user's email while auth forms and API data keep it.
-- Evidence: `qa/frontend/t36-ui.test.tsx` (`R22 GUEST ENTRY on the login page`,
-  `R22 no signed-in page displays the user email`), product `src/App.test.tsx`
-  (guest/email tests), `src/test/mockApi.ts`; `qa/reports/t36-v9-corrections.md`.
+### GUEST-02 — Login GUEST ENTRY below Sign In (direct login, busy/error, EN/ZH) and username-only forms (R22)
+- Type: Vitest/jsdom (real app + MockApi) + source checks; browser regression in v11.
+- Steps: 1. Open `/login`: `Sign in` is followed immediately (`nextElementSibling`) by the
+   native `GUEST ENTRY` link (real anchor, enabled, no aria-disabled/aria-busy) with the hint
+   "Signs in to the shared guest account; guest progress is shared."; username and password
+   fields stay empty. 2. Click GUEST ENTRY → home; one `POST /api/auth/login` with exactly
+   `{identifier:'guest',password:'12345678'}`; MockApi auto-provisions guest / 12345678;
+   logged-in user is `user-guest`; seeded progress is visible on the shared guest row.
+   3. Sign out and enter again → same `user-guest` id and shared progress. 4. With language zh:
+   link 访客进入, hint 使用共享访客账户登录；访客进度为共享数据。, queued 401 → localized alert,
+   no empty-field errors, link re-enabled without aria-busy. 5. Gate the login fetch: clicking
+   shows Entering guest… link with aria-disabled/aria-busy and Signing in… disabled; release →
+   home as guest. 6. Signed-in normal account ax: home + account panel show the username only.
+   7. Register through the form: there is no Email field; username/password-only registration
+   lands home; the account menu shows the username; the auth/signed-in component sources
+   contain no email reference; LoginPage still holds GUEST_CREDENTIALS.
+- Expected: GUEST ENTRY is directly under Sign In, signs in through the normal login flow with
+  busy/error/localized states, and accounts are username-only with no email field.
+- Evidence: `qa/frontend/t36-ui.test.tsx` (GUEST ENTRY and username-only account tests),
+  product `src/App.test.tsx`, `src/test/mockApi.ts`.
 
 ### v9 verification run (t36)
 - Product `pnpm test`: **16 files / 207 tests pass** on the final rerun. The first
@@ -2378,7 +2355,7 @@ production-size account list) are noted in `qa/reports/t46-libraries-ranking.md`
   5. Counts equal `GET /api/progress` (`summary.learned`/`summary.learning`) for M
   (190/1) and A (260/4). 6. The shared guest logs in with guest/12345678 and receives its
   own DB-derived row (`currentUser.username:"guest"`, `totalUsers` unchanged). 7. No key
-  in the response matches email/password/hash, the JSON contains no `@` or fixture
+  in the response matches password/hash/private account data, the JSON contains no `@` or fixture
   password, and each row has exactly the five allowed keys. 8. A brand-new account with no
   progress has 0/0 and its DB-derived rank; after staging one zero-seen progress row it
   still reports 0/0 (progress counts it as New). 9. Row counts for users,
@@ -2390,7 +2367,7 @@ production-size account list) are noted in `qa/reports/t46-libraries-ranking.md`
 - Evidence: `qa/tests/ranking.test.mjs` (`[RANK-01]` three tests), logs
   `qa/artifacts/t46-*`.
 
-### RANK-02 — Progress ranking card states, rank/total, top-10 table, highlight, outside-top-10 row, ties, capitalization, EN/ZH, accessibility, no email, bank-filter independence and MockApi (R24)
+### RANK-02 — Progress ranking card states, rank/total, top-10 table, highlight, outside-top-10 row, ties, capitalization, EN/ZH, accessibility, no private account data, bank-filter independence and MockApi (R24)
 - Type: Vitest/jsdom (real app + MockApi) + direct MockApi checks (no browser). Priority: P0/P1.
 - Steps: 1. Loading: gate `GET /api/ranking`; Progress renders a `region` named `Ranking`
   with a level-2 heading, a `role=status` `aria-live=polite` message `Loading the

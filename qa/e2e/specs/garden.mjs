@@ -13,7 +13,7 @@
 //            auto-advance to results under reduced motion.
 import {
   openRoute, waitQuestion, waitAdvance, waitResults, questionInfo, feedbackState, metrics,
-  submitAnswer, startDirect, entryMap, qaState, noOverflow, sleep, apiAnswer,
+  submitAnswer, startDirect, entryMap, qaState, noOverflow, sleep, apiAnswer, openQuizSettings, closeQuizSettings,
 } from '../lib/quiz.mjs';
 import { entriesByGroup } from '../../lib/fixtures.mjs';
 
@@ -29,8 +29,13 @@ const TOTAL_GROUPS = 43;
 
 const EN_COMBO = {
   title: '10 in a row!',
-  body: 'Ten correct answers in a row. Keep blooming!',
+  body: '10 correct answers in a row. Keep blooming!',
   aria: 'Combo milestone: 10 correct answers in a row',
+};
+const EN_COMBO_20 = {
+  title: '20 in a row!',
+  body: '20 correct answers in a row. Keep blooming!',
+  aria: 'Combo milestone: 20 correct answers in a row',
 };
 const ZH_COMBO = {
   title: '连对 10 题！',
@@ -138,6 +143,7 @@ async function readCards(page, ids) {
           progressVar: garlandStyle.getPropertyValue('--garden-progress').trim(),
           leaves: garland.querySelectorAll('.garden-garland__leaf').length,
           grown: garland.querySelectorAll('.garden-garland__leaf.is-grown').length,
+          sprouts: garland.querySelectorAll('.garden-garland__sprout').length,
           blossoms: garland.querySelectorAll('.garden-garland__blossom').length,
           ringOpacity: getComputedStyle(ring).opacity,
           trackOpacity: getComputedStyle(track).opacity,
@@ -158,6 +164,8 @@ async function readCards(page, ids) {
             }
           : null,
         bloomCount: wrap.querySelectorAll('.group-card-bloom').length,
+        wrapClass: wrap.className,
+        sproutLayerCount: wrap.querySelectorAll('.group-card-sprout').length,
         cardRect: rectOf(link),
         wrapRect: rectOf(wrap),
         wrapTransform: wrapStyle.transform,
@@ -193,6 +201,8 @@ async function readPage(page) {
 }
 
 async function clickLang(page, code) {
+  // On phones the quiz language switch lives inside the collapsible Settings panel.
+  await openQuizSettings(page);
   await page.locator('.language-switch:visible').first().getByRole('button', { name: code, exact: true }).click();
   await page.waitForFunction((expected) => document.documentElement.lang === expected, code === 'EN' ? 'en' : 'zh-CN');
 }
@@ -258,6 +268,7 @@ async function celebrationInfo(page) {
     return {
       count: document.querySelectorAll('.combo-celebration').length,
       role: el.getAttribute('role'),
+      tier: el.getAttribute('data-combo-tier'),
       ariaLive: el.getAttribute('aria-live'),
       ariaAtomic: el.getAttribute('aria-atomic'),
       ariaLabel: el.getAttribute('aria-label'),
@@ -337,7 +348,7 @@ export const cases = [
   {
     id: 'GARDEN-01',
     title:
-      'group cards: explore garland at 0% / partial / 100% + full bloom only when every entry is learned (EN/中文, dark/light, reduced motion, aria, no overflow)',
+      'group cards: explore garland at 0% / partial / 100%, sprouting at 100% explored, full bloom (blossoms + halo) only when every entry is learned (EN/中文, dark/light, reduced motion, aria, no overflow)',
     tag: 'garden01',
     viewports: ['desktop', 'mobile'],
     prepare: seedGarden,
@@ -378,7 +389,7 @@ export const cases = [
       // --- 0% dormant (topic-41, untouched) ---
       const dormant = initial['topic-41'];
       t.check(
-        '0% (topic-41): dormant garland — 0/7, 0% progress var, no grown leaves, no blossoms, ring hidden, dashed track visible',
+        '0% (topic-41): dormant garland — 0/7, 0% progress var, no grown leaves, no sprouts, no blossoms, ring hidden, dashed track visible',
         dormant.state === 'dormant' &&
           dormant.garland.valuenow === '0' &&
           dormant.garland.valuemax === '7' &&
@@ -386,6 +397,7 @@ export const cases = [
           dormant.garland.progressVar === '0' &&
           dormant.garland.grown === 0 &&
           dormant.garland.leaves === 10 &&
+          dormant.garland.sprouts === 0 &&
           dormant.garland.blossoms === 0 &&
           dormant.garland.ringOpacity === '0' &&
           dormant.garland.trackOpacity === '0.9',
@@ -405,7 +417,7 @@ export const cases = [
       // --- partial 50% (topic-14, 3 of 6 seen) ---
       const partial = initial['topic-14'];
       t.check(
-        'partial (topic-14, 3/6): growing garland at 50% with 5 of 10 leaves grown and no blossoms',
+        'partial (topic-14, 3/6): growing garland at 50% with 5 of 10 leaves grown, no sprouts and no blossoms',
         partial.state === 'growing' &&
           partial.garland.valuenow === '3' &&
           partial.garland.valuemax === '6' &&
@@ -413,6 +425,7 @@ export const cases = [
           partial.garland.progressVar === '50' &&
           partial.garland.grown === 5 &&
           partial.garland.leaves === 10 &&
+          partial.garland.sprouts === 0 &&
           partial.garland.blossoms === 0 &&
           partial.garland.ringOpacity === '1' &&
           partial.garland.trackOpacity === '0.9',
@@ -433,24 +446,29 @@ export const cases = [
       // --- 100% explored but NOT learned (topic-34) ---
       const exploredOnly = initial['topic-34'];
       t.check(
-        '100% explored / 0 learned (topic-34): complete garland loop + 2 blossoms, but NO full bloom',
+        '100% explored / 0 learned (topic-34): complete garland loop + 4 sprouts, NO blossoms, NO full bloom',
         exploredOnly.state === 'complete' &&
           exploredOnly.garland.valuenow === '8' &&
           exploredOnly.garland.valuemax === '8' &&
           exploredOnly.garland.valuetext === '100%' &&
           exploredOnly.garland.progressVar === '100' &&
           exploredOnly.garland.grown === 10 &&
-          exploredOnly.garland.blossoms === 2 &&
+          exploredOnly.garland.sprouts === 4 &&
+          exploredOnly.garland.blossoms === 0 &&
+          exploredOnly.garland.className.includes('garden-garland--sprouting') &&
+          exploredOnly.wrapClass.includes('is-sprouting') &&
+          exploredOnly.sproutLayerCount === 1 &&
           exploredOnly.bloomCount === 0 &&
           !exploredOnly.linkClass.includes('is-full-bloom') &&
           !exploredOnly.linkAria.includes('Full bloom'),
-        JSON.stringify({ garland: exploredOnly.garland, bloom: exploredOnly.bloomCount }),
+        JSON.stringify({ garland: exploredOnly.garland, bloom: exploredOnly.bloomCount, wrap: exploredOnly.wrapClass }),
       );
       t.check(
-        '100% explored / 0 learned (topic-34): aria says 8 of 8 explored, 0 learned; garland label exact',
+        '100% explored / 0 learned (topic-34): aria says 8 of 8 explored, 0 learned, sprouting; garland label exact',
         exploredOnly.garland.ariaLabel === 'Opinions and Suggestions: 8 of 8 entries explored' &&
           exploredOnly.linkAria.includes('8 of 8 explored') &&
           exploredOnly.linkAria.includes('0 learned') &&
+          exploredOnly.linkAria.includes('Sprouting: every entry explored, not all learned yet') &&
           exploredOnly.meta.includes('8 of 8 explored') &&
           exploredOnly.meta.includes('0 learned'),
         exploredOnly.garland.ariaLabel,
@@ -459,23 +477,26 @@ export const cases = [
       // --- 100% explored but 8 of 9 learned (topic-35) ---
       const almost = initial['topic-35'];
       t.check(
-        '100% explored / 8 of 9 learned (topic-35): complete garland, NO full bloom',
+        '100% explored / 8 of 9 learned (topic-35): complete garland + 4 sprouts, NO blossoms, NO full bloom',
         almost.state === 'complete' &&
           almost.garland.valuenow === '9' &&
           almost.garland.valuemax === '9' &&
           almost.garland.valuetext === '100%' &&
           almost.garland.grown === 10 &&
-          almost.garland.blossoms === 2 &&
+          almost.garland.sprouts === 4 &&
+          almost.garland.blossoms === 0 &&
+          almost.garland.className.includes('garden-garland--sprouting') &&
           almost.bloomCount === 0 &&
           !almost.linkClass.includes('is-full-bloom') &&
           !almost.linkAria.includes('Full bloom'),
         JSON.stringify({ garland: almost.garland, bloom: almost.bloomCount }),
       );
       t.check(
-        '100% explored / 8 of 9 learned (topic-35): aria says 8 learned, 9 of 9 explored, no full-bloom claim',
+        '100% explored / 8 of 9 learned (topic-35): aria says 8 learned, 9 of 9 explored, sprouting, no full-bloom claim',
         almost.garland.ariaLabel === 'Greetings and Interjections: 9 of 9 entries explored' &&
           almost.linkAria.includes('8 learned') &&
           almost.linkAria.includes('9 of 9 explored') &&
+          almost.linkAria.includes('Sprouting: every entry explored, not all learned yet') &&
           almost.meta.includes('8 learned') &&
           almost.meta.includes('9 of 9 explored'),
         almost.garland.ariaLabel,
@@ -484,7 +505,7 @@ export const cases = [
       // --- 100% explored AND 7/7 learned (topic-30) = full bloom ---
       const bloom = initial['topic-30'];
       t.check(
-        'full bloom (topic-30, 7/7 learned): complete garland at 100%, 10 grown leaves, 2 blossoms',
+        'full bloom (topic-30, 7/7 learned): complete garland at 100%, 10 grown leaves, 2 blossoms, no sprouts',
         bloom.state === 'complete' &&
           bloom.garland.valuenow === '7' &&
           bloom.garland.valuemax === '7' &&
@@ -492,7 +513,9 @@ export const cases = [
           bloom.garland.progressVar === '100' &&
           bloom.garland.grown === 10 &&
           bloom.garland.leaves === 10 &&
+          bloom.garland.sprouts === 0 &&
           bloom.garland.blossoms === 2 &&
+          bloom.garland.className.includes('garden-garland--full-bloom') &&
           bloom.garland.ariaLabel === 'Days of the Week: 7 of 7 entries explored',
         JSON.stringify(bloom.garland),
       );
@@ -634,11 +657,13 @@ export const cases = [
         }),
       );
       t.check(
-        '中文: non-bloom groups never claim 满园花开 even at 100% explored',
+        '中文: 100%-explored non-bloom groups say 正在抽芽 and never claim 满园花开',
         zhAll['topic-35'].linkAria.includes('已学会 8 个') &&
           zhAll['topic-35'].linkAria.includes('已探索 9 / 9 个') &&
+          zhAll['topic-35'].linkAria.includes('正在抽芽') &&
           !zhAll['topic-35'].linkAria.includes('满园花开') &&
           zhAll['topic-34'].linkAria.includes('已学会 0 个') &&
+          zhAll['topic-34'].linkAria.includes('正在抽芽') &&
           !zhAll['topic-34'].linkAria.includes('满园花开') &&
           zhAll['topic-34'].bloomCount === 0 &&
           zhAll['topic-35'].bloomCount === 0 &&
@@ -646,7 +671,8 @@ export const cases = [
           zhAll['topic-41'].bloomCount === 0,
         zhAll['topic-35'].linkAria,
       );
-      t.check('中文: no horizontal overflow', (await noOverflow(page)).ok, 'noOverflow');
+      const zhOverflow = await noOverflow(page);
+      t.check('中文: no horizontal overflow', zhOverflow.ok, JSON.stringify(zhOverflow));
       await t.shot('topics-garden-zh', { fullPage: true });
       await clickLang(page, 'EN');
 
@@ -736,7 +762,7 @@ export const cases = [
   {
     id: 'GARDEN-02',
     title:
-      '10-answer combo celebration: triggers only at the 10th consecutive correct, once per round, holds auto-advance ~1600ms, adds no layout shift, NEXT hit-testable, no retrigger on revisit or language switch',
+      'combo celebration: triggers at the 10th and 20th consecutive correct (once per milestone), holds auto-advance ~1600ms, adds no layout shift, NEXT hit-testable, no retrigger on revisit or language switch',
     tag: 'garden02',
     viewports: ['desktop', 'mobile'],
     async run(t) {
@@ -847,6 +873,7 @@ export const cases = [
         zhCounter,
       );
       await clickLang(page, 'EN');
+      await closeQuizSettings(page);
       await waitQuestion(page, 11);
 
       // Revisit the milestone question: no retrigger, no resumed auto-advance.
@@ -878,13 +905,22 @@ export const cases = [
       );
 
       await submitAnswer(page, entries[19], true);
+      await page.waitForSelector('.combo-celebration');
       await sleep(250);
       const q20 = await questionInfo(page);
       const q20Combo = (await metrics(page)).map.Combo;
+      const combo20 = await celebrationInfo(page);
       t.check(
-        'Q20 (combo x20) shows no celebration — the milestone fires once per round',
-        q20.number === 20 && (await page.locator('.combo-celebration').count()) === 0 && q20Combo === 'x20',
-        JSON.stringify({ q: q20.text, combo: q20Combo }),
+        'Q20 (combo x20) shows the 20-tier milestone celebration once (20 petals, 20-in-a-row copy/aria)',
+        q20.number === 20 &&
+          q20Combo === 'x20' &&
+          combo20.count === 1 &&
+          combo20.tier === '20' &&
+          combo20.title === EN_COMBO_20.title &&
+          combo20.body === EN_COMBO_20.body &&
+          combo20.ariaLabel === EN_COMBO_20.aria &&
+          combo20.petals === 20,
+        JSON.stringify({ q: q20.text, combo: q20Combo, celebration: { tier: combo20.tier, title: combo20.title, petals: combo20.petals } }),
       );
       await page.getByRole('button', { name: 'Next', exact: true }).click();
       const results = await waitResults(page);
@@ -900,7 +936,7 @@ export const cases = [
   {
     id: 'GARDEN-03',
     title:
-      'combo celebration is non-blocking: NEXT advances immediately during the hold, OK works after a wrong answer; sound follows the Background sound switch (chime + applause on, muted off, persisted)',
+      'combo celebration is non-blocking: NEXT advances immediately during the hold, OK works after a wrong answer; sound follows the Sound effects switch (chime + applause on, muted off, persisted)',
     tag: 'garden03',
     async run(t) {
       const page = t.page;
@@ -910,9 +946,9 @@ export const cases = [
       await answerCorrectRun(page, entries, 1, 9);
       await waitQuestion(page, 10);
 
-      const bg = page.getByRole('checkbox', { name: 'Background sounds', exact: true });
+      const bg = page.getByRole('checkbox', { name: 'Sound effects', exact: true });
       const bgCount = await bg.count();
-      t.check('Background sound switch is present in the quiz toolbar and on by default', bgCount === 1 && (await bg.isChecked()), `count=${bgCount}`);
+      t.check('Sound effects switch is present in the quiz toolbar and on by default', bgCount === 1 && (await bg.isChecked()), `count=${bgCount}`);
 
       // --- sound ON (default) at the milestone ---
       const audioBefore = (await qaState(page)).audio;
@@ -923,16 +959,17 @@ export const cases = [
       const deltaTypes = audioAfter.types.slice(audioBefore.types.length);
       const deltaFreq = audioAfter.frequencies.slice(audioBefore.frequencies.length).map(String);
       t.check(
-        'sound on: Q10 plays the success chime + combo applause (3 triangle + 3 sine oscillators, 2 new contexts)',
-        audioAfter.oscillators - audioBefore.oscillators === 6 &&
-          audioAfter.contexts - audioBefore.contexts === 2 &&
-          deltaTypes.filter((type) => type === 'triangle').length === 3 &&
-          deltaTypes.filter((type) => type === 'sine').length === 3,
+        'sound on: Q10 plays the success chime + combo arpeggio + applause sparkle in the shared AudioContext (4 triangle + 6 sine, optional UI tick)',
+        (audioAfter.oscillators - audioBefore.oscillators === 10 || audioAfter.oscillators - audioBefore.oscillators === 11) &&
+          audioAfter.contexts - audioBefore.contexts === 0 &&
+          deltaTypes.filter((type) => type === 'triangle').length === 4 &&
+          deltaTypes.filter((type) => type === 'sine').length >= 6 &&
+          deltaTypes.every((type) => type === 'triangle' || type === 'sine'),
         JSON.stringify({ oscillators: audioAfter.oscillators - audioBefore.oscillators, contexts: audioAfter.contexts - audioBefore.contexts, types: deltaTypes, frequencies: deltaFreq }),
       );
       t.check(
-        'sound on: chime notes 880 / 1174.66 / 1567.98 and applause sparkle 1046.5 / 1318.51 / 1567.98 are all scheduled',
-        ['880', '1174.66', '1567.98', '1046.5', '1318.51'].every((frequency) => deltaFreq.includes(frequency)),
+        'sound on: success chime 329.63 / 392 / 493.88, combo arpeggio 523.25 / 659.25 / 783.99 / 1046.5 and applause sparkle 1046.5 / 1318.51 / 1567.98 are all scheduled',
+        ['329.63', '392', '493.88', '523.25', '659.25', '783.99', '1046.5', '1318.51', '1567.98'].every((frequency) => deltaFreq.includes(frequency)),
         deltaFreq.join(','),
       );
 
@@ -1017,12 +1054,12 @@ export const cases = [
       const off = await t.openPage({ label: 'sound-off', auth: t.user });
       const offSession1 = await startDirect(off, 'topics', 'topic-07', 'en-zh', 10);
       await waitQuestion(off, 1);
-      t.check('sound-off context: a fresh context starts with the switch on (device default)', offSession1.plannedCount === 10 && (await off.getByRole('checkbox', { name: 'Background sounds', exact: true }).isChecked()), `planned=${offSession1.plannedCount}`);
-      await off.getByRole('checkbox', { name: 'Background sounds', exact: true }).click();
+      t.check('sound-off context: a fresh context starts with the switch on (device default)', offSession1.plannedCount === 10 && (await off.getByRole('checkbox', { name: 'Sound effects', exact: true }).isChecked()), `planned=${offSession1.plannedCount}`);
+      await off.getByRole('checkbox', { name: 'Sound effects', exact: true }).click();
       await off.waitForFunction(() => localStorage.getItem('ket-words:background-sound') === '0');
       t.check(
-        'toggling Background sound off unchecks it and stores ket-words:background-sound=0',
-        (await off.getByRole('checkbox', { name: 'Background sounds', exact: true }).isChecked()) === false &&
+        'toggling Sound effects off unchecks it and stores ket-words:background-sound=0',
+        (await off.getByRole('checkbox', { name: 'Sound effects', exact: true }).isChecked()) === false &&
           (await off.evaluate(() => localStorage.getItem('ket-words:background-sound'))) === '0',
         'stored 0',
       );
@@ -1030,7 +1067,7 @@ export const cases = [
       await off.waitForSelector('.quiz-toolbar');
       t.check(
         'sound preference survives a reload (switch still off)',
-        (await off.getByRole('checkbox', { name: 'Background sounds', exact: true }).isChecked()) === false,
+        (await off.getByRole('checkbox', { name: 'Sound effects', exact: true }).isChecked()) === false,
         'still off after reload',
       );
 
@@ -1050,8 +1087,8 @@ export const cases = [
         JSON.stringify({ title: offCombo.title, petals: offCombo.petals }),
       );
       t.check(
-        'sound off: neither the success chime nor the combo applause creates audio (0 new contexts / oscillators / gains)',
-        audio1.contexts === audio0.contexts && audio1.oscillators === audio0.oscillators && audio1.gains === audio0.gains,
+        'sound off: neither the success chime nor the combo applause creates audio (0 new oscillators/gains; the first gesture may still unlock the shared AudioContext)',
+        audio1.oscillators === audio0.oscillators && audio1.gains === audio0.gains && audio1.contexts - audio0.contexts <= 1,
         JSON.stringify({ before: { contexts: audio0.contexts, oscillators: audio0.oscillators, gains: audio0.gains }, after: { contexts: audio1.contexts, oscillators: audio1.oscillators, gains: audio1.gains } }),
       );
       await t.shotPage(off, 'combo-10-sound-off');

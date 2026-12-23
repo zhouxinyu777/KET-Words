@@ -60,7 +60,6 @@ const LIBRARY_META: Array<{ id: BankId; order: number; title: string; titleZh: s
 
 export interface MockAccount {
   username: string;
-  email: string;
   password: string;
   user: User;
 }
@@ -304,22 +303,14 @@ export class MockApi {
     this.currentUser = options.user ?? null;
     this.accounts = [...(options.accounts ?? [])];
     // Mirror the backend migration: the shared guest account always exists
-    // (guest / guest@guest.com / 12345678). Tests may pass their own row.
-    if (
-      !this.accounts.some(
-        (account) =>
-          account.username.toLowerCase() === 'guest' ||
-          account.email.toLowerCase() === 'guest@guest.com',
-      )
-    ) {
+    // (username guest / password 12345678). Tests may pass their own row.
+    if (!this.accounts.some((account) => account.username.toLowerCase() === 'guest')) {
       const guestUser = makeUser({
         id: 'user-guest',
         username: 'guest',
-        email: 'guest@guest.com',
       });
       this.accounts.push({
         username: 'guest',
-        email: 'guest@guest.com',
         password: '12345678',
         user: guestUser,
       });
@@ -608,34 +599,28 @@ export class MockApi {
       const identifier = typeof body?.identifier === 'string' ? body.identifier.trim().toLowerCase() : '';
       const password = typeof body?.password === 'string' ? body.password : '';
       const account = this.accounts.find(
-        (item) =>
-          item.username.toLowerCase() === identifier || item.email.toLowerCase() === identifier,
+        (item) => item.username.toLowerCase() === identifier,
       );
       if (!account || account.password !== password) {
-        return errorResponse(401, 'INVALID_CREDENTIALS', 'Incorrect username/email or password.');
+        return errorResponse(401, 'INVALID_CREDENTIALS', 'Incorrect username or password.');
       }
       this.currentUser = account.user;
       return { status: 200, body: { user: account.user } };
     }
     if (path === '/api/auth/register' && method === 'POST') {
       const username = typeof body?.username === 'string' ? body.username.trim() : '';
-      const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
       const password = typeof body?.password === 'string' ? body.password : '';
       if (this.accounts.some((item) => item.username.toLowerCase() === username.toLowerCase())) {
         return errorResponse(409, 'USERNAME_TAKEN', 'That username is already taken.');
       }
-      if (this.accounts.some((item) => item.email.toLowerCase() === email)) {
-        return errorResponse(409, 'EMAIL_TAKEN', 'That email is already registered.');
-      }
       const user: User = {
         id: `user-${++this.counter}`,
         username,
-        email,
         autoPlayAudio: false,
         defaultMode: DEFAULT_TEST_MODE,
         createdAt: new Date().toISOString(),
       };
-      this.accounts.push({ username, email, password, user });
+      this.accounts.push({ username, password, user });
       this.currentUser = user;
       return { status: 201, body: { user } };
     }
@@ -989,7 +974,6 @@ export function makeUser(overrides: Partial<User> = {}): User {
   return {
     id: 'user-alice',
     username: 'alice',
-    email: 'alice@example.com',
     autoPlayAudio: false,
     defaultMode: DEFAULT_TEST_MODE,
     createdAt: '2026-12-20T10:00:00.000Z',
@@ -998,15 +982,9 @@ export function makeUser(overrides: Partial<User> = {}): User {
 }
 
 export function makeAccount(overrides: Partial<MockAccount> = {}): MockAccount {
-  const user =
-    overrides.user ??
-    makeUser({
-      username: overrides.username ?? 'alice',
-      email: overrides.email ?? 'alice@example.com',
-    });
+  const user = overrides.user ?? makeUser({ username: overrides.username ?? 'alice' });
   return {
     username: user.username,
-    email: user.email,
     password: 'password123',
     ...overrides,
     user,

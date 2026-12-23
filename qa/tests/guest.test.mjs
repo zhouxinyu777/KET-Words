@@ -1,20 +1,20 @@
 // Shared guest account verification (t39 / R22, GUEST-01).
 //
 // Covers:
-//   - migration 003 creates exactly guest / guest@guest.com / 12345678 with a
-//     valid bcrypt cost-10 hash, auto_play_audio = 0 and default_mode en-zh;
-//   - login by username and by email (case-insensitive) resolves to the same
-//     single guest user row; a wrong password is rejected;
+//   - migration 003 creates exactly guest / 12345678 with a valid bcrypt
+//     cost-10 hash, auto_play_audio = 0 and default_mode en-zh, and migration
+//     005 removes the legacy contact column from users;
+//   - login by username (case-insensitive) resolves to the same single guest
+//     user row; a wrong password is rejected;
 //   - two independent login sessions share settings and progress (one row);
-//   - hand re-running the migration SQL is a no-op and never resets a guest
+//   - re-running the real migration runner is a no-op and never resets a guest
 //     who has changed settings;
-//   - re-running the real migration runner is a no-op;
-//   - registering with the guest username/email (any case) collides with the
-//     normal uniqueness rules;
+//   - registering with the guest username (any case) collides with the normal
+//     uniqueness rules;
 //   - on scratch test databases, an existing username "guest" is treated as the
-//     guest (no-op); an email or reserved-id conflict makes the migration fail
-//     clearly without overwriting the account or recording 003; with no conflict,
-//     the migration applies once, records 003, and leaves later guest changes
+//     guest (no-op); a reserved-id conflict makes the migration fail clearly
+//     without overwriting the account or recording 003; with no conflict, the
+//     migration applies once, records 003, and leaves later guest changes
 //     untouched on a rerun; a database that recorded the old 003 checksum has
 //     that checksum refreshed on migrate without replaying the SQL.
 //
@@ -37,17 +37,14 @@ import {
   lit,
   newClient,
   userRow,
-  userRowByEmail,
 } from './helpers.mjs';
 
 const GUEST = Object.freeze({
   id: 'b33293d5-21fc-4a30-927b-a9a2d167e16c',
   username: 'guest',
-  email: 'guest@guest.com',
   password: '12345678',
 });
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'server', 'migrations');
-const MIGRATION_003 = path.join(MIGRATIONS_DIR, '003_guest_account.sql');
 const SCRATCH_CFG_LOG = path.join(CONFIG.logDir, 't36-guest-scratch-migrate.log');
 
 function guestRow() {
@@ -56,7 +53,7 @@ function guestRow() {
 
 function guestUsernameCount() {
   return sqlNumber(
-    `SELECT COUNT(*) FROM users WHERE LOWER(username) = 'guest' OR LOWER(email) = 'guest@guest.com' OR id = ${lit(GUEST.id)}`,
+    `SELECT COUNT(*) FROM users WHERE LOWER(username) = 'guest' OR id = ${lit(GUEST.id)}`,
     { database: DB_NAME },
   );
 }
@@ -77,7 +74,7 @@ test('[GUEST-01] migration 003 provisions exactly the shared guest account with 
     1,
     'schema_migrations must record 003_guest_account exactly once',
   );
-  // Exactly one shared row owns guest / guest@guest.com / the reserved id.
+  // Exactly one shared row owns guest / the reserved id.
   assert.equal(guestUsernameCount(), 1, 'exactly one guest-identifying user row');
   assert.equal(
     countRows('users', `WHERE id = ${lit(GUEST.id)}`),
@@ -96,14 +93,12 @@ test('[GUEST-01] migration 003 provisions exactly the shared guest account with 
     {
       id: row.id,
       username: row.username,
-      email: row.email,
       autoPlayAudio: Number(row.auto_play_audio),
       defaultMode: row.default_mode,
     },
     {
       id: GUEST.id,
       username: 'guest',
-      email: 'guest@guest.com',
       autoPlayAudio: 0,
       defaultMode: 'en-zh',
     },
@@ -119,18 +114,16 @@ test('[GUEST-01] migration 003 provisions exactly the shared guest account with 
   assert.equal(await bcrypt.compare('password123', row.password_hash), false, 'another password must fail');
 });
 
-test('[GUEST-01] guest logs in by username or email and both resolve to the same shared user', async () => {
+test('[GUEST-01] guest logs in by username (case-insensitive) and resolves to the shared user', async () => {
   for (const [label, identifier] of [
     ['username', 'guest'],
-    ['email', 'guest@guest.com'],
     ['username-upper', 'GUEST'],
-    ['email-mixed', 'Guest@Guest.com'],
+    ['username-mixed', 'Guest'],
   ]) {
     const { client, res } = await loginGuest(identifier, GUEST.password, `guest-${label}`);
     assert.equal(res.status, 200, `${label}: ${res.text}`);
     assert.equal(res.body?.user?.id, GUEST.id, `${label}: same shared guest row`);
     assert.equal(res.body.user.username, 'guest');
-    assert.equal(res.body.user.email, 'guest@guest.com');
     assert.equal(res.body.user.autoPlayAudio, false);
     assert.equal(res.body.user.defaultMode, 'en-zh');
     const me = await client.get('/api/auth/me');
@@ -147,7 +140,7 @@ test('[GUEST-01] guest logs in by username or email and both resolve to the same
 
 test('[GUEST-01] guest settings and progress are shared across independent sessions', async () => {
   const a = await loginGuest('guest', GUEST.password, 'guest-a');
-  const b = await loginGuest('guest@guest.com', GUEST.password, 'guest-b');
+  const b = await loginGuest('GUEST', GUEST.password, 'guest-b');
   assert.equal(a.res.status, 200, a.res.text);
   assert.equal(b.res.status, 200, b.res.text);
   assert.equal(a.res.body.user.id, b.res.body.user.id);
@@ -199,28 +192,17 @@ test('[GUEST-01] guest settings and progress are shared across independent sessi
   assert.equal(restored.res.body.user.defaultMode, 'en-zh');
 });
 
-test('[GUEST-01] hand re-running migration 003 and re-running the migration runner are both no-ops', async () => {
+test('[GUEST-01] re-running the migration runner is a no-op after guest changes', async () => {
   // Give the shared guest a non-default settings state; a rerun must not reset it.
   const { client } = await loginGuest('guest', GUEST.password, 'guest-idem');
   const patch = await client.patch('/api/auth/settings', { autoPlayAudio: true, defaultMode: 'spelling' });
   assert.equal(patch.status, 200, patch.text);
   const before = guestRow();
   const usersBefore = countRows('users');
-  const migration003Sql = fs.readFileSync(MIGRATION_003, 'utf8').replace(/\r\n/g, '\n');
 
   try {
-    // 1. Run the 003 SQL by hand (as the docs' upgrade runbook allows). The
-    //    WHERE NOT EXISTS guard must make it a no-op for the existing exact row.
-    execSql(migration003Sql, { database: DB_NAME });
-    const afterHand = guestRow();
-    assert.deepEqual(afterHand, before, 'hand rerun must not change the guest row or reset settings');
-    assert.equal(countRows('users'), usersBefore, 'hand rerun must not add/remove users');
-    assert.equal(guestUsernameCount(), 1);
-    assert.equal(afterHand.auto_play_audio, 1, 'guest auto-play setting survives a rerun');
-    assert.equal(afterHand.default_mode, 'spelling', 'guest default mode survives a rerun');
-
-    // 2. Re-run the real migration command: 003 is already recorded, so it is
-    //    skipped; the row and the migration count stay identical.
+    // Re-run the real migration command: all five migrations are already
+    // recorded, so nothing is replayed and the row/count stay identical.
     const result = await runBackendStep('migrate', {
       cfg: { ...CONFIG, db: { ...CONFIG.db, name: DB_NAME } },
       logFile: SCRATCH_CFG_LOG,
@@ -228,8 +210,8 @@ test('[GUEST-01] hand re-running migration 003 and re-running the migration runn
     assert.equal(result.code, 0, `migrate rerun failed: ${result.stderr || result.stdout}`);
     assert.match(
       `${result.stdout}\n${result.stderr}`,
-      /0 migration\(s\) applied, 4 already applied/,
-      'the migration runner must report all 4 migrations already applied (including 004_libraries_scope)',
+      /0 migration\(s\) applied, 5 already applied/,
+      'the migration runner must report all 5 migrations already applied',
     );
     const afterRunner = guestRow();
     assert.deepEqual(afterRunner, before, 'migration runner rerun must leave the guest row untouched');
@@ -243,13 +225,10 @@ test('[GUEST-01] hand re-running migration 003 and re-running the migration runn
   }
 });
 
-test('[GUEST-01] normal registration collides with the guest username/email (any case)', async () => {
-  const suffix = crypto.randomBytes(4).toString('hex');
+test('[GUEST-01] normal registration collides with the guest username (any case)', async () => {
   const cases = [
-    [{ username: 'guest', email: `other-${suffix}@example.com`, password: 'password123' }, 409, 'USERNAME_TAKEN', 'exact guest username'],
-    [{ username: 'Guest', email: `other-${suffix}-2@example.com`, password: 'password123' }, 409, 'USERNAME_TAKEN', 'case-variant guest username'],
-    [{ username: `other_${suffix}`, email: 'guest@guest.com', password: 'password123' }, 409, 'EMAIL_TAKEN', 'exact guest email'],
-    [{ username: `other_${suffix}_2`, email: 'GUEST@GUEST.COM', password: 'password123' }, 409, 'EMAIL_TAKEN', 'case-variant guest email'],
+    [{ username: 'guest', password: 'password123' }, 409, 'USERNAME_TAKEN', 'exact guest username'],
+    [{ username: 'Guest', password: 'password123' }, 409, 'USERNAME_TAKEN', 'case-variant guest username'],
   ];
   for (const [body, status, code, label] of cases) {
     const client = newClient(`guest-register-${label}`);
@@ -320,7 +299,7 @@ function dropScratchDb(name) {
 
 function readScratchUser(cfg, id) {
   return queryJson(
-    `SELECT JSON_OBJECT('id', id, 'username', username, 'email', email, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'default_mode', default_mode) AS x FROM users WHERE id = ${lit(id)}`,
+    `SELECT JSON_OBJECT('id', id, 'username', username, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'default_mode', default_mode) AS x FROM users WHERE id = ${lit(id)}`,
     { database: cfg.db.name, cfg },
   )[0];
 }
@@ -336,7 +315,7 @@ function scratchUserCount(cfg) {
   return sqlNumber('SELECT COUNT(*) FROM users', { database: cfg.db.name, cfg });
 }
 
-test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail clearly, and the legacy 003 checksum is refreshed', async () => {
+test('[GUEST-01] existing guest username is a no-op, reserved-id conflicts fail clearly, and the legacy 003 checksum is refreshed', async () => {
   const guestHash = guestRow().password_hash;
   const conflictId = crypto.randomUUID();
   const legacy003Checksum = 'd417e291a632c12f0ded634e0427adf1f7b580407da51850dc3bd65a410b9a4c';
@@ -344,20 +323,13 @@ test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail cle
     {
       label: 'existing username "Guest"',
       name: 'ket_words_test_guestu',
-      row: { id: conflictId, username: 'Guest', email: 'owner-u@example.com' },
+      row: { id: conflictId, username: 'Guest', email: 'owner-u@example.test' },
       expectFailure: false,
-    },
-    {
-      label: 'existing email "GUEST@guest.com"',
-      name: 'ket_words_test_gueste',
-      row: { id: conflictId, username: 'owner_e', email: 'GUEST@guest.com' },
-      expectFailure: true,
-      expectedKey: /uq_users_email/,
     },
     {
       label: 'existing row using the reserved guest id',
       name: 'ket_words_test_guesti',
-      row: { id: GUEST.id, username: 'owner_i', email: 'owner_i@example.com' },
+      row: { id: GUEST.id, username: 'owner_i', email: 'owner-i@example.test' },
       expectFailure: true,
       expectedKey: /PRIMARY/,
     },
@@ -386,7 +358,7 @@ test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail cle
         assert.equal(scratchMigrationCount(cfg), 1, `${scenario.label}: 003 is recorded once`);
       }
 
-      // The pre-existing account is untouched (same id/username/email/hash/settings)...
+      // The pre-existing account is untouched (same id/username/hash/settings)...
       const after = readScratchUser(cfg, scenario.row.id);
       assert.deepEqual(after, before, `${scenario.label}: existing account must not be modified`);
       assert.equal(after.auto_play_audio, 1);
@@ -395,7 +367,7 @@ test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail cle
       assert.equal(scratchUserCount(cfg), 1, `${scenario.label}: only the existing user exists`);
       assert.equal(
         sqlNumber(
-          `SELECT COUNT(*) FROM users WHERE id = ${lit(GUEST.id)} AND username = 'guest' AND email = 'guest@guest.com'`,
+          `SELECT COUNT(*) FROM users WHERE id = ${lit(GUEST.id)} AND username = 'guest'`,
           { database: cfg.db.name, cfg },
         ),
         0,
@@ -407,8 +379,8 @@ test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail cle
   }
 
   // A database that already recorded the old 003 checksum must migrate
-  // successfully: the runner refreshes the checksum and then applies 004,
-  // without replaying or changing any user row.
+  // successfully: the runner refreshes the checksum, applies 004/005, and
+  // leaves the guest row unchanged.
   const legacyName = 'ket_words_test_guestlegacy';
   const legacyCfg = prepareScratchDb(legacyName);
   try {
@@ -425,6 +397,7 @@ test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail cle
     assert.equal(result.code, 0, `legacy checksum migrate failed: ${output}`);
     assert.match(output, /Refreshed the recorded checksum for 003_guest_account\.sql/);
     assert.match(output, /Applied migration 004_libraries_scope\.sql/);
+    assert.match(output, /Applied migration 005_remove_email\.sql/);
     assert.equal(scratchMigrationCount(legacyCfg), 1);
     assert.equal(
       sqlNumber(
@@ -441,17 +414,17 @@ test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail cle
   }
 });
 
-test('[GUEST-01] migration 003 applies once on a clean 001/002 database and later reruns preserve guest changes', async () => {
+test('[GUEST-01] migrations apply once on a clean 001/002 database and later reruns preserve guest changes', async () => {
   const cfg = prepareScratchDb('ket_words_test_guestok');
   try {
     assert.equal(scratchMigrationCount(cfg), 0);
     const first = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
     assert.equal(first.code, 0, `fresh 003 apply failed: ${first.stderr || first.stdout}`);
     assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 003_guest_account\.sql/);
-    // From a 001/002 database the runner now applies both pending migrations:
-    // 003_guest_account and 004_libraries_scope.
-    assert.match(`${first.stdout}\n${first.stderr}`, /2 migration\(s\) applied, 2 already applied/);
+    // From a 001/002 database the runner now applies 003, 004 and 005.
+    assert.match(`${first.stdout}\n${first.stderr}`, /3 migration\(s\) applied, 2 already applied/);
     assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 004_libraries_scope\.sql/);
+    assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 005_remove_email\.sql/);
     assert.equal(scratchMigrationCount(cfg), 1, '003 recorded exactly once');
     assert.equal(
       sqlNumber(`SELECT COUNT(*) FROM schema_migrations WHERE version = '004_libraries_scope'`, {
@@ -467,14 +440,12 @@ test('[GUEST-01] migration 003 applies once on a clean 001/002 database and late
       {
         id: guest.id,
         username: guest.username,
-        email: guest.email,
         autoPlayAudio: Number(guest.auto_play_audio),
         defaultMode: guest.default_mode,
       },
       {
         id: GUEST.id,
         username: 'guest',
-        email: 'guest@guest.com',
         autoPlayAudio: 0,
         defaultMode: 'en-zh',
       },
@@ -489,7 +460,7 @@ test('[GUEST-01] migration 003 applies once on a clean 001/002 database and late
     const changed = readScratchUser(cfg, GUEST.id);
     const rerun = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
     assert.equal(rerun.code, 0, `rerun failed: ${rerun.stderr || rerun.stdout}`);
-    assert.match(`${rerun.stdout}\n${rerun.stderr}`, /0 migration\(s\) applied, 4 already applied/);
+    assert.match(`${rerun.stdout}\n${rerun.stderr}`, /0 migration\(s\) applied, 5 already applied/);
     assert.deepEqual(readScratchUser(cfg, GUEST.id), changed, 'rerun preserves the guest\'s later changes');
     assert.equal(scratchUserCount(cfg), 1, 'rerun does not add another guest');
   } finally {

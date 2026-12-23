@@ -12,7 +12,8 @@
 import { APP_BASE } from '../lib/e2e.mjs';
 import {
   openRoute, waitQuizLoaded, feedbackState, metrics, clickOption, entryMap, latestActiveSession,
-  apiAnswer, bodyText, noOverflow, overflow, apiGet, sleep, apiClient,
+  apiAnswer, bodyText, noOverflow, overflow, apiGet, sleep, apiClient, displayUsername, openQuizSettings,
+  closeQuizSettings,
 } from '../lib/quiz.mjs';
 import { seedHomeProgress } from './auth-home.mjs';
 
@@ -40,6 +41,8 @@ async function langInfo(page) {
 }
 
 async function clickLang(page, code) {
+  // On phones the quiz language switch lives inside the collapsible Settings panel.
+  await openQuizSettings(page);
   const toggle = page.locator('.language-switch:visible').first();
   await toggle.getByRole('button', { name: code, exact: true }).click();
 }
@@ -168,18 +171,18 @@ export const cases = [
       const loginText = await bodyText(page);
       t.check(
         'login (中文): labels, button, link, placeholder, lead and pill are Chinese',
-        (await page.locator('label[for="login-identifier"]').innerText()).trim() === '用户名或邮箱' &&
+        (await page.locator('label[for="login-identifier"]').innerText()).trim() === '用户名' &&
           (await page.locator('label[for="login-password"]').innerText()).trim() === '密码' &&
           (await page.getByRole('button', { name: '登录', exact: true }).count()) === 1 &&
           (await page.getByRole('link', { name: '创建账户', exact: true }).count()) === 1 &&
-          (await page.locator('#login-identifier').getAttribute('placeholder')) === '用户名或 you@example.com' &&
+          (await page.locator('#login-identifier').getAttribute('placeholder')) === '输入用户名' &&
           loginText.includes('登录后，你的已学词汇、错题和发音设置都会保存在账户中。') &&
           loginText.includes('A2 Key 词汇训练'),
         loginText.replace(/\s+/g, ' ').slice(0, 180),
       );
       t.check(
-        'login (中文): English system copy gone (Welcome back/Sign in/Create an account/Username or email)',
-        !/Welcome back|Create an account|Username or email|Enter your username/.test(loginText),
+        'login (中文): English system copy gone (Welcome back/Sign in/Create an account/Username)',
+        !/Welcome back|Create an account|Enter your username/.test(loginText),
         loginText.replace(/\s+/g, ' ').slice(0, 180),
       );
       let ov = await noOverflow(page);
@@ -191,7 +194,7 @@ export const cases = [
       const loginErrors = (await page.locator('.field__error').allInnerTexts()).join(' | ');
       t.check(
         'login (中文): empty submit shows Chinese client validation errors',
-        loginErrors.includes('请输入用户名或邮箱。') && loginErrors.includes('请输入密码。'),
+        loginErrors.includes('请输入用户名。') && loginErrors.includes('请输入密码。'),
         loginErrors,
       );
 
@@ -225,11 +228,11 @@ export const cases = [
       t.allowNetwork(/^401 POST .*\/api\/auth\/login$/);
       await page.locator('#login-password').fill('DefinitelyWrong!1');
       await page.getByRole('button', { name: '登录', exact: true }).click();
-      await page.waitForFunction(() => /用户名\/邮箱或密码不正确/.test(document.querySelector('.form-alert')?.textContent || ''));
+      await page.waitForFunction(() => /用户名或密码不正确/.test(document.querySelector('.form-alert')?.textContent || ''));
       const wrongText = ((await formAlert.innerText()) || '').trim();
       t.check(
         'login (中文): 401 INVALID_CREDENTIALS shows the Chinese alert and stays on #/login',
-        wrongText === '用户名/邮箱或密码不正确，请重试。' && (await page.evaluate(() => location.hash)) === '#/login',
+        wrongText === '用户名或密码不正确，请重试。' && (await page.evaluate(() => location.hash)) === '#/login',
         wrongText,
       );
       await t.shot('login-zh');
@@ -251,46 +254,44 @@ export const cases = [
       await page.getByRole('link', { name: '创建账户', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: '创建你的账户。' }).waitFor({ timeout: 10_000 });
       t.check(
-        'register (中文): route, heading and field labels are Chinese',
+        'register (中文): route, heading and field labels are Chinese with no email field',
         (await page.evaluate(() => location.hash)) === '#/register' &&
           (await page.locator('label[for="register-username"]').innerText()).trim() === '用户名' &&
-          (await page.locator('label[for="register-email"]').innerText()).trim() === '邮箱' &&
           (await page.locator('label[for="register-password"]').innerText()).trim() === '密码' &&
+          (await page.locator('label[for="register-email"]').count()) === 0 &&
           (await page.getByRole('button', { name: '创建账户', exact: true }).count()) === 1,
       );
       await page.getByRole('button', { name: '创建账户', exact: true }).click();
-      await page.waitForFunction(() => document.querySelectorAll('.field__error').length >= 3);
+      await page.waitForFunction(() => document.querySelectorAll('.field__error').length >= 2);
       const regErrors = (await page.locator('.field__error').allInnerTexts()).join(' | ');
       t.check(
         'register (中文): empty submit shows Chinese client validation errors',
-        regErrors.includes('请设置用户名。') && regErrors.includes('请输入邮箱地址。') && regErrors.includes('请设置密码。'),
+        regErrors.includes('请设置用户名。') && regErrors.includes('请设置密码。'),
         regErrors,
       );
       await page.locator('#register-username').fill('bad name!');
-      await page.locator('#register-email').fill('not-an-email');
-      await page.locator('#register-password').fill('short');
+      await page.locator('#register-password').fill('        ');
       await page.getByRole('button', { name: '创建账户', exact: true }).click();
       const regPattern = (await page.locator('.field__error').allInnerTexts()).join(' | ');
       t.check(
-        'register (中文): invalid username/email/password show the Chinese rule messages',
-        /用户名需为 3–32 个字符/.test(regPattern) && regPattern.includes('请输入有效的邮箱地址。') && regPattern.includes('密码长度需为 8–72 个字符。'),
+        'register (中文): invalid username/password show the Chinese rule messages',
+        /用户名需为 3–32 个字符/.test(regPattern) && regPattern.includes('密码不能只包含空白字符。'),
         regPattern,
       );
 
-      // Duplicate email -> 409 EMAIL_TAKEN mapped to the inline Chinese field error.
+      // Duplicate username -> 409 USERNAME_TAKEN mapped to the inline Chinese field error.
       const dup = await t.newUser('ui09dup');
       t.allowNetwork(/^409 POST .*\/api\/auth\/register$/);
       t.allowConsole(/Failed to load resource: the server responded with a status of 409/);
-      await page.locator('#register-username').fill(`qa_ui09_${Date.now().toString(36)}`.slice(0, 32));
-      await page.locator('#register-email').fill(dup.email);
+      await page.locator('#register-username').fill(dup.username);
       await page.locator('#register-password').fill('QaPassw0rd!2026');
       await page.getByRole('button', { name: '创建账户', exact: true }).click();
-      await page.waitForFunction(() => /该邮箱已被注册/.test(document.querySelector('#register-email-error')?.textContent || ''));
-      const emailErr = ((await page.locator('#register-email-error').innerText()) || '').trim();
+      await page.waitForFunction(() => /该用户名已被使用/.test(document.querySelector('#register-username-error')?.textContent || ''));
+      const usernameErr = ((await page.locator('#register-username-error').innerText()) || '').trim();
       t.check(
-        'register (中文): 409 EMAIL_TAKEN maps to the Chinese inline email error (no form alert)',
-        emailErr === '该邮箱已被注册。' && (await page.evaluate(() => location.hash)) === '#/register' && (await page.locator('.form-alert').count()) === 0,
-        emailErr,
+        'register (中文): 409 USERNAME_TAKEN maps to the Chinese inline username error (no form alert)',
+        usernameErr === '该用户名已被使用。' && (await page.evaluate(() => location.hash)) === '#/register' && (await page.locator('.form-alert').count()) === 0,
+        usernameErr,
       );
       ov = await noOverflow(page);
       t.check('register (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
@@ -455,7 +456,7 @@ export const cases = [
         navText.replace(/\s+/g, ' ').trim().slice(0, 120),
       );
       const triggerAria = (await page.locator('.account-trigger').getAttribute('aria-label')) || '';
-      t.check('Home (中文): account trigger aria-label is 账户菜单：<username>', triggerAria === `账户菜单：${t.user.username}`, triggerAria);
+      t.check('Home (中文): account trigger aria-label is 账户菜单：<capitalized display name>', triggerAria === `账户菜单：${displayUsername(t.user.username)}`, triggerAria);
       // Library titles/descriptions are localized UI copy; group titles and vocabulary remain API content.
       let ov = await noOverflow(page);
       t.check('Home (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
@@ -467,39 +468,52 @@ export const cases = [
       const panelText = ((await page.locator('.account-panel').innerText()) || '').replace(/\s+/g, ' ');
       const modeOptionTexts = (await page.locator('#account-default-mode option').allInnerTexts()).map((x) => x.trim());
       t.check(
-        'account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/背景音效 switches and 退出登录',
+        'account menu (中文): 默认测试模式 select with 4 Chinese options, 自动播放发音/音效/环境音/触感反馈 switches and 退出登录',
         JSON.stringify(modeOptionTexts) === JSON.stringify(['英译中', '中译英', '拼写', '混合挑战']) &&
-          (await page.locator('.account-panel input[type="checkbox"]').count()) === 2 &&
+          (await page.locator('.account-panel input[type="checkbox"]').count()) === 4 &&
           panelText.includes('默认测试模式') && panelText.includes('自动播放发音') &&
-          panelText.includes('背景音效') && (await page.getByRole('button', { name: '退出登录', exact: true }).count()) === 1,
+          panelText.includes('音效') && panelText.includes('环境音') && panelText.includes('触感反馈') &&
+          (await page.getByRole('button', { name: '退出登录', exact: true }).count()) === 1,
         `${JSON.stringify(modeOptionTexts)} | ${panelText.slice(0, 140)}`,
       );
       await t.shot('account-menu-zh');
       await page.keyboard.press('Escape');
       await page.locator('.account-panel').waitFor({ state: 'detached' });
 
-      // Library page: system chrome Chinese, counts 10/20 (no All) and launcher in Chinese.
+      // Library page: system chrome Chinese; the whole-library test builder lives
+      // on the library header's Quick test page with counts 10/20/30/50.
       await openRoute(page, '/units');
-      await page.locator('.launcher').waitFor({ timeout: 15_000 });
+      await page.getByRole('heading', { level: 1, name: '单元词汇' }).waitFor({ timeout: 15_000 });
       const libText = await bodyText(page);
-      let li = await launcherInfo(page);
       t.check(
-        'library (中文 persists): title/description + launcher 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20 (legacy expectation, spec not run since v7); link en-zh',
+        'library (中文 persists): title/description and the Quick test link are Chinese',
         libText.includes('单元词汇') && libText.includes('核心 KET 词汇表，按 30 个学习单元编排。') &&
           !libText.includes('Unit Words') && !libText.includes('The core KET word list, organised into 30 study units.') &&
-          // v9 (t40/t41): the whole-library hint is now 10/20/30/50. This
-          // legacy spec is not run since v7 (the library page no longer has a
-          // launcher); the expectation is kept current so it cannot mislead.
-          libText.includes('快速测试') && libText.includes('测试全部单元') && libText.includes('整库测试仅提供 10、20、30 或 50 道题。') &&
-          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20']) &&
-          JSON.stringify(li.modeChoices.map((m) => m.name)) === JSON.stringify(['英译中', '中译英', '拼写', '混合挑战']) &&
-          li.selectedMode.includes('英译中') && li.href.includes('/test/units/all/en-zh?count=10') &&
-          ((await page.locator('.launcher .mode-choice.is-selected').getAttribute('aria-pressed')) === 'true'),
-        JSON.stringify({ launcher: li, text: libText.replace(/\s+/g, ' ').slice(0, 160) }),
+          ((await page.locator('.library-header__quick-test').innerText()) || '').includes('快速测试'),
+        libText.replace(/\s+/g, ' ').slice(0, 160),
       );
       ov = await noOverflow(page);
       t.check('library (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
       await t.shot('library-zh', { fullPage: true });
+
+      await page.locator('.library-header__quick-test').click();
+      await page.getByRole('heading', { level: 1, name: '快速测试 · 单元词汇' }).waitFor({ timeout: 15_000 });
+      await page.locator('.launcher').waitFor({ timeout: 15_000 });
+      const quickTestText = await bodyText(page);
+      let li = await launcherInfo(page);
+      t.check(
+        'quick test (中文): 快速测试/测试全部单元/整库提示 are Chinese; counts 10/20/30/50; link en-zh',
+        quickTestText.includes('快速测试') && quickTestText.includes('测试全部单元') &&
+          quickTestText.includes('整库测试仅提供 10、20、30 或 50 道题。') &&
+          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20', '30', '50']) &&
+          JSON.stringify(li.modeChoices.map((m) => m.name)) === JSON.stringify(['英译中', '中译英', '拼写', '混合挑战']) &&
+          li.selectedMode.includes('英译中') && li.href.includes('/test/units/all/en-zh?count=10') &&
+          ((await page.locator('.launcher .mode-choice.is-selected').getAttribute('aria-pressed')) === 'true'),
+        JSON.stringify({ launcher: li, text: quickTestText.replace(/\s+/g, ' ').slice(0, 160) }),
+      );
+      ov = await noOverflow(page);
+      t.check('quick test (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
+      await t.shot('library-quick-test-zh', { fullPage: true });
 
       // Group page: Chinese controls, counts 10/20/全部 with group-specific hint.
       await openRoute(page, '/units/unit-01');
@@ -514,9 +528,9 @@ export const cases = [
       );
       const countGroup = page.getByRole('group', { name: '题目数量' });
       t.check(
-        'group (中文): count group aria-label 题目数量 exposes 10/20/全部 with 10 selected',
+        'group (中文): count group aria-label 题目数量 exposes 10/20/30/全部 with 10 selected',
         (await countGroup.count()) === 1 &&
-          JSON.stringify((await countGroup.locator('.count-choice').allInnerTexts()).map((x) => x.trim())) === JSON.stringify(['10', '20', '全部']) &&
+          JSON.stringify((await countGroup.locator('.count-choice').allInnerTexts()).map((x) => x.trim())) === JSON.stringify(['10', '20', '30', '全部']) &&
           (await countGroup.getByRole('button', { name: '10', exact: true }).getAttribute('aria-pressed')) === 'true',
       );
       await countGroup.getByRole('button', { name: '全部', exact: true }).click();
@@ -544,6 +558,7 @@ export const cases = [
       let session = await latestActiveSession(page);
       let entries = session.entryIds.map((id) => byId.get(id));
       const quizText = await bodyText(page);
+      await openQuizSettings(page);
       const quizInfo = await langInfo(page);
       t.check(
         'quiz (中文): counter 第 1 / 10 题, no prompt meta/hint, Chinese toolbar 测试控制栏, exit 退出, and Language switch in the quiz toolbar',
@@ -552,7 +567,8 @@ export const cases = [
           ((await page.locator('.prompt-word').innerText()) || '').trim() === entries[0].term &&
           (await page.locator('.quiz-toolbar').getAttribute('aria-label')) === '测试控制栏' &&
           ((await page.locator('.quiz-toolbar').innerText()) || '').includes('英译中') &&
-          ((await page.locator('.quiz-toolbar .btn-muted').innerText()) || '').trim() === '退出' &&
+          // The Exit label is icon-only on phones; its accessible name carries 退出测试并返回…
+          (((await page.locator('.quiz-toolbar .btn-muted').getAttribute('aria-label')) || '').startsWith('退出测试并返回')) &&
           quizInfo.switches === 1 && quizInfo.groupLabels[0] === '语言' && quizInfo.buttons[1]?.pressed === 'true',
         `${JSON.stringify(quizInfo)} | ${quizText.replace(/\s+/g, ' ').slice(0, 140)}`,
       );
@@ -566,10 +582,10 @@ export const cases = [
       const autoPlayBox = page.getByRole('checkbox', { name: '自动播放单词发音' });
       const audioAria = (await page.locator('.prompt-row .audio-button').getAttribute('aria-label')) || '';
       t.check(
-        'quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 背景音效 switch, and 朗读 <term> audio button',
+        'quiz (中文): auto-play switch aria 自动播放单词发音 with label 自动朗读, 音效 switch, and 朗读 <term> audio button',
         (await autoPlayBox.count()) === 1 && (await autoPlayBox.isVisible()) && !(await autoPlayBox.isChecked()) &&
           ((await page.locator('.quiz-autoplay__label').first().innerText()) || '').trim() === '自动朗读' &&
-          (await page.getByRole('checkbox', { name: '背景音效' }).count()) === 1 &&
+          (await page.getByRole('checkbox', { name: '音效' }).count()) === 1 &&
           audioAria === `朗读 ${entries[0].term}`,
         audioAria,
       );
@@ -588,6 +604,9 @@ export const cases = [
       ov = await noOverflow(page);
       t.check('quiz en-zh (中文): no horizontal overflow', ov.ok, JSON.stringify(ov));
       await t.shot('quiz-en-zh-zh');
+
+      // Close the phone Settings panel again before answering.
+      await closeQuizSettings(page);
 
       // Q1 correct: Chinese title + success sign, no OK, auto-advances to Q2.
       await clickOption(page, entries[0], 'en-zh', true);
@@ -694,6 +713,7 @@ export const cases = [
       await waitQuestionPrefix(page, '第 1 / 10 题');
       session = await latestActiveSession(page);
       const sEntry = byId.get(session.entryIds[0]);
+      await openQuizSettings(page);
       const spellingUi = {
         promptMetaCount: await page.locator('.prompt-meta, .prompt-hint, .pos-tag').count(),
         hintLabel: ((await page.locator('.spelling-hint__label').innerText()) || '').trim(),
@@ -710,6 +730,7 @@ export const cases = [
           (await page.locator('.quiz-toolbar .language-switch:visible').count()) === 1,
         JSON.stringify(spellingUi),
       );
+      await closeQuizSettings(page);
       await page.locator('#spelling-answer').fill('zzzzqqq');
       await page.locator('.spelling-form button[type="submit"]').click();
       await page.waitForSelector('.feedback');
@@ -854,10 +875,11 @@ export const cases = [
           errStateText.includes('重试') && errStateText.includes('返回错题'),
         errStateText.slice(0, 160),
       );
+      await openQuizSettings(ep);
       t.check(
-        'empty mistakes re-test (中文): quiz toolbar is Chinese (测试控制栏 / 退出) with the switch visible',
+        'empty mistakes re-test (中文): quiz toolbar is Chinese (测试控制栏 / Exit aria 退出测试并返回…) with the switch visible',
         (await ep.locator('.quiz-toolbar').getAttribute('aria-label')) === '测试控制栏' &&
-          ((await ep.locator('.quiz-toolbar .btn-muted').innerText()) || '').trim() === '退出' &&
+          (((await ep.locator('.quiz-toolbar .btn-muted').getAttribute('aria-label')) || '').startsWith('退出测试并返回')) &&
           (await ep.locator('.quiz-toolbar .language-switch:visible').count()) === 1,
         ((await ep.locator('.quiz-toolbar').innerText()) || '').replace(/\s+/g, ' ').slice(0, 120),
       );
@@ -901,9 +923,9 @@ export const cases = [
       const byId = await entryMap();
       const me = await t.api.get('/api/auth/me');
       t.check(
-        'fresh account: GET /api/auth/me returns defaultMode "en-zh" in the 6-key User JSON',
+        'fresh account: GET /api/auth/me returns defaultMode "en-zh" in the 5-key User JSON',
         me.status === 200 && me.body.user.defaultMode === 'en-zh' &&
-          JSON.stringify(Object.keys(me.body.user).sort()) === JSON.stringify(['autoPlayAudio', 'createdAt', 'defaultMode', 'email', 'id', 'username']),
+          JSON.stringify(Object.keys(me.body.user).sort()) === JSON.stringify(['autoPlayAudio', 'createdAt', 'defaultMode', 'id', 'username']),
         JSON.stringify(me.body.user),
       );
 
@@ -936,14 +958,17 @@ export const cases = [
       await page.keyboard.press('Escape');
       await page.locator('.account-panel').waitFor({ state: 'detached' });
 
-      // Library launcher: Meaning match + en-zh, 10/20 only.
+      // Library Quick test: Meaning match + en-zh, 10/20/30/50.
       await openRoute(page, '/units');
+      await page.getByRole('heading', { level: 1, name: 'Unit Words' }).waitFor({ timeout: 15_000 });
+      await page.locator('.library-header__quick-test').click();
+      await page.getByRole('heading', { level: 1, name: 'Quick test · Unit Words' }).waitFor({ timeout: 15_000 });
       await page.locator('.launcher').waitFor({ timeout: 15_000 });
       let li = await launcherInfo(page);
       t.check(
-        'library launcher defaults to Meaning match + #/test/units/all/en-zh?count=10; counts 10/20 only',
+        'library Quick test defaults to Meaning match + #/test/units/all/en-zh?count=10; counts 10/20/30/50',
         li.selectedMode.includes('Meaning match') && li.href.includes('/test/units/all/en-zh?count=10') &&
-          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20']) && li.modeChoices.length === 4 &&
+          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20', '30', '50']) && li.modeChoices.length === 4 &&
           li.modeChoices[0].pressed === 'true',
         JSON.stringify(li),
       );
@@ -953,9 +978,9 @@ export const cases = [
       await page.locator('.launcher').waitFor({ timeout: 15_000 });
       li = await launcherInfo(page);
       t.check(
-        'group launcher defaults to Meaning match + #/test/units/unit-01/en-zh?count=10; counts 10/20/All',
+        'group launcher defaults to Meaning match + #/test/units/unit-01/en-zh?count=10; counts 10/20/30/All',
         li.selectedMode.includes('Meaning match') && li.href.includes('/test/units/unit-01/en-zh?count=10') &&
-          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20', 'All']) && li.modeChoices[0].pressed === 'true',
+          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20', '30', 'All']) && li.modeChoices[0].pressed === 'true',
         JSON.stringify(li),
       );
       await page.getByRole('group', { name: 'Number of questions' }).getByRole('button', { name: 'All', exact: true }).click();
@@ -1115,14 +1140,17 @@ export const cases = [
       );
       await chooseDefaultMode(page, 'spelling');
 
-      // Library launcher + Mistakes re-test follow the stored default after a real reload.
+      // Library Quick test + Mistakes re-test follow the stored default after a real reload.
       await openRoute(page, '/units');
+      await page.getByRole('heading', { level: 1, name: 'Unit Words' }).waitFor({ timeout: 15_000 });
+      await page.locator('.library-header__quick-test').click();
+      await page.getByRole('heading', { level: 1, name: 'Quick test · Unit Words' }).waitFor({ timeout: 15_000 });
       await page.locator('.launcher').waitFor({ timeout: 15_000 });
       li = await launcherInfo(page);
       t.check(
-        'library launcher after reload honors the stored default spelling: selected Spelling + #/test/units/all/spelling?count=10',
+        'library Quick test after reload honors the stored default spelling: selected Spelling + #/test/units/all/spelling?count=10',
         li.selectedMode.includes('Spelling') && li.href.includes('/test/units/all/spelling?count=10') &&
-          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20']),
+          JSON.stringify(li.countLabels) === JSON.stringify(['10', '20', '30', '50']),
         JSON.stringify(li),
       );
       await openRoute(page, '/mistakes');
@@ -1210,7 +1238,7 @@ export const cases = [
       // Fresh browser context with the same account on a brand-new login/session: server-restored
       // default. (The registration cookie was revoked by the UI sign-out above, so log in fresh.)
       const secondApi = apiClient();
-      const freshLogin = await secondApi.post('/api/auth/login', { identifier: t.user.email, password: t.user.password });
+      const freshLogin = await secondApi.post('/api/auth/login', { identifier: t.user.username, password: t.user.password });
       if (freshLogin.status !== 200) throw new Error(`fresh API login failed: ${freshLogin.status} ${freshLogin.text}`);
       const fresh = await t.openPage({
         label: 'fresh-login',

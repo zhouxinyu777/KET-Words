@@ -8,7 +8,7 @@ import { ApiClient } from '../lib/http.mjs';
 import { makeUser } from '../lib/fixtures.mjs';
 import {
   BASE_URL, CONFIG, DB_NAME, newClient, registerUser, loginClient, answer, answerCorrect, answerWrong,
-  getProgress, getMistakes, getSessions, startSession, snapshotUserState, userRowByEmail, userRow,
+  getProgress, getMistakes, getSessions, startSession, snapshotUserState, userRowByUsername, userRow,
   progressRow, mistakeRow, toggleSetting, countRows, lit, ENTRIES, sortedKeys, USER_KEYS, walkKeys,
 } from './helpers.mjs';
 
@@ -36,7 +36,6 @@ test('[AUTH-01] register: 201 {user}, safe user JSON, cookie flags, DB row with 
   assert.deepEqual(sortedKeys(user), USER_KEYS, 'user JSON keys exact');
   assert.match(user.id, UUID_RE);
   assert.equal(user.username, fixture.username);
-  assert.equal(user.email, fixture.email.toLowerCase());
   assert.equal(user.autoPlayAudio, false);
   assert.equal(user.defaultMode, 'en-zh', 'new accounts start with the en-zh default test mode (migration 002 default)');
   assert.match(user.createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
@@ -55,37 +54,30 @@ test('[AUTH-01] register: 201 {user}, safe user JSON, cookie flags, DB row with 
   assert.equal(me.status, 200);
   assert.deepEqual(me.body.user, user);
 
-  const dbUser = userRowByEmail(fixture.email);
+  const dbUser = userRowByUsername(fixture.username);
   assert.ok(dbUser, 'user row exists');
   assert.equal(dbUser.id, user.id);
   assert.equal(dbUser.username, fixture.username);
-  assert.equal(dbUser.email, fixture.email.toLowerCase());
   assert.match(dbUser.password_hash, BCRYPT_RE, 'bcrypt hash ($2b$10$, 60 chars)');
   assert.notEqual(dbUser.password_hash, fixture.password);
   assert.equal(Number(dbUser.auto_play_audio), 0);
   assert.equal(dbUser.default_mode, 'en-zh', 'users.default_mode holds the en-zh default');
-  assert.equal(countRows('users', `WHERE email = ${lit(fixture.email)}`), 1);
+  assert.equal(countRows('users', `WHERE username = ${lit(fixture.username)}`), 1);
   assert.equal(countRows('auth_sessions', `WHERE user_id = ${lit(user.id)}`), 1);
 });
 
-test('[AUTH-02] duplicate email/username rejected case-insensitively (409), no second row', async () => {
+test('[AUTH-02] duplicate username rejected case-insensitively (409), no second row', async () => {
   const u = await registerUser('dup');
   const c = newClient('dup-attempt');
-  // same email, different case + unique username
-  const attemptEmail = makeUser('dupE');
-  let res = await c.post('/api/auth/register', { ...attemptEmail, email: u.email.toUpperCase() });
-  assert.equal(res.status, 409, res.text);
-  assert.equal(res.body.error.code, 'EMAIL_TAKEN');
-  // same username, different case + unique email
-  res = await c.post('/api/auth/register', { username: u.username.toUpperCase(), email: makeUser('dupU').email, password: u.password });
+  // same username, different case
+  let res = await c.post('/api/auth/register', { username: u.username.toUpperCase(), password: 'OtherPassw0rd!1' });
   assert.equal(res.status, 409, res.text);
   assert.equal(res.body.error.code, 'USERNAME_TAKEN');
-  // same username lower-case (original fixture is lower-case already) + unique email
-  res = await c.post('/api/auth/register', { username: u.username.toLowerCase(), email: makeUser('dupL').email, password: u.password });
+  // same username lower-case (original fixture is lower-case already)
+  res = await c.post('/api/auth/register', { username: u.username.toLowerCase(), password: 'OtherPassw0rd!2' });
   assert.equal(res.status, 409, res.text);
   assert.equal(res.body.error.code, 'USERNAME_TAKEN');
-  // still exactly one row for the email and username
-  assert.equal(countRows('users', `WHERE LOWER(email) = ${lit(u.email.toLowerCase())}`), 1);
+  // still exactly one row for the username
   assert.equal(countRows('users', `WHERE LOWER(username) = ${lit(u.username.toLowerCase())}`), 1);
   // original account still logs in with its password
   const login = await loginClient(u.username, u.password);
@@ -97,23 +89,20 @@ test('[AUTH-03] register/login validation: 400 VALIDATION_ERROR, details, no use
   const cases = [];
   const add = (label, mutate, field) => {
     const fixture = makeUser('val');
-    const body = { username: fixture.username, email: fixture.email, password: fixture.password };
+    const body = { username: fixture.username, password: fixture.password };
     mutate(body);
-    cases.push({ label, body, field, email: fixture.email });
+    cases.push({ label, body, field, username: fixture.username });
   };
   add('missing username', (b) => delete b.username, 'username');
-  add('missing email', (b) => delete b.email, 'email');
   add('missing password', (b) => delete b.password, 'password');
   add('username too short', (b) => { b.username = 'ab'; }, 'username');
   add('username too long', (b) => { b.username = 'a'.repeat(33); }, 'username');
   add('username with space', (b) => { b.username = 'bad name!'; }, 'username');
   add('username leading hyphen', (b) => { b.username = '-abc'; }, 'username');
-  add('invalid email', (b) => { b.email = 'not-an-email'; }, 'email');
-  add('email without dot in domain', (b) => { b.email = 'a@b'; }, 'email');
   add('password all whitespace', (b) => { b.password = '        '; }, 'password');
   add('password wrong type', (b) => { b.password = 12345678; }, 'password');
-  add('email wrong type', (b) => { b.email = ['x']; }, 'email');
   add('username wrong type', (b) => { b.username = true; }, 'username');
+  add('email field is no longer accepted', (b) => { b.email = 'someone@example.com'; }, 'email');
   add('unknown extra field', (b) => { b.role = 'admin'; }, 'role');
 
   for (const kase of cases) {
@@ -124,9 +113,7 @@ test('[AUTH-03] register/login validation: 400 VALIDATION_ERROR, details, no use
     assert.ok(Array.isArray(res.body.error.details), `${kase.label}: details array`);
     assert.ok(res.body.error.details.some((d) => d.field === kase.field), `${kase.label}: details should name ${kase.field}, got ${JSON.stringify(res.body.error.details)}`);
     assert.ok(!/at .*\.(ts|js):\d+/.test(res.text), 'no stack trace');
-    if (!['invalid email', 'email without dot in domain', 'email wrong type'].includes(kase.label)) {
-      assert.equal(countRows('users', `WHERE email = ${lit(kase.email.toLowerCase())}`), 0, `${kase.label}: no user row created`);
-    }
+    assert.equal(countRows('users', `WHERE username = ${lit(kase.username)}`), 0, `${kase.label}: no user row created`);
   }
 
   // Passwords may be any non-empty length: one character and more than the
@@ -136,14 +123,14 @@ test('[AUTH-03] register/login validation: 400 VALIDATION_ERROR, details, no use
     const client = newClient(`pw-${prefix}`);
     const res = await client.post('/api/auth/register', { ...fixture, password });
     assert.equal(res.status, 201, `${prefix} password register: ${res.status} ${res.text}`);
-    const row = userRowByEmail(fixture.email);
+    const row = userRowByUsername(fixture.username);
     assert.ok(row, `${prefix} password user row exists`);
     if (Buffer.byteLength(password, 'utf8') > 72) {
       assert.match(row.password_hash, /^bcrypt-sha256\$/, 'long passwords use the bcrypt-sha256 prehash marker');
     } else {
       assert.match(row.password_hash, BCRYPT_RE, 'short passwords keep the legacy bcrypt hash format');
     }
-    const login = await loginClient(fixture.email, password, BASE_URL, `pw-${prefix}-login`);
+    const login = await loginClient(fixture.username, password, BASE_URL, `pw-${prefix}-login`);
     assert.equal(login.user.id, res.body.user.id, `${prefix} password login uses the same account`);
   }
 
@@ -167,42 +154,39 @@ test('[AUTH-03] register/login validation: 400 VALIDATION_ERROR, details, no use
   }
 });
 
-test('[AUTH-04] login (email or username, case-insensitive) / me / logout lifecycle', async () => {
+test('[AUTH-04] login (username, case-insensitive) / me / logout lifecycle', async () => {
   const u = await registerUser('life');
-  // login with email
-  const byEmail = await loginClient(u.email, u.password);
-  assert.deepEqual(byEmail.user, u.user);
-  assert.equal(byEmail.response.status, 200);
-  sessionCookie(byEmail.response);
   // login with username (uppercase + surrounding spaces are normalised)
   const byName = await loginClient(`  ${u.username.toUpperCase()}  `, u.password);
-  assert.equal(byName.user.id, u.userId);
-  // login with upper-case email
-  const byEmailUpper = await loginClient(u.email.toUpperCase(), u.password);
-  assert.equal(byEmailUpper.user.id, u.userId);
-  assert.notEqual(cookieValue(byEmailUpper.response), cookieValue(u.registerResponse), 'each login gets an independent session token');
+  assert.deepEqual(byName.user, u.user);
+  assert.equal(byName.response.status, 200);
+  sessionCookie(byName.response);
+  // a second login with the lower-case username gets an independent session token
+  const secondLogin = await loginClient(u.username.toLowerCase(), u.password);
+  assert.equal(secondLogin.user.id, u.userId);
+  assert.notEqual(cookieValue(secondLogin.response), cookieValue(u.registerResponse), 'each login gets an independent session token');
   assert.ok(!/password_hash/i.test(byName.response.text));
 
-  for (const c of [u.client, byEmail.client, byName.client]) {
+  for (const c of [u.client, byName.client, secondLogin.client]) {
     const me = await c.get('/api/auth/me');
     assert.equal(me.status, 200);
     assert.equal(me.body.user.id, u.userId);
   }
 
   // logout
-  const out = await byEmail.client.post('/api/auth/logout');
+  const out = await byName.client.post('/api/auth/logout');
   assert.equal(out.status, 200, out.text);
   assert.deepEqual(out.body, { ok: true });
   const clearing = out.setCookies.find((s) => s.startsWith('ket_session='));
   if (clearing) assert.match(clearing, /Max-Age=0|Expires=Thu, 01 Jan 1970/i, `logout clears cookie: ${clearing}`);
-  const meAfter = await byEmail.client.get('/api/auth/me');
+  const meAfter = await byName.client.get('/api/auth/me');
   assert.equal(meAfter.status, 401);
   assert.equal(meAfter.body.error.code, 'UNAUTHENTICATED');
   // other sessions survive logout of one session
-  assert.equal((await byName.client.get('/api/auth/me')).status, 200);
+  assert.equal((await secondLogin.client.get('/api/auth/me')).status, 200);
   assert.equal((await u.client.get('/api/auth/me')).status, 200);
   // logging in again works
-  const again = await loginClient(u.email, u.password);
+  const again = await loginClient(u.username, u.password);
   assert.equal(again.response.status, 200);
   assert.equal((await again.client.get('/api/auth/me')).status, 200);
 });
@@ -210,9 +194,10 @@ test('[AUTH-04] login (email or username, case-insensitive) / me / logout lifecy
 test('[AUTH-05] wrong credentials: uniform 401 INVALID_CREDENTIALS, no cookie, no SQL errors', async () => {
   const u = await registerUser('cred');
   const attempts = [
-    { identifier: u.email, password: 'WrongPassword!1' },
-    { identifier: `nobody-${Date.now()}@ketwords.test`, password: u.password },
+    { identifier: u.username, password: 'WrongPassword!1' },
+    { identifier: `nobody-${Date.now()}`, password: u.password },
     { identifier: `nobody_${Date.now()}`, password: u.password },
+    { identifier: 'someone@example.com', password: u.password },
     { identifier: u.username, password: u.password.toUpperCase() },
     { identifier: `' OR 1=1 -- `, password: `' OR '1'='1` },
     { identifier: u.username, password: `' OR '1'='1` },
@@ -298,7 +283,7 @@ test('[AUTH-07] passwords stored as bcrypt only; plaintext and hash never appear
   const hash = dbUser.password_hash;
 
   // Collect responses across the API.
-  const login = await loginClient(fixture.email, marker);
+  const login = await loginClient(fixture.username, marker);
   const bodies = [reg.body, login.response.body];
   bodies.push((await client.get('/api/auth/me')).body);
   bodies.push((await toggleSetting(client, true)).body);
@@ -342,9 +327,9 @@ test('[AUTH-08] session cookie flags and JWT payload shape', async () => {
   assert.equal(claims.sub, u.userId);
   assert.equal(typeof claims.sid, 'string');
   assert.ok(claims.exp > claims.iat, 'exp after iat');
-  assert.ok(!('password' in claims) && !('email' in claims) && !('password_hash' in claims), 'JWT claims minimal');
+  assert.ok(!('password' in claims) && !('password_hash' in claims), 'JWT claims minimal');
   // Independent logins get different sid/token and both remain valid.
-  const second = await loginClient(u.email, u.password);
+  const second = await loginClient(u.username, u.password);
   const token2 = cookieValue(second.response);
   assert.notEqual(token2, token);
   assert.notEqual(decode(token2.split('.')[1]).sid, claims.sid);
@@ -358,7 +343,7 @@ test('[AUTH-08] session cookie flags and JWT payload shape', async () => {
 test('[AUTH-09] logout revokes the session server-side (old cookie replay -> 401); other sessions survive', async () => {
   const u = await registerUser('revoke');
   const tokenA = u.client.cookies.get('ket_session');
-  const second = await loginClient(u.email, u.password);
+  const second = await loginClient(u.username, u.password);
   const tokenB = second.client.cookies.get('ket_session');
   assert.equal(countRows('auth_sessions', `WHERE user_id = ${lit(u.userId)}`), 2);
 
@@ -496,7 +481,7 @@ test('[AUTH-12] settings: autoPlayAudio boolean validation + persistence; change
   assert.equal(Number(userRow(u.userId).auto_play_audio), 1);
 
   // change-password: wrong current, weak new, then success.
-  const second = await loginClient(u.email, u.password, BASE_URL, 'settings-second');
+  const second = await loginClient(u.username, u.password, BASE_URL, 'settings-second');
   const oldHash = userRow(u.userId).password_hash;
   const newPassword = 'NewPassw0rd!2026';
   res = await A.post('/api/auth/change-password', { currentPassword: 'DefinitelyWrong!1', newPassword });
@@ -511,10 +496,10 @@ test('[AUTH-12] settings: autoPlayAudio boolean validation + persistence; change
   assert.equal(revoked.status, 401);
   assert.equal(revoked.body.error.code, 'UNAUTHENTICATED');
   // old password fails, new password works
-  res = await newClient('old-pw').post('/api/auth/login', { identifier: u.email, password: u.password });
+  res = await newClient('old-pw').post('/api/auth/login', { identifier: u.username, password: u.password });
   assert.equal(res.status, 401);
   assert.equal(res.body.error.code, 'INVALID_CREDENTIALS');
-  const fresh = await loginClient(u.email, newPassword);
+  const fresh = await loginClient(u.username, newPassword);
   assert.equal(fresh.user.id, u.userId);
   // hash changed and remains bcrypt; DB has current session + the new login only
   const newHash = userRow(u.userId).password_hash;

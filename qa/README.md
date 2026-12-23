@@ -2,6 +2,8 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **v11 addendum (email removed from accounts):** registration/login now use username + password only; the User JSON has five keys (`id`, `username`, `autoPlayAudio`, `defaultMode`, `createdAt`); migration 005 removes the legacy email column and unique key; the account menu and auth screens have no email field. The v9 addenda below describe the earlier hidden-email phase and are superseded by v11. API/DB suite **15 files / 76 tests** and QA frontend **9 files / 157 tests** pass; product **18 files / 223 tests** pass; the full Playwright suite passed **67/67 runs, 1,079 checks, 152 screenshots**, with no product defects. All 45 documentation screenshots were refreshed from that run plus a light-theme pass (`node qa/tools/refresh-docs-screenshots.mjs`). See [qa/reports/v11-email-removal.md](reports/v11-email-removal.md).
+
 > **t46 addendum (2026-12-23 — independent verification of the all-libraries Start test and
 > the Progress ranking, R23/R24, no Playwright):** API/DB adds
 > `qa/tests/all-libraries.test.mjs` (4 tests: `[ALL-01]` ×2 — libraries scope 10/20/30/50 from
@@ -10,13 +12,13 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 > unchanged library/group/mistakes sessions) and `qa/tests/ranking.test.mjs` (3 `[RANK-01]`
 > tests — 401, DB-derived ranking comparison for 13 staged accounts, learned/learning order,
 > competition ties, top-10 cutoff, currentUser inside/outside, guest, zero-progress,
-> totalUsers, counts equal `/api/progress`, no email/password/hash, read-only). The full API
+> totalUsers, counts equal `/api/progress`, no credentials/private account data, read-only). The full API
 > suite is **15 files / 76 tests pass** against the real backend + `ket_words_test`, with
 > `ket_words` unchanged. QA frontend adds `qa/frontend/t46-libraries-ranking.test.tsx`
 > (13 tests: `[ALL-03]` ×5 — topbar href for every default mode, quiz POST payload/labels/
 > exit/counts/fallback, Progress session label + All-libraries-filter visibility;
 > `[RANK-02]` ×8 — loading/error/retry/populated, rank/total, top-10 table, highlight,
-> outside-top-10 tfoot, ties, EN/ZH live switch, accessibility, no email, bank-filter
+> outside-top-10 tfoot, ties, EN/ZH live switch, accessibility, no private account data, bank-filter
 > independence, MockApi libraries/ranking behavior). Final QA frontend suite **9 files /
 > 157 tests pass**; product `pnpm test` **18 files / 223 tests pass**; `pnpm typecheck` and
 > `pnpm build` exit 0; plan **24/24 requirements, 114 cases, E01–E35**; guards **28 checks**.
@@ -43,7 +45,7 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **v9 addendum (2026-12-22, t34/t35/t36/t39 — Quick Test 30/50, single rich effects
 > profile, restored sound/particles, Chinese POS badge, female-first voice, guest
-> entry/email privacy, R18–R22):** the traceability matrix/plan now cover **R18**
+> entry/username-only accounts, R18–R22):** the traceability matrix/plan now cover **R18**
 > (whole-library Quick Test 10/20/30/50, group 10/20/30/All, mistakes unchanged,
 > min(requested, available), tiered selection/shuffle), **R19** (effects intensity
 > removed, one fixed rich profile, particle-free routine answers, restored counts
@@ -53,11 +55,11 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 > reveals and global reset), **R21** (female-first English voice: en-GB priority,
 > allowlist/male exclusion, unknown/male-only/no-English fallbacks, async voices,
 > prime/manual/auto-play, rate 0.85) and **R22** (guest migration 003 exact row/bcrypt,
-> idempotency/conflict handling, login by username/email, shared guest data, GUEST
-> ENTRY below Sign In with busy/error/EN-ZH states, no signed-in email display) —
+> idempotency/conflict handling, login by username, shared guest data, GUEST
+> ENTRY below Sign In with busy/error/EN-ZH states, username-only account UI) —
 > alongside R1–R17 (`node qa/tools/check-plan.mjs` → **22/22 requirements, 109 cases,
 > E01–E33**). QA-owned `qa/frontend/` grew with **t36-ui.test.tsx** (8 tests: guest
-> entry, email privacy, Quick Test payloads) and **t36-voice.test.ts** (10 tests: real
+> entry, username-only accounts, Quick Test payloads) and **t36-voice.test.ts** (10 tests: real
 > speech module + fake SpeechSynthesis), and the pre-existing t26/t31 files were
 > updated to the v9 contract with additional restoration checks — final QA frontend
 > suite **7 files / 140 tests** pass. API/DB suite adds **guest.test.mjs** (7) and

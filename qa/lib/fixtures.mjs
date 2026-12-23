@@ -12,24 +12,21 @@ export const EXPECTED = Object.freeze({
 });
 
 /**
- * Fixture users. Emails use the reserved .test TLD; passwords follow the backend
- * rule (any non-empty, non-whitespace-only string). Backend contract: register `{username, email, password}`,
- * login `{identifier, password}` where identifier is username or email.
+ * Fixture users. Passwords follow the backend rule (any non-empty,
+ * non-whitespace-only string). Backend contract: register `{username, password}`,
+ * login `{identifier, password}` where identifier is the username.
  */
 export const USERS = Object.freeze({
   alice: Object.freeze({
     username: 'qa_alice',
-    email: 'qa.alice@ketwords.test',
     password: 'QaPassw0rd!2026',
   }),
   bob: Object.freeze({
     username: 'qa_bob',
-    email: 'qa.bob@ketwords.test',
     password: 'QaPassw0rd!2026',
   }),
   carol: Object.freeze({
     username: 'qa_carol',
-    email: 'qa.carol@ketwords.test',
     password: 'QaPassw0rd!2026',
   }),
 });
@@ -41,7 +38,6 @@ export function makeUser(prefix = 'user') {
   const token = `${Date.now().toString(36)}${uniqueCounter.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   return {
     username: `qa_${prefix}_${token}`,
-    email: `qa.${prefix}.${token}@ketwords.test`,
     password: 'QaPassw0rd!2026',
   };
 }

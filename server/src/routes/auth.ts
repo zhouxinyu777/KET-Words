@@ -33,9 +33,6 @@ import { toPublicUser } from '../users.ts';
 import type { UserRow } from '../users.ts';
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$/;
-// Practical email shape: local part, then one or more dot-separated domain labels.
-const EMAIL_PATTERN =
-  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 /** Validates the new-password policy shared by register and change-password. */
 function readNewPassword(
@@ -56,27 +53,27 @@ function readNewPassword(
   return password;
 }
 
-/** Maps a racing duplicate-key error to the same 409 codes as the pre-check. */
+/** Maps a racing duplicate-key error to the same 409 code as the pre-check. */
 function duplicateUserError(error: unknown): ApiError | null {
   if (!isDuplicateEntryError(error)) return null;
   const message = String((error as { message?: unknown }).message ?? '');
   if (message.includes('uq_users_username')) {
     return new ApiError(409, 'USERNAME_TAKEN', 'That username is already taken.');
   }
-  return new ApiError(409, 'EMAIL_TAKEN', 'That email is already registered.');
+  return null;
 }
 
 export function createAuthRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
   const requireAuth = createRequireAuth(pool, config);
 
-  // POST /api/auth/register {username, email, password} -> 201 {user} + cookie
+  // POST /api/auth/register {username, password} -> 201 {user} + cookie
   router.post(
     '/register',
     asyncHandler(async (req, res) => {
       const body = requireObjectBody(req.body);
       const issues: FieldIssue[] = [];
-      addUnknownFieldIssues(body, ['username', 'email', 'password'], issues);
+      addUnknownFieldIssues(body, ['username', 'password'], issues);
 
       const username = readRequiredString(body, 'username', issues, { min: 3, max: 32 });
       if (username !== undefined && !USERNAME_PATTERN.test(username)) {
@@ -87,33 +84,18 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
         });
       }
 
-      const emailInput = readRequiredString(body, 'email', issues, { min: 3, max: 254 });
-      let email: string | undefined;
-      if (emailInput !== undefined) {
-        const normalized = emailInput.toLowerCase();
-        if (!EMAIL_PATTERN.test(normalized)) {
-          issues.push({ field: 'email', message: 'Enter a valid email address.' });
-        } else {
-          email = normalized;
-        }
-      }
-
       const password = readNewPassword(body, 'password', issues);
       assertNoIssues(issues);
       const validUsername = username as string;
-      const validEmail = email as string;
       const validPassword = password as string;
 
-      // Friendly, specific conflicts first; the unique keys still guard races.
+      // Friendly, specific conflicts first; the unique username key still guards races.
       const [existing] = await pool.query<UserRow[]>(
-        'SELECT * FROM `users` WHERE `username` = ? OR `email` = ?',
-        [validUsername, validEmail],
+        'SELECT * FROM `users` WHERE `username` = ? LIMIT 1',
+        [validUsername],
       );
       if (existing.some((row) => row.username.toLowerCase() === validUsername.toLowerCase())) {
         throw new ApiError(409, 'USERNAME_TAKEN', 'That username is already taken.');
-      }
-      if (existing.some((row) => row.email.toLowerCase() === validEmail)) {
-        throw new ApiError(409, 'EMAIL_TAKEN', 'That email is already registered.');
       }
 
       const passwordHash = await hashPassword(validPassword);
@@ -126,9 +108,9 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
           // migration 002_default_mode ('en-zh') gives every new account the
           // same starting mode as accounts that existed before the migration.
           await connection.query(
-            'INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `auto_play_audio`) ' +
-              'VALUES (?, ?, ?, ?, 0)',
-            [userId, validUsername, validEmail, passwordHash],
+            'INSERT INTO `users` (`id`, `username`, `password_hash`, `auto_play_audio`) ' +
+              'VALUES (?, ?, ?, 0)',
+            [userId, validUsername, passwordHash],
           );
           const [rows] = await connection.query<UserRow[]>(
             'SELECT * FROM `users` WHERE `id` = ? LIMIT 1',
@@ -165,10 +147,10 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
       });
       assertNoIssues(issues);
 
-      // Case-insensitive collation matches username or email in either case.
+      // Case-insensitive collation matches the username in either case.
       const [rows] = await pool.query<UserRow[]>(
-        'SELECT * FROM `users` WHERE `username` = ? OR `email` = ? LIMIT 1',
-        [identifier as string, (identifier as string).toLowerCase()],
+        'SELECT * FROM `users` WHERE `username` = ? LIMIT 1',
+        [identifier as string],
       );
       const row = rows[0];
       const passwordOk = await verifyPassword(
@@ -176,7 +158,7 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
         row ? row.password_hash : null,
       );
       if (!row || !passwordOk) {
-        throw new ApiError(401, 'INVALID_CREDENTIALS', 'Incorrect username/email or password.');
+        throw new ApiError(401, 'INVALID_CREDENTIALS', 'Incorrect username or password.');
       }
 
       const session = await createAuthSession(pool, config, row.id);

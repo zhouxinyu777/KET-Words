@@ -7,12 +7,9 @@ export type ValidationMessageKey =
   | 'loginPasswordRequired'
   | 'usernameRequired'
   | 'usernamePattern'
-  | 'emailRequired'
-  | 'emailInvalid'
   | 'registerPasswordRequired'
   | 'passwordWhitespace'
-  | 'usernameTaken'
-  | 'emailTaken';
+  | 'usernameTaken';
 
 /**
  * Every user-facing system string in the app. English is the source of truth
@@ -489,14 +486,12 @@ export const en = {
       'Save your learned words, mistakes, and audio settings, and pick up where you left off.',
     haveAccount: 'Already have an account?',
     signInLink: 'Sign in',
-    identifierLabel: 'Username or email',
-    identifierPlaceholder: 'username or you@example.com',
+    identifierLabel: 'Username',
+    identifierPlaceholder: 'Your username',
     loginPasswordLabel: 'Password',
     loginPasswordPlaceholder: 'Your password',
     usernameLabel: 'Username',
     usernamePlaceholder: '3–32 letters, numbers, . _ - (no spaces)',
-    emailLabel: 'Email',
-    emailPlaceholder: 'you@example.com',
     registerPasswordLabel: 'Password',
     registerPasswordPlaceholder: 'Any password',
     signInButton: 'Sign in',
@@ -506,19 +501,16 @@ export const en = {
     guestEntryHint: 'Signs in to the shared guest account; guest progress is shared.',
     createAccountButton: 'Create account',
     creatingAccount: 'Creating account…',
-    invalidCredentials: 'Incorrect username/email or password. Please try again.',
+    invalidCredentials: 'Incorrect username or password. Please try again.',
     validation: {
-      identifierRequired: 'Enter your username or email.',
+      identifierRequired: 'Enter your username.',
       loginPasswordRequired: 'Enter your password.',
       usernameRequired: 'Choose a username.',
       usernamePattern:
         'Use 3–32 characters: start with a letter, digit, or underscore, then letters, digits, "_", ".", or "-" (no spaces).',
-      emailRequired: 'Enter your email address.',
-      emailInvalid: 'Enter a valid email address.',
       registerPasswordRequired: 'Choose a password.',
       passwordWhitespace: 'Password must not be only whitespace.',
       usernameTaken: 'That username is already taken.',
-      emailTaken: 'That email is already registered.',
       serverMessage: (_field: string, message: string) => message,
     },
   },
@@ -552,9 +544,8 @@ export const en = {
       INVALID_JSON: 'The request could not be read. Please try again.',
       INVALID_REQUEST: 'The request was not valid. Please try again.',
       UNAUTHENTICATED: 'Your session has expired. Please sign in again.',
-      INVALID_CREDENTIALS: 'Incorrect username/email or password. Please try again.',
+      INVALID_CREDENTIALS: 'Incorrect username or password. Please try again.',
       USERNAME_TAKEN: 'That username is already taken.',
-      EMAIL_TAKEN: 'That email is already registered.',
       NOT_FOUND: 'The requested item could not be found.',
       LIBRARY_NOT_FOUND: 'That library could not be found.',
       GROUP_NOT_FOUND: 'That group could not be found.',

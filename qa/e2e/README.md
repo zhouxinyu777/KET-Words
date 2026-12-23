@@ -5,6 +5,18 @@ on **127.0.0.1:3101** with the isolated `ket_words_test` database. Desktop viewp
 **1440×960**, mobile **390×844**; a 921/920 breakpoint spot check runs in UI-08.
 Never uses the user's Vite server on 5173, never touches `ket_words`.
 
+> **v11 addendum (2026-12-23 — username-only accounts, full browser regression, refreshed docs captures):**
+> The legacy suite was modernized for the current v6–v11 product: phone Settings/compact quiz,
+> capitalized display names, FULL LIST labels/POS behavior, Quick Test counts (library
+> 10/20/30/50, group 10/20/30/All), current Sound effects/Effects labels, the restored chime,
+> wrong cue/tick, Garden sprouting/full-bloom/20-combo behavior, all-libraries Start test,
+> Progress Ranking card, GUEST ENTRY and email-free username-only auth/account screens.
+> **Final unfiltered run: 67/67 runs, 1,079 checks, 0 failures, 152 screenshots**; the summary
+> is `../artifacts/e2e-summary.json` (`filter: null`, `protectedDatabaseUnchanged: true`), and
+> there were no product defects or unexpected console/page/API errors. The v5/v4 addenda
+> below are historical. `capture-docs-light.mjs` regenerates the light-theme documentation
+> images; `../tools/refresh-docs-screenshots.mjs` copies the current artifacts and runs it.
+>
 > **v5 addendum (2026-12-21, t18 — Word Garden, R13):** `specs/garden.mjs` adds **GARDEN-01**
 > (explore garland at 0% / partial / 100% + full bloom only when every entry of a non-empty
 > group is learned; EN/中文, dark/light, reduced motion, aria, no overflow), **GARDEN-02**
@@ -135,8 +147,8 @@ within **2.5 s**; the suite then presses OK/NEXT.
 
 | Area | Selector / behavior |
 |---|---|
-| Login | h1 "Welcome back."; fields labelled `Username or email` (name=identifier) / `Password`; button `Sign in`; wrong credentials → `.form-alert[role=alert]` "Incorrect username/email or password. Please try again." |
-| Register | h1 "Create your account."; fields `Username`, `Email`, `Password`; button `Create account`; validation → `.field__error` under fields |
+| Login | h1 "Welcome back."; fields labelled `Username` (name=identifier) / `Password`; button `Sign in`; wrong credentials → `.form-alert[role=alert]` "Incorrect username or password. Please try again." |
+| Register | h1 "Create your account."; fields `Username`, `Password`; no email field; button `Create account`; validation → `.field__error` under fields |
 | Account menu | `button[aria-label="Account menu: <username>"]`; panel `.account-panel` with identity, checkbox /Auto-play audio/i, button `Sign out`; topbar `.account-name` |
 | Home | h1 "Test your KET words."; `.library-card` ×3 (Unit Words / Topic Words / Roots & Affixes); `.wotd-inline[aria-label^="Word of the day:"]`; `.metrics-panel[aria-label="Progress at a glance"]` = Explored, Learned, Accuracy |
 | Library / group | library h1 = title, `.group-card` ×N (30 units); group h1 = title, `.entry-row` list, `a.back-link` |
@@ -196,7 +208,7 @@ are covered by `qa/tests/` (`qa/reports/api.md`); this suite covers the browser/
 - `PROG-02` (d,m) persistence after reload / storage clear / fresh context
 - `UI-09` (d,m) language switch on login/register + loading/boot-error states; Chinese
   client validation + API errors (500 DATABASE_UNAVAILABLE, 401 INVALID_CREDENTIALS, 409
-  EMAIL_TAKEN, INTERNAL_ERROR); live no-reload switch; reload persistence
+  INTERNAL_ERROR); live no-reload switch; reload persistence
 - `UI-10` (d,m) signed-in Home/library/group/en-zh + spelling quiz/progress/mistakes in
   Chinese; live EN↔中文 including recorded feedback + raw error alert; NO_MISTAKES and
   failed PATCH settings mapped to Chinese; reload persistence; fresh-context device

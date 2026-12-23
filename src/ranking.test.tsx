@@ -175,7 +175,7 @@ describe('Progress ranking card', () => {
     expect(carolRow).not.toHaveClass('is-current');
     expect(cellTexts(carolRow)).toEqual(['#2', '3', '1']);
 
-    // Displayed names capitalize the first English letter, and emails never appear.
+    // Displayed names capitalize the first English letter; private identifiers never appear.
     expect(within(table).getByText('Bob')).toBeInTheDocument();
     expect(within(table).getByText('Dave')).toBeInTheDocument();
     expect(within(table).getByText('Guest')).toBeInTheDocument();
@@ -343,7 +343,7 @@ describe('MockApi ranking', () => {
     });
     expect(response.entries[0]?.isCurrentUser).toBe(true);
     expect(response.entries[1]?.isCurrentUser).toBe(false);
-    // Never leaks account credentials or emails.
+    // Never leaks account credentials or private identifiers.
     expect(JSON.stringify(response)).not.toContain('@');
 
     const many = new MockApi({

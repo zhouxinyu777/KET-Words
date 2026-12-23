@@ -3,7 +3,7 @@
 //            counts, learned DESC then learning DESC order, competition ranks
 //            for ties, top 10, currentUser inside and outside the top 10,
 //            totalUsers across every account (guest + zero-progress included),
-//            and no email/password/hash fields.
+//            and no credentials/private-account fields.
 //
 // The expected ranking is recomputed from MySQL (users LEFT JOIN aggregated
 // user_entry_progress) so the assertions stay valid regardless of accounts
@@ -327,14 +327,14 @@ test('[RANK-01] counts match progress; order, competition ties, top 10, currentU
   assert.equal(guestRes.body.totalUsers, dbBefore.users);
   assert.equal(guestRes.body.currentUser.isCurrentUser, true);
 
-  // Privacy: no email, password or hash anywhere in the response payload.
+  // Privacy: no credentials or private account data anywhere in the response payload.
   for (const account of [a, m, guestLogin]) {
     const res = await account.client.get('/api/ranking');
     for (const { key } of walkKeys(res.body)) {
-      assert.doesNotMatch(key, /email|password|hash/i, `ranking must not expose a field named ${key}`);
+      assert.doesNotMatch(key, /email|password|hash/i, `ranking must not expose a private field named ${key}`);
     }
     const text = JSON.stringify(res.body);
-    assert.ok(!text.includes('@'), 'ranking JSON must not contain an email address');
+    assert.ok(!text.includes('@'), 'ranking JSON must not contain a contact identifier');
     assert.ok(!text.includes('QaPassw0rd'), 'ranking JSON must not contain a password');
     for (const row of [...res.body.entries, res.body.currentUser]) {
       assert.deepEqual(sortedKeys(row), RANKING_ROW_KEYS);

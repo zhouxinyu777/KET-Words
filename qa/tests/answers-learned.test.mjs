@@ -7,7 +7,7 @@ import { orphanChecks } from '../lib/verify.mjs';
 import {
   DB_NAME, CONFIG, registerUser, loginClient, answer, answerCorrect, answerWrong, postAnswer, startSession,
   completeSession, getProgress, getMistakes, getSessions, snapshotUserState, snapshotUserData, progressRow, mistakeRow,
-  userRowByEmail, toggleSetting, countRows, lit, utcDate, glossOf, correctText, wrongText, ENTRIES, sortedKeys,
+  toggleSetting, countRows, lit, utcDate, glossOf, correctText, wrongText, ENTRIES, sortedKeys,
 } from './helpers.mjs';
 import { queryJson } from '../lib/mysql.mjs';
 
@@ -442,7 +442,7 @@ test('[LEARN-05] learned state is per user and per entry; persists across fresh 
   assert.equal(Number(progressRow(bob.userId, abroad.id).correct_streak), 2);
   assert.equal(progressRow(bob.userId, able.id), undefined);
   // Fresh login as Alice sees the same learned state; Bob's hash/progress unchanged by Alice.
-  const again = await loginClient(alice.email, alice.password);
+  const again = await loginClient(alice.username, alice.password);
   const progress = await getProgress(again.client);
   assert.equal(progress.entries[abroad.id].learned, true);
   assert.equal(progress.entries[able.id].learned, false);

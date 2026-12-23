@@ -17,7 +17,6 @@ import { normalizeDefaultMode } from './modes';
 export interface User {
   id: string;
   username: string;
-  email: string;
   autoPlayAudio: boolean;
   /** Account-wide default test mode. Normalized to 'en-zh' if a legacy server omits it. */
   defaultMode: SessionMode;
@@ -72,7 +71,7 @@ export interface AnswerResult {
 
 export type PlannedCount = 10 | 20 | 30 | 50 | 'all' | null;
 
-/** One public row of GET /api/ranking (never contains an email or credentials). */
+/** One public row of GET /api/ranking (never contains credentials). */
 export interface RankingEntry {
   rank: number;
   username: string;
@@ -113,7 +112,6 @@ export interface AnswerInput {
 
 export interface RegisterInput {
   username: string;
-  email: string;
   password: string;
 }
 
@@ -301,7 +299,7 @@ export const api = {
   async register(input: RegisterInput): Promise<User> {
     const data = await request<{ user: User }>('/api/auth/register', {
       method: 'POST',
-      body: { username: input.username, email: input.email, password: input.password },
+      body: { username: input.username, password: input.password },
     });
     return normalizeUser(data.user);
   },

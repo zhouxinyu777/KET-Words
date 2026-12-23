@@ -69,6 +69,16 @@ export async function qaState(page) {
 }
 
 /**
+ * Audible speech events only. The first user gesture calls primeSpeech(), which
+ * speaks a silent " " utterance to unlock the engine; that is expected and is
+ * not a word being read aloud.
+ */
+export async function audibleSpoken(page) {
+  const qa = await qaState(page);
+  return qa.spoken.filter((entry) => String(entry.text || '').trim().length > 0);
+}
+
+/**
  * Navigate to a hash route as a fresh visit: when the page already shows the app a
  * real document load is forced (via about:blank) so hash-only navigation cannot leave
  * stale DOM / stale in-memory app state for the next assertion.
@@ -272,6 +282,11 @@ export async function overflow(page) {
     const vw = window.innerWidth;
     const offenders = [];
     for (const el of document.querySelectorAll('body *')) {
+      // Decorative effect/ambient layers are fixed/absolute, aria-hidden and
+      // pointer-events:none; their petals/core intentionally animate outside
+      // the viewport without creating page scroll. Ignore them as offenders
+      // (the document scrollWidth is still checked separately).
+      if (el.closest('.sensory-layer, .ambient-particles, .combo-celebration__petals')) continue;
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) continue;
       if (rect.right > vw + 1 || rect.left < -1) {
@@ -317,9 +332,42 @@ export async function startDirect(page, bank, scopeId, mode, count) {
   return latestActiveSession(page);
 }
 
+/** Display-only username capitalization, mirroring src/lib/displayName.ts. */
+export function displayUsername(username) {
+  return /^[a-z]/.test(username) ? username.charAt(0).toUpperCase() + username.slice(1) : username;
+}
+
+/**
+ * Ensure the quiz toolbar's Settings panel is expanded. On phones the audio,
+ * auto-play, Sound effects, theme and language controls sit behind the
+ * Settings toggle; on desktop the panel is always visible.
+ */
+export async function openQuizSettings(page) {
+  if ((await page.locator('.quiz-toolbar').count()) === 0) return;
+  const toggle = page.locator('.quiz-settings-toggle');
+  if ((await toggle.count()) > 0 && (await toggle.isVisible())) {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  }
+  await page.locator('.quiz-toolbar__settings').waitFor({ state: 'visible', timeout: 5000 });
+}
+
+/** Collapse the quiz Settings panel again on phones (no-op on desktop / when closed). */
+export async function closeQuizSettings(page) {
+  const toggle = page.locator('.quiz-settings-toggle');
+  if ((await toggle.count()) > 0 && (await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'true') {
+    await toggle.click();
+  }
+}
+
+/** Switch the app language from whichever visible switch is offered (quiz settings included). */
+export async function clickLanguage(page, code) {
+  await openQuizSettings(page);
+  await page.locator('.language-switch:visible').first().getByRole('button', { name: code, exact: true }).click();
+}
+
 /** Account menu open/close and state. */
 export async function openAccountMenu(page, username) {
-  await page.getByRole('button', { name: `Account menu: ${username}` }).click();
+  await page.getByRole('button', { name: `Account menu: ${displayUsername(username)}` }).click();
   await page.locator('.account-panel').waitFor();
   return page.locator('.account-panel');
 }

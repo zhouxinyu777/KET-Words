@@ -110,7 +110,6 @@ describe('account default test mode', () => {
     await user.click(screen.getByRole('link', { name: 'Create an account' }));
     await screen.findByRole('heading', { level: 1, name: 'Create your account.' });
     await user.type(screen.getByLabelText('Username'), 'new_learner');
-    await user.type(screen.getByLabelText('Email'), 'new@example.com');
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
@@ -276,7 +275,7 @@ describe('account default test mode', () => {
     // Sign out and sign back in with the same account.
     await second.user.click(screen.getByRole('button', { name: 'Sign out' }));
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
-    await second.user.type(screen.getByLabelText('Username or email'), 'alice');
+    await second.user.type(screen.getByLabelText('Username'), 'alice');
     await second.user.type(screen.getByLabelText('Password'), 'password123');
     await second.user.click(screen.getByRole('button', { name: 'Sign in' }));
     await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });

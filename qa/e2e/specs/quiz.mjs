@@ -61,15 +61,15 @@ async function exitQuiz(page) {
 export const cases = [
   {
     id: 'COUNT-01',
-    title: 'group launchers (unit/topic/root group) offer exactly 10 / 20 / All; library launchers 10 / 20',
+    title: 'group launchers offer exactly 10 / 20 / 30 / All; whole-library Quick test offers 10 / 20 / 30 / 50',
     tag: 'cnt01',
     viewports: ['desktop', 'mobile'],
     async run(t) {
       const page = t.page;
       const launchers = [
-        { bank: 'units', group: 'unit-01', expected: ['10', '20', 'All'], allFooter: '58 questions' },
-        { bank: 'topics', group: 'topic-14', expected: ['10', '20', 'All'], allFooter: '6 questions' },
-        { bank: 'roots', group: 'prefixes', expected: ['10', '20', 'All'], allFooter: '19 questions' },
+        { bank: 'units', group: 'unit-01', expected: ['10', '20', '30', 'All'], allFooter: '58 questions' },
+        { bank: 'topics', group: 'topic-14', expected: ['10', '20', '30', 'All'], allFooter: '6 questions' },
+        { bank: 'roots', group: 'prefixes', expected: ['10', '20', '30', 'All'], allFooter: '19 questions' },
       ];
       for (const item of launchers) {
         const title = await groupTitle(t, item.bank, item.group);
@@ -78,7 +78,7 @@ export const cases = [
         await page.locator('.launcher').waitFor({ timeout: 15_000 });
         const countGroup = page.getByRole('group', { name: 'Number of questions' });
         const labels = (await countGroup.getByRole('button').allInnerTexts()).map((x) => x.trim());
-        t.check(`${item.group}: count choices are exactly 10, 20, All`, JSON.stringify(labels) === JSON.stringify(item.expected), labels.join(','));
+        t.check(`${item.group}: count choices are exactly 10, 20, 30, All`, JSON.stringify(labels) === JSON.stringify(item.expected), labels.join(','));
         t.check(`${item.group}: 10 is selected by default`, (await countGroup.getByRole('button', { name: '10', exact: true }).getAttribute('aria-pressed')) === 'true');
         await countGroup.getByRole('button', { name: 'All', exact: true }).click();
         const footer = ((await page.locator('.launcher__footer strong').innerText()) || '').trim();
@@ -88,13 +88,21 @@ export const cases = [
         if (item.group === 'topic-14' || item.group === 'prefixes') await t.shot(`launcher-${item.group}`, { fullPage: true });
         t.check(`${item.group}: page heading is ${title}`, ((await page.locator('h1').first().innerText()) || '').trim() === title, ((await page.locator('h1').first().innerText()) || '').trim());
       }
-      // Whole-library launchers: 10/20 only.
+      // Whole-library tests live on the library header's Quick test page: 10/20/30/50 (no All).
       for (const [bank, heading] of [['units', 'Unit Words'], ['topics', 'Topic Words'], ['roots', 'Roots & Affixes']]) {
         await openRoute(page, `/${bank}`);
         await page.getByRole('heading', { level: 1, name: heading }).waitFor({ timeout: 15_000 });
+        await page.locator('.library-header__quick-test').click();
+        await page.getByRole('heading', { level: 1, name: `Quick test · ${heading}` }).waitFor({ timeout: 15_000 });
         await page.locator('.launcher').waitFor({ timeout: 15_000 });
         const labels = (await page.getByRole('group', { name: 'Number of questions' }).getByRole('button').allInnerTexts()).map((x) => x.trim());
-        t.check(`${bank} library launcher: only 10 and 20 (no All)`, JSON.stringify(labels) === JSON.stringify(['10', '20']), labels.join(','));
+        t.check(`${bank} Quick test: count choices are exactly 10, 20, 30, 50 (no All)`, JSON.stringify(labels) === JSON.stringify(['10', '20', '30', '50']), labels.join(','));
+        t.check(
+          `${bank} Quick test: library-only hint and whole-library link`,
+          ((await page.locator('.launcher .choice-group__hint').innerText()) || '').trim() === 'Whole-library tests use 10, 20, 30 or 50 questions.' &&
+            ((await page.locator('.launcher a.btn-primary').getAttribute('href')) || '').includes(`/test/${bank}/all/en-zh?count=10`),
+          ((await page.locator('.launcher').innerText()) || '').replace(/\s+/g, ' ').slice(0, 120),
+        );
       }
       await t.shot('launcher-units', { fullPage: true });
     },
@@ -180,7 +188,7 @@ export const cases = [
   },
   {
     id: 'COUNT-04',
-    title: 'whole-library tests keep 10/20 only; count=all on a library URL falls back to 10',
+    title: 'whole-library tests offer 10/20/30/50; count=all on a library URL falls back to 10',
     tag: 'cnt04',
     viewports: ['desktop', 'mobile'],
     async run(t) {
@@ -198,6 +206,12 @@ export const cases = [
       await waitQuestion(page, 1);
       t.check('library URL with count=20: counter shows 20 questions', (await questionInfo(page)).text === 'Question 1 of 20', (await questionInfo(page)).text);
       t.check('library 20 session has plannedCount 20', s20?.plannedCount === 20 && s20.entryIds.length === 20);
+      for (const count of [30, 50]) {
+        const s = await startDirect(page, 'units', 'all', 'en-zh', count);
+        await waitQuestion(page, 1);
+        t.check(`library URL with count=${count}: counter shows ${count} questions`, (await questionInfo(page)).text === `Question 1 of ${count}`, (await questionInfo(page)).text);
+        t.check(`library ${count} session has plannedCount ${count}`, s?.plannedCount === count && s.entryIds.length === count && s.scopeType === 'library', JSON.stringify({ planned: s?.plannedCount, n: s?.entryIds?.length, scope: s?.scopeType }));
+      }
       t.check('quiz page has no overflow', (await noOverflow(page)).ok, JSON.stringify(await overflow(page)));
     },
   },
@@ -478,10 +492,22 @@ export const cases = [
         const dOsc = audio.audio.oscillators - before.audio.oscillators;
         const dCtx = audio.audio.contexts - before.audio.contexts;
         const dGain = audio.audio.gains - before.audio.gains;
-        t.check(`${mode}: Web Audio success chime plays (context created, 3 oscillators started, gain envelopes)`, dOsc === 3 && dCtx >= 1 && dGain >= 3, JSON.stringify({ dOsc, dCtx, dGain }));
         const newTypes = audio.audio.types.slice(before.audio.types.length);
         const newFreqs = audio.audio.frequencies.slice(before.audio.frequencies.length);
-        t.check(`${mode}: chime is a bright 3-note arpeggio (triangle 880/1174.66/1567.98 Hz)`, JSON.stringify(newTypes) === JSON.stringify(['triangle', 'triangle', 'triangle']) && newFreqs.length === 3 && newFreqs.every((f, i) => Math.abs(f - [880, 1174.66, 1567.98][i]) < 0.5), JSON.stringify({ newTypes, newFreqs }));
+        const SUCCESS_NOTES = [329.63, 392, 493.88];
+        const chimeNotes = newFreqs.filter((f) => SUCCESS_NOTES.some((note) => Math.abs(f - note) < 0.5));
+        const tickNotes = newFreqs.filter((f) => Math.abs(f - 246.94) < 0.5);
+        t.check(
+          `${mode}: Web Audio success chime plays (3 sine notes, optional UI tick, gain envelopes)`,
+          (dOsc === 3 || dOsc === 4) && dCtx >= 1 && dGain >= 4 && newTypes.every((type) => type === 'sine') && chimeNotes.length === 3 && tickNotes.length === dOsc - 3,
+          JSON.stringify({ dOsc, dCtx, dGain, newTypes, newFreqs }),
+        );
+        t.check(
+          `${mode}: chime is the current 3-note sine arpeggio (329.63/392/493.88 Hz)`,
+          JSON.stringify(newTypes) === JSON.stringify(['sine', 'sine', 'sine', 'sine'].slice(0, dOsc)) &&
+            chimeNotes.length === 3 && SUCCESS_NOTES.every((note, i) => Math.abs(chimeNotes[i] - note) < 0.5),
+          JSON.stringify({ newTypes, newFreqs }),
+        );
         await waitAdvance(page, 1);
         const elapsed = Date.now() - t0;
         const after = await questionInfo(page);
@@ -517,7 +543,18 @@ export const cases = [
       t.check('wrong answer offers OK and keeps NEXT enabled', fb.hasOk && !(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled()), JSON.stringify({ ok: fb.hasOk }));
       await sleep(350);
       const after = await qaState(page);
-      t.check('wrong answer plays no success chime', after.audio.oscillators === before.audio.oscillators && after.audio.contexts === before.audio.contexts, JSON.stringify({ before: before.audio.oscillators, after: after.audio.oscillators }));
+      const wrongFreqs = after.audio.frequencies.slice(before.audio.frequencies.length);
+      const wrongTypes = after.audio.types.slice(before.audio.types.length);
+      t.check(
+        'wrong answer plays the gentle wrong cue (sine 246.94/196 Hz) and not the success chime (329.63/392/493.88 Hz)',
+        after.audio.contexts - before.audio.contexts === 1 &&
+          (after.audio.oscillators - before.audio.oscillators === 2 || after.audio.oscillators - before.audio.oscillators === 3) &&
+          wrongTypes.every((type) => type === 'sine') &&
+          wrongFreqs.every((f) => Math.abs(f - 246.94) < 0.5 || Math.abs(f - 196) < 0.5) &&
+          wrongFreqs.some((f) => Math.abs(f - 196) < 0.5) &&
+          ![329.63, 392, 493.88].some((note) => wrongFreqs.some((f) => Math.abs(f - note) < 0.5)),
+        JSON.stringify({ before: before.audio.oscillators, after: after.audio.oscillators, wrongTypes, wrongFreqs }),
+      );
       await t.shot('wrong-feedback');
       await sleep(2500);
       t.check('wrong answer does not auto-advance after 2.5s+ (still Q1)', (await questionInfo(page)).number === 1, (await questionInfo(page)).text);
@@ -537,11 +574,11 @@ export const cases = [
   },
   {
     id: 'ANS-06',
-    title: 'feedback chime implementation: Web Audio on correct only; missing or throwing AudioContext degrades gracefully',
+    title: 'feedback cue implementation: Web Audio success chime on correct and gentle wrong cue on wrong; missing or throwing AudioContext degrades gracefully',
     tag: 'ans06',
     async run(t) {
       const page = t.page;
-      // (a) fake instrumentation: correct -> 3 oscillators; wrong -> none.
+      // (a) fake instrumentation: correct -> 3-note sine chime (+ UI tick); wrong -> 2-note wrong cue (+ tick).
       const session = await startDirect(page, 'topics', 'topic-14', 'en-zh', 10);
       const entries = await entriesOf(page, session);
       await waitQuestion(page, 1);
@@ -549,14 +586,33 @@ export const cases = [
       await submitAnswer(page, entries[0], true);
       await page.waitForFunction(() => (window.__qa?.audio?.oscillators ?? 0) >= 3);
       const s1 = await qaState(page);
-      t.check('correct answer: 3 oscillators started, gain envelopes created, AudioContext constructed', s1.audio.oscillators - s0.audio.oscillators === 3 && s1.audio.gains - s0.audio.gains >= 3 && s1.audio.contexts - s0.audio.contexts === 1, JSON.stringify(s1.audio));
+      const correctDelta = s1.audio.oscillators - s0.audio.oscillators;
+      const correctFreqs = s1.audio.frequencies.slice(s0.audio.frequencies.length);
+      t.check(
+        'correct answer: the 3-note sine chime starts (plus optional UI tick), gain envelopes created, AudioContext constructed',
+        (correctDelta === 3 || correctDelta === 4) &&
+          s1.audio.gains - s0.audio.gains >= 4 &&
+          s1.audio.contexts - s0.audio.contexts === 1 &&
+          s1.audio.types.slice(s0.audio.types.length).every((type) => type === 'sine') &&
+          [329.63, 392, 493.88].every((note) => correctFreqs.some((f) => Math.abs(f - note) < 0.5)),
+        JSON.stringify({ audio: s1.audio, correctFreqs }),
+      );
       await waitAdvance(page, 1);
       await waitQuestion(page, 2);
       const s2 = await qaState(page);
       await submitAnswer(page, entries[1], false);
       await sleep(300);
       const s3 = await qaState(page);
-      t.check('wrong answer: no oscillators / no AudioContext created', s3.audio.oscillators === s2.audio.oscillators && s3.audio.contexts === s2.audio.contexts, JSON.stringify({ before: s2.audio.oscillators, after: s3.audio.oscillators }));
+      const wrongDelta = s3.audio.oscillators - s2.audio.oscillators;
+      const wrongFreqs = s3.audio.frequencies.slice(s2.audio.frequencies.length);
+      t.check(
+        'wrong answer: the 2-note wrong cue plays (sine 246.94/196 plus optional tick) in the shared context',
+        (wrongDelta === 2 || wrongDelta === 3) &&
+          s3.audio.contexts === s2.audio.contexts &&
+          wrongFreqs.some((f) => Math.abs(f - 196) < 0.5) &&
+          ![329.63, 392, 493.88].some((note) => wrongFreqs.some((f) => Math.abs(f - note) < 0.5)),
+        JSON.stringify({ before: s2.audio.oscillators, after: s3.audio.oscillators, wrongFreqs }),
+      );
       await page.getByRole('button', { name: 'OK', exact: true }).click();
       await waitAdvance(page, 2);
 

@@ -57,27 +57,29 @@ test('[R23/R24] server/API.md documents the all-libraries scope, migration 004 a
   assert.match(api, /share a competition rank \(for example 1, 2, 2, 4\)/);
   assert.match(api, /`entries` is the top 10 in that order \(`topLimit: 10`\)/);
   assert.match(api, /`currentUser` is always the caller's own row/);
-  assert.match(api, /Email and password\/hash data are never returned/);
+  assert.match(api, /Passwords\/hashes and private account data are never returned/);
   assert.match(api, /Each row has exactly the keys `rank`, `username`, `learned`, `learning`, and\s+`isCurrentUser`/);
   assert.match(api, /Read-only: no progress, session, or account row is changed/);
 });
 
-test('[R22] guest migration docs and source stay INSERT-only and document shared credentials/idempotency/conflicts', () => {
+test('[R22] guest migration docs/source and username-only account contract', () => {
   const api = read('server', 'API.md');
   assert.match(api, /003_guest_account\.sql/);
-  assert.match(api, /username `guest`, email `guest@guest\.com`, password `12345678`/);
+  assert.match(api, /005_remove_email\.sql/);
   assert.match(api, /b33293d5-21fc-4a30-927b-a9a2d167e16c/);
   assert.match(api, /no separate guest\s+endpoint or token/);
-  assert.match(api, /shared across guest sessions by design/);
+  assert.match(api, /shared across guest sessions by\s+design/);
   assert.match(api, /handle(?:d|s) by the usual uniqueness/);
-  assert.match(api, /self-idempotent/);
-  assert.match(api, /only when no account has the username `guest`/);
+  assert.match(api, /no account (?:has the username|with username) `guest`/);
   assert.match(api, /existing guest-named account is left untouched/);
   assert.match(api, /narrow compatibility\s+exception/);
-  assert.match(api, /duplicate-key\s+error naming/);
-  assert.match(api, /`users\.uq_users_email` or `users\.PRIMARY`/);
-  assert.match(api, /migration is then\s+not recorded, the runner exits non-zero, and no existing row\s+is changed/);
+  assert.match(api, /Drops the legacy `users\.email` column/);
   assert.match(api, /bcrypt \(cost 10\) hash of `12345678`/);
+  assert.match(api, /User JSON \(exactly these five keys\)/);
+  assert.match(api, /it adds no table, column, or endpoint/);
+  assert.doesNotMatch(api, /EMAIL_TAKEN/);
+  assert.doesNotMatch(api, /identifier` is the username\s+or email/);
+  assert.doesNotMatch(api, /"email": "alice@example\.com"/);
 
   const migration = read('server', 'migrations', '003_guest_account.sql');
   // Only the one INSERT ... SELECT ... WHERE NOT EXISTS statement is allowed:
@@ -98,16 +100,20 @@ test('[R22] guest migration docs and source stay INSERT-only and document shared
   for (const value of [
     "'b33293d5-21fc-4a30-927b-a9a2d167e16c'",
     "'guest'",
-    "'guest@guest.com'",
     "'$2b$10$H836k.dQdVcpG6Yvk.N3HeXrYkV0oJraupLoFqvo1iDZnwtOVTe7u'",
   ]) {
     assert.ok(migration.includes(value), `migration must contain ${value}`);
   }
-  // The documented claims about API scope: no new endpoint/schema column.
-  assert.match(api, /it adds no table, column, or endpoint/);
+
+  const removal = read('server', 'migrations', '005_remove_email.sql');
+  assert.match(removal, /DROP INDEX `uq_users_email`/);
+  assert.match(removal, /DROP COLUMN `email`/);
+  assert.match(removal, /information_schema\.STATISTICS/);
+  assert.match(removal, /information_schema\.COLUMNS/);
+  assert.doesNotMatch(removal, /\b(UPDATE|DELETE)\b/i);
 });
 
-test('[R18/R22] frontend source carries no stale Quick Test count copy or signed-in email claims', () => {
+test('[R18/R22] frontend source carries no stale Quick Test count copy or email account fields', () => {
   // The Quick Test hints live in the i18n catalogs. Check the actual source of
   // the rendered copy, not a comment in QuickTestPage.tsx: the old guard grepped
   // that page, so it could stay green while a stale hint rendered from i18n.
@@ -146,10 +152,13 @@ test('[R18/R22] frontend source carries no stale Quick Test count copy or signed
   assert.match(renderProof, /queryByText\(\/10 or 20\/\)/);
   assert.match(renderProof, /GROUP_SESSION_COUNTS/);
   assert.match(renderProof, /libraryOnlyHint/);
-  // Signed-in account menu must not render an email element.
+  // Account menu and auth screens must not reference an email field.
   const accountMenu = read('src', 'components', 'AccountMenu.tsx');
-  assert.doesNotMatch(accountMenu, /user\.email/);
-  assert.match(accountMenu, /The signed-in email is never displayed/);
+  const register = read('src', 'pages', 'RegisterPage.tsx');
+  const login = read('src', 'pages', 'LoginPage.tsx');
+  assert.doesNotMatch(accountMenu, /\bemail\b/i);
+  assert.doesNotMatch(register, /\bemail\b/i);
+  assert.doesNotMatch(login, /\bemail\b/i);
 });
 
 test('[R18/F1] the legacy e2e spec no longer expects the removed Chinese 10/20 hint', () => {

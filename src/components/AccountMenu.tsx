@@ -14,7 +14,7 @@ import { capitalizeEnglishInitial } from '../lib/displayName';
  * (sound effects, ambient sound, haptics) plus Sign out. Account settings
  * persist through PATCH /api/auth/settings; the Effects controls are device
  * preferences stored locally (the backgroundSound key/semantics are kept for
- * Sound effects). The signed-in email is never displayed in the UI.
+ * Sound effects).
  */
 export function AccountMenu() {
   const { user, logout, updateAutoPlayAudio, updateDefaultMode } = useAuth();

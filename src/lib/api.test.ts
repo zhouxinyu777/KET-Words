@@ -25,7 +25,6 @@ function stubFetch({ status, body }: FakeResponse) {
 const user: User = {
   id: 'u1',
   username: 'alice',
-  email: 'alice@example.com',
   autoPlayAudio: false,
   defaultMode: 'en-zh',
   createdAt: '2026-12-20T10:00:00.000Z',
@@ -68,7 +67,7 @@ describe('typed API client', () => {
           code: 'VALIDATION_ERROR',
           message: 'Request validation failed.',
           details: [
-            { field: 'email', message: 'Enter a valid email address.' },
+            { field: 'username', message: 'Choose a username.' },
             { field: 'password', message: 'Password is too short.' },
           ],
         },
@@ -77,7 +76,7 @@ describe('typed API client', () => {
 
     let caught: unknown;
     try {
-      await api.register({ username: 'alice', email: 'nope', password: 'x' });
+      await api.register({ username: 'alice', password: 'x' });
     } catch (error) {
       caught = error;
     }
@@ -88,7 +87,7 @@ describe('typed API client', () => {
     expect(apiError.code).toBe('VALIDATION_ERROR');
     expect(apiError.details).toHaveLength(2);
     expect(apiError.isUnauthorized).toBe(false);
-    expect(getErrorMessage(caught)).toBe('Enter a valid email address. Password is too short.');
+    expect(getErrorMessage(caught)).toBe('Choose a username. Password is too short.');
   });
 
   it('exposes 401 UNAUTHENTICATED for the auth guards', async () => {
@@ -251,7 +250,7 @@ describe('typed API client', () => {
 
     stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'mixed' } } });
     await expect(
-      api.register({ username: 'alice', email: 'alice@example.com', password: 'password123' }),
+      api.register({ username: 'alice', password: 'password123' }),
     ).resolves.toMatchObject({ defaultMode: 'mixed' });
 
     stubFetch({ status: 200, body: { user: { ...user, defaultMode: 'zh-en' } } });

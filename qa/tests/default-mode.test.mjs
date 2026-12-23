@@ -21,6 +21,7 @@ import {
 const MIGRATIONS_DIR = path.join(ROOT_DIR, 'server', 'migrations');
 const SQL_001 = fs.readFileSync(path.join(MIGRATIONS_DIR, '001_initial_schema.sql'), 'utf8');
 const SQL_002 = fs.readFileSync(path.join(MIGRATIONS_DIR, '002_default_mode.sql'), 'utf8');
+const SQL_005 = fs.readFileSync(path.join(MIGRATIONS_DIR, '005_remove_email.sql'), 'utf8');
 const SIDE_DB = 'ket_words_test_upgrade002';
 const MODES = ['zh-en', 'spelling', 'mixed', 'en-zh'];
 const CHECK_RE = /chk_users_default_mode|Check constraint|3819/i;
@@ -56,15 +57,14 @@ function insertRawUser(database, prefix, { autoPlayAudio = 0, createdAt = null }
   const id = crypto.randomUUID();
   const token = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   const username = `qa_${prefix}_${token}`.slice(0, 32);
-  const email = `${username}@ketwords.test`;
   const createdAtSql = createdAt ? `, created_at` : '';
   const createdAtVal = createdAt ? `, ${lit(createdAt)}` : '';
   execSql(
-    `INSERT INTO users (id, username, email, password_hash, auto_play_audio${createdAtSql}) ` +
-      `VALUES (${lit(id)}, ${lit(username)}, ${lit(email)}, 'qa-not-a-real-bcrypt-hash', ${Number(autoPlayAudio)}${createdAtVal})`,
+    `INSERT INTO users (id, username, password_hash, auto_play_audio${createdAtSql}) ` +
+      `VALUES (${lit(id)}, ${lit(username)}, 'qa-not-a-real-bcrypt-hash', ${Number(autoPlayAudio)}${createdAtVal})`,
     { database },
   );
-  return { id, username, email };
+  return { id, username };
 }
 
 function deleteRawUser(database, id) {
@@ -137,10 +137,11 @@ test('[DATA-09] migration 002: default_mode column/default/CHECK, DB-level valid
   assert.equal(countRows('schema_migrations'), migrationCountBefore);
   assert.deepEqual(
     queryJson("SELECT JSON_OBJECT('version', version) AS x FROM schema_migrations ORDER BY version", { database: DB_NAME }).map((r) => r.version),
-    ['001_initial_schema', '002_default_mode', '003_guest_account', '004_libraries_scope'],
+    ['001_initial_schema', '002_default_mode', '003_guest_account', '004_libraries_scope', '005_remove_email'],
   );
 
-  // 4. Upgrade path: build a database at exactly migration 001, insert pre-002 accounts,
+  // 4. Upgrade path: build a database at migration 001 with 005's email removal applied,
+  //    insert pre-002 accounts,
   //    then apply 002 as the migrate runner would. Existing rows must backfill to en-zh
   //    without changing any other column value (incl. updated_at and auto_play_audio).
   execSql(
@@ -149,12 +150,13 @@ test('[DATA-09] migration 002: default_mode column/default/CHECK, DB-level valid
   );
   try {
     runMysql(SQL_001, { database: SIDE_DB });
+    runMysql(SQL_005, { database: SIDE_DB });
     assert.equal(defaultModeColumn(SIDE_DB), undefined, 'pre-002 users table has no default_mode column');
     const alice = insertRawUser(SIDE_DB, 'upgA', { autoPlayAudio: 1, createdAt: '2026-01-02 03:04:05.678' });
     const bob = insertRawUser(SIDE_DB, 'upgB', { autoPlayAudio: 0, createdAt: '2026-02-03 04:05:06.789' });
     const snapshotSql = (id) =>
       queryJson(
-        `SELECT JSON_OBJECT('id', id, 'username', username, 'email', email, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'created_at', created_at, 'updated_at', updated_at) AS x FROM users WHERE id = ${lit(id)}`,
+        `SELECT JSON_OBJECT('id', id, 'username', username, 'password_hash', password_hash, 'auto_play_audio', auto_play_audio, 'created_at', created_at, 'updated_at', updated_at) AS x FROM users WHERE id = ${lit(id)}`,
         { database: SIDE_DB },
       )[0];
     const aliceBefore = snapshotSql(alice.id);
@@ -203,7 +205,7 @@ test('[DATA-09] migration 002: default_mode column/default/CHECK, DB-level valid
 
 test('[AUTH-13] new accounts start with defaultMode "en-zh" in register/me/login User JSON and the DB; unrelated activity preserves it', async () => {
   const u = await registerUser('dm13');
-  assert.deepEqual(USER_KEYS, ['autoPlayAudio', 'createdAt', 'defaultMode', 'email', 'id', 'username'], 'User JSON key inventory (6 keys)');
+  assert.deepEqual(USER_KEYS, ['autoPlayAudio', 'createdAt', 'defaultMode', 'id', 'username'], 'User JSON key inventory (5 keys)');
   assert.deepEqual(sortedKeys(u.user), USER_KEYS, 'register user JSON keys exact');
   assert.equal(u.user.defaultMode, 'en-zh', 'register returns the en-zh default');
   assert.equal(u.user.autoPlayAudio, false);
@@ -215,10 +217,10 @@ test('[AUTH-13] new accounts start with defaultMode "en-zh" in register/me/login
   assert.equal(me.body.user.defaultMode, 'en-zh');
   assert.deepEqual(me.body.user, u.user, 'register and /me return the same User JSON');
 
-  for (const identifier of [u.email, u.username]) {
+  for (const identifier of [u.username, u.username.toUpperCase()]) {
     const fresh = await loginClient(identifier, u.password);
     assert.deepEqual(sortedKeys(fresh.user), USER_KEYS);
-    assert.equal(fresh.user.defaultMode, 'en-zh', `login by ${identifier === u.email ? 'email' : 'username'} returns en-zh`);
+    assert.equal(fresh.user.defaultMode, 'en-zh', 'login by username (case-insensitive) returns en-zh');
     assert.deepEqual(fresh.user, u.user, 'login returns the same User JSON as register');
   }
 
@@ -229,7 +231,7 @@ test('[AUTH-13] new accounts start with defaultMode "en-zh" in register/me/login
   assert.equal(completed.status, 200, completed.text);
   assert.equal((await u.client.get('/api/auth/me')).body.user.defaultMode, 'en-zh');
   assert.equal(userRow(u.userId).default_mode, 'en-zh');
-  assert.equal((await loginClient(u.email, u.password)).user.defaultMode, 'en-zh');
+  assert.equal((await loginClient(u.username, u.password)).user.defaultMode, 'en-zh');
 
   // Accounts created directly at the DB level (no default_mode supplied) also get en-zh.
   const raw = insertRawUser(DB_NAME, 'dm13');
@@ -257,7 +259,7 @@ test('[AUTH-14] PATCH /api/auth/settings defaultMode: each mode + both fields + 
     assert.equal(res.body.user.autoPlayAudio, false, 'autoPlayAudio preserved');
     assert.equal((await A.get('/api/auth/me')).body.user.defaultMode, mode);
     assert.equal(userRow(alice.userId).default_mode, mode, `DB default_mode=${mode}`);
-    const fresh = await loginClient(alice.email, alice.password);
+    const fresh = await loginClient(alice.username, alice.password);
     assert.equal(fresh.user.defaultMode, mode, `fresh login restores ${mode}`);
     assert.equal(fresh.user.autoPlayAudio, false);
   }
@@ -365,7 +367,7 @@ test('[AUTH-14] PATCH /api/auth/settings defaultMode: each mode + both fields + 
     { defaultMode: 'zh-en', userId: alice.userId },
     { defaultMode: 'zh-en', id: alice.userId },
     { defaultMode: 'zh-en', username: alice.username },
-    { defaultMode: 'zh-en', email: alice.email },
+    { defaultMode: 'zh-en', avatar: 'x' },
   ]) {
     const r = await B.patch('/api/auth/settings', body);
     assert.equal(r.status, 400, `${JSON.stringify(body)}: ${r.status} ${r.text}`);
@@ -379,8 +381,8 @@ test('[AUTH-14] PATCH /api/auth/settings defaultMode: each mode + both fields + 
   await answerCorrect(B, ENTRIES.able, 'en-zh');
   await A.post('/api/auth/logout');
   await B.post('/api/auth/logout');
-  assert.equal((await loginClient(alice.email, alice.password)).user.defaultMode, 'mixed');
-  assert.equal((await loginClient(bob.email, bob.password)).user.defaultMode, 'spelling');
+  assert.equal((await loginClient(alice.username, alice.password)).user.defaultMode, 'mixed');
+  assert.equal((await loginClient(bob.username, bob.password)).user.defaultMode, 'spelling');
   assert.equal(userRow(alice.userId).default_mode, 'mixed');
   assert.equal(userRow(bob.userId).default_mode, 'spelling');
 });

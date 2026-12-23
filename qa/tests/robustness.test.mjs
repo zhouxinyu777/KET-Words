@@ -52,7 +52,7 @@ test('[API-01] malformed/oversized/wrong-type/unknown-field bodies are rejected 
   }
 
   // --- oversized body -> 413 PAYLOAD_TOO_LARGE ---
-  const huge = JSON.stringify({ username: 'a'.repeat(120_000), email: 'huge@ketwords.test', password: 'Abcdefgh1' });
+  const huge = JSON.stringify({ username: 'a'.repeat(120_000), password: 'Abcdefgh1' });
   let res = await anon.request('POST', '/api/auth/register', { rawBody: huge, headers: { 'Content-Type': 'application/json' } });
   assert.equal(res.status, 413, `oversized register: ${res.status} ${res.text.slice(0, 160)}`);
   assert.equal(res.body?.error?.code, 'PAYLOAD_TOO_LARGE');
@@ -69,7 +69,7 @@ test('[API-01] malformed/oversized/wrong-type/unknown-field bodies are rejected 
 
   // --- unknown fields rejected (400 VALIDATION_ERROR, details name the field) ---
   const unknownFieldCases = [
-    [anon, '/api/auth/register', { username: 'qa_extra_1', email: 'qa.extra.1@ketwords.test', password: 'Abcdefgh1', admin: true }, 'admin'],
+    [anon, '/api/auth/register', { username: 'qa_extra_1', password: 'Abcdefgh1', admin: true }, 'admin'],
     [u.client, '/api/auth/settings', { autoPlayAudio: true, admin: true }, 'admin'],
     [u.client, '/api/answers', { entryId: ENTRIES.abroad.id, mode: 'zh-en', answer: 'abroad', admin: true }, 'admin'],
     [u.client, '/api/sessions', { scopeType: 'group', libraryId: 'units', groupId: 'unit-01', mode: 'en-zh', plannedCount: 10, admin: true }, 'admin'],
@@ -130,7 +130,7 @@ test('[API-01] malformed/oversized/wrong-type/unknown-field bodies are rejected 
   const sqli = [
     [anon, 'POST', '/api/auth/login', { identifier: `' OR 1=1 -- `, password: `' OR '1'='1` }, 401, 'INVALID_CREDENTIALS'],
     [anon, 'POST', '/api/auth/login', { identifier: 'qa_alice', password: `x' OR '1'='1' -- ` }, 401, 'INVALID_CREDENTIALS'],
-    [anon, 'POST', '/api/auth/register', { username: `a' OR '1'='1`, email: 'sqli@ketwords.test', password: 'Abcdefgh1' }, 400, 'VALIDATION_ERROR'],
+    [anon, 'POST', '/api/auth/register', { username: `a' OR '1'='1`, password: 'Abcdefgh1' }, 400, 'VALIDATION_ERROR'],
     [u.client, 'POST', '/api/answers', { entryId: `units:unit-01:abroad' OR '1'='1`, mode: 'zh-en', answer: 'abroad' }, 404, 'ENTRY_NOT_FOUND'],
     [u.client, 'POST', '/api/answers', { entryId: ENTRIES.abroad.id, mode: 'zh-en', answer: 'abroad', sessionId: `' OR 1=1 -- ` }, 404, 'SESSION_NOT_FOUND'],
     [u.client, 'POST', '/api/sessions', { scopeType: 'group', libraryId: 'units', groupId: `unit-01' OR '1'='1`, mode: 'en-zh', plannedCount: 10 }, 404, 'GROUP_NOT_FOUND'],

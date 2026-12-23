@@ -3,8 +3,8 @@
 import {
   openRoute, waitQuizLoaded, waitQuestion, waitAdvance, waitResults, questionInfo, feedbackState, metrics,
   detectMode, submitAnswer, answerAndAdvance, latestActiveSession, apiGet, mistakesData, progressData,
-  qaState, startDirect, entryMap, spokenForm, apiAnswer, sleep, bodyText, noOverflow, overflow, openAccountMenu,
-  sameJson,
+  audibleSpoken, startDirect, entryMap, spokenForm, apiAnswer, sleep, bodyText, noOverflow, overflow,
+  openAccountMenu, openQuizSettings, sameJson,
 } from '../lib/quiz.mjs';
 
 async function groupEntries(client, bank, groupId) {
@@ -213,8 +213,9 @@ export const cases = [
       const page = t.page;
       await startDirect(page, 'topics', 'topic-14', 'en-zh', 10);
       await waitQuestion(page, 1);
+      await openQuizSettings(page);
       const toggle = page.getByRole('checkbox', { name: 'Auto-play word audio' });
-      t.check('en-zh quiz shows the "Auto-play word audio" switch', (await toggle.count()) === 1 && (await toggle.isVisible()));
+      t.check('en-zh quiz shows the "Auto-play word audio" switch (in Settings on phones)', (await toggle.count()) === 1 && (await toggle.isVisible()));
       t.check('switch defaults to off (user.autoPlayAudio false)', !(await toggle.isChecked()));
       t.check('manual audio button is present in the prompt row', (await page.locator('.prompt-row .audio-button').count()) === 1 && !(await page.locator('.prompt-row .audio-button').isDisabled()));
       const me = await apiGet(page, '/api/auth/me');
@@ -223,12 +224,14 @@ export const cases = [
       for (const mode of ['zh-en', 'spelling']) {
         await startDirect(page, 'topics', 'topic-14', mode, 10);
         await waitQuestion(page, 1);
+        await openQuizSettings(page);
         const count = await page.getByRole('checkbox', { name: 'Auto-play word audio' }).count();
         const visible = count > 0 ? await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isVisible() : false;
         t.check(`${mode} quiz hides the auto-play switch (no word prompt to auto-speak)`, !visible, `count=${count} visible=${visible}`);
       }
       await startDirect(page, 'topics', 'topic-14', 'mixed', 10);
       await waitQuestion(page, 1);
+      await openQuizSettings(page);
       t.check('mixed quiz shows the auto-play switch', await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isVisible());
     },
   },
@@ -241,6 +244,7 @@ export const cases = [
       const posts = trackPosts(page);
       await startDirect(page, 'topics', 'topic-14', 'en-zh', 10);
       await waitQuestion(page, 1);
+      await openQuizSettings(page);
       const toggle = () => page.getByRole('checkbox', { name: 'Auto-play word audio' });
       t.check('switch starts off', !(await toggle().isChecked()));
       await toggle().click();
@@ -299,9 +303,9 @@ export const cases = [
       const byId = await entryMap();
       const entries = session.entryIds.map((id) => byId.get(id));
       await waitQuestion(page, 1);
-      await page.waitForFunction(() => (window.__qa?.spoken?.length ?? 0) >= 1, null, { timeout: 4000 });
+      await page.waitForFunction(() => (window.__qa?.spoken ?? []).filter((s) => String(s.text || '').trim().length > 0).length >= 1, null, { timeout: 4000 });
       await sleep(300);
-      let spoken = (await qaState(page)).spoken;
+      let spoken = await audibleSpoken(page);
       t.check('Q1 display auto-speaks the English word exactly once', spoken.length === 1 && spoken[0].text === spokenForm(entries[0].term), JSON.stringify(spoken.map((s) => s.text)));
       t.check('auto speech uses en-GB at rate 0.85 and never speaks the Chinese clue', spoken[0]?.lang === 'en-GB' && spoken[0]?.rate === 0.85 && !spoken[0]?.text.includes(entries[0].clue), JSON.stringify({ lang: spoken[0]?.lang, rate: spoken[0]?.rate }));
       t.check('switch is shown checked (user setting true)', await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isChecked());
@@ -310,40 +314,40 @@ export const cases = [
       await submitAnswer(page, entries[0], true);
       await waitAdvance(page, 1);
       await waitQuestion(page, 2);
-      await page.waitForFunction(() => (window.__qa?.spoken?.length ?? 0) >= 2, null, { timeout: 4000 });
+      await page.waitForFunction(() => (window.__qa?.spoken ?? []).filter((s) => String(s.text || '').trim().length > 0).length >= 2, null, { timeout: 4000 });
       await sleep(350);
-      spoken = (await qaState(page)).spoken;
+      spoken = await audibleSpoken(page);
       t.check('Q2 display auto-speaks its headword once (2 events total)', spoken.length === 2 && spoken[1].text === spokenForm(entries[1].term), JSON.stringify(spoken.map((s) => s.text)));
       // Revisit Q1: no re-speak; back to Q2: no re-speak.
       await page.getByRole('button', { name: 'Previous', exact: true }).click();
       await waitQuestion(page, 1);
       await sleep(450);
-      t.check('revisiting Q1 does not re-speak the word', (await qaState(page)).spoken.length === 2, String((await qaState(page)).spoken.length));
+      t.check('revisiting Q1 does not re-speak the word', (await audibleSpoken(page)).length === 2, String((await audibleSpoken(page)).length));
       await page.getByRole('button', { name: 'Next', exact: true }).click();
       await waitQuestion(page, 2);
       await sleep(450);
-      t.check('returning to Q2 does not re-speak the word', (await qaState(page)).spoken.length === 2, String((await qaState(page)).spoken.length));
+      t.check('returning to Q2 does not re-speak the word', (await audibleSpoken(page)).length === 2, String((await audibleSpoken(page)).length));
       // Toggle OFF mid-question: applies from the next question; Q3 not spoken.
       const toggle = page.getByRole('checkbox', { name: 'Auto-play word audio' });
       await toggle.click();
       await waitMe(page, (u) => u.autoPlayAudio === false);
       await sleep(450);
-      t.check('toggling auto-play on during a displayed question does not speak that question', (await qaState(page)).spoken.length === 2, String((await qaState(page)).spoken.length));
+      t.check('toggling auto-play off during a displayed question does not speak that question', (await audibleSpoken(page)).length === 2, String((await audibleSpoken(page)).length));
       await submitAnswer(page, entries[1], true);
       await waitAdvance(page, 2);
       await waitQuestion(page, 3);
       await sleep(500);
-      t.check('with auto-play off, Q3 display speaks nothing', (await qaState(page)).spoken.length === 2, String((await qaState(page)).spoken.length));
+      t.check('with auto-play off, Q3 display speaks nothing', (await audibleSpoken(page)).length === 2, String((await audibleSpoken(page)).length));
       // Toggle ON mid-question Q3: next question Q4 is spoken.
       await toggle.click();
       await waitMe(page, (u) => u.autoPlayAudio === true);
       await sleep(450);
-      t.check('toggling on mid-question does not speak the current Q3', (await qaState(page)).spoken.length === 2, String((await qaState(page)).spoken.length));
+      t.check('toggling on mid-question does not speak the current Q3', (await audibleSpoken(page)).length === 2, String((await audibleSpoken(page)).length));
       await submitAnswer(page, entries[2], true);
       await waitAdvance(page, 3);
       await waitQuestion(page, 4);
-      await page.waitForFunction(() => (window.__qa?.spoken?.length ?? 0) >= 3, null, { timeout: 4000 });
-      spoken = (await qaState(page)).spoken;
+      await page.waitForFunction(() => (window.__qa?.spoken ?? []).filter((s) => String(s.text || '').trim().length > 0).length >= 3, null, { timeout: 4000 });
+      spoken = await audibleSpoken(page);
       t.check('the next newly displayed question (Q4) is auto-spoken once', spoken.length === 3 && spoken[2].text === spokenForm(entries[3].term), JSON.stringify(spoken.map((s) => s.text)));
 
       // Root-group morphemes are auto-spoken too (no manual audio button, but auto-play applies).
@@ -351,9 +355,9 @@ export const cases = [
       const rootSession = await startDirect(page, 'roots', 'prefixes', 'en-zh', 10);
       const rootEntry = byId.get(rootSession.entryIds[0]);
       await waitQuestion(page, 1);
-      await page.waitForFunction(() => (window.__qa?.spoken?.length ?? 0) >= 1, null, { timeout: 4000 });
+      await page.waitForFunction(() => (window.__qa?.spoken ?? []).filter((s) => String(s.text || '').trim().length > 0).length >= 1, null, { timeout: 4000 });
       await sleep(350);
-      spoken = (await qaState(page)).spoken;
+      spoken = await audibleSpoken(page);
       t.check('root-group en-zh prompt auto-speaks its morpheme once (en-GB)', spoken.length === 1 && spoken[0].text === spokenForm(rootEntry.term) && spoken[0].lang === 'en-GB', JSON.stringify({ got: spoken.map((s) => s.text), expected: spokenForm(rootEntry.term) }));
     },
   },
@@ -368,11 +372,11 @@ export const cases = [
       const entries = session.entryIds.map((id) => byId.get(id));
       await waitQuestion(page, 1);
       await sleep(500);
-      t.check('auto-play off: nothing spoken when Q1 is displayed', (await qaState(page)).spoken.length === 0, JSON.stringify((await qaState(page)).spoken));
+      t.check('auto-play off: nothing spoken when Q1 is displayed', (await audibleSpoken(page)).length === 0, JSON.stringify((await audibleSpoken(page))));
       const manual = page.locator('.prompt-row .audio-button');
       await manual.click();
-      await page.waitForFunction(() => (window.__qa?.spoken?.length ?? 0) >= 1, null, { timeout: 4000 });
-      let spoken = (await qaState(page)).spoken;
+      await page.waitForFunction(() => (window.__qa?.spoken ?? []).filter((s) => String(s.text || '').trim().length > 0).length >= 1, null, { timeout: 4000 });
+      let spoken = await audibleSpoken(page);
       t.check('manual audio button speaks the current word (en-GB)', spoken.length === 1 && spoken[0].text === spokenForm(entries[0].term) && spoken[0].lang === 'en-GB', JSON.stringify(spoken[0]));
       await t.shot('manual-audio');
       // Advance to Q2: still no automatic speech.
@@ -380,18 +384,18 @@ export const cases = [
       await waitAdvance(page, 1);
       await waitQuestion(page, 2);
       await sleep(500);
-      t.check('auto-play off: Q2 display does not auto-speak', (await qaState(page)).spoken.length === 1, String((await qaState(page)).spoken.length));
+      t.check('auto-play off: Q2 display does not auto-speak', (await audibleSpoken(page)).length === 1, String((await audibleSpoken(page)).length));
       // Toggle ON on Q2: no immediate speak; Q3 is auto-spoken.
       const toggle = page.getByRole('checkbox', { name: 'Auto-play word audio' });
       await toggle.click();
       await waitMe(page, (u) => u.autoPlayAudio === true);
       await sleep(500);
-      t.check('toggling on mid-question Q2 does not speak Q2', (await qaState(page)).spoken.length === 1, String((await qaState(page)).spoken.length));
+      t.check('toggling on mid-question Q2 does not speak Q2', (await audibleSpoken(page)).length === 1, String((await audibleSpoken(page)).length));
       await submitAnswer(page, entries[1], true);
       await waitAdvance(page, 2);
       await waitQuestion(page, 3);
-      await page.waitForFunction(() => (window.__qa?.spoken?.length ?? 0) >= 2, null, { timeout: 4000 });
-      spoken = (await qaState(page)).spoken;
+      await page.waitForFunction(() => (window.__qa?.spoken ?? []).filter((s) => String(s.text || '').trim().length > 0).length >= 2, null, { timeout: 4000 });
+      spoken = await audibleSpoken(page);
       t.check('Q3 (first new question after enabling) is auto-spoken once', spoken.length === 2 && spoken[1].text === spokenForm(entries[2].term), JSON.stringify(spoken.map((s) => s.text)));
     },
   },
@@ -460,23 +464,23 @@ export const cases = [
       let entries = session.entryIds.map((id) => byId.get(id));
       await waitQuestion(page, 1);
       await sleep(550);
-      t.check('zh-en: no auto speech on Q1', (await qaState(page)).spoken.length === 0, String((await qaState(page)).spoken.length));
+      t.check('zh-en: no auto speech on Q1', (await audibleSpoken(page)).length === 0, String((await audibleSpoken(page)).length));
       await submitAnswer(page, entries[0], true);
       await waitAdvance(page, 1);
       await waitQuestion(page, 2);
       await sleep(550);
-      t.check('zh-en: no auto speech on Q2 after advancing', (await qaState(page)).spoken.length === 0, String((await qaState(page)).spoken.length));
+      t.check('zh-en: no auto speech on Q2 after advancing', (await audibleSpoken(page)).length === 0, String((await audibleSpoken(page)).length));
       // spelling: no auto speech.
       session = await startDirect(page, 'topics', 'topic-14', 'spelling', 10);
       entries = session.entryIds.map((id) => byId.get(id));
       await waitQuestion(page, 1);
       await sleep(550);
-      t.check('spelling: no auto speech on Q1', (await qaState(page)).spoken.length === 0, String((await qaState(page)).spoken.length));
+      t.check('spelling: no auto speech on Q1', (await audibleSpoken(page)).length === 0, String((await audibleSpoken(page)).length));
       await submitAnswer(page, entries[0], true);
       await waitAdvance(page, 1);
       await waitQuestion(page, 2);
       await sleep(550);
-      t.check('spelling: no auto speech on Q2', (await qaState(page)).spoken.length === 0, String((await qaState(page)).spoken.length));
+      t.check('spelling: no auto speech on Q2', (await audibleSpoken(page)).length === 0, String((await audibleSpoken(page)).length));
 
       // mixed: only en-zh questions auto-speak; zh-en and spelling questions stay silent.
       session = await startDirect(page, 'topics', 'topic-14', 'mixed', 10);
@@ -492,10 +496,10 @@ export const cases = [
         seenModes.push(mode);
         if (mode === 'en-zh') expectedSpoken += 1;
         await sleep(450);
-        const after = await qaState(page);
-        if (after.spoken.length !== expectedSpoken) consistent = false;
-        if (mode === 'en-zh' && after.spoken.at(-1)?.text !== spokenForm(prompt)) consistent = false;
-        observed.push({ i: i + 1, mode, prompt, spoken: after.spoken.map((s) => s.text) });
+        const after = await audibleSpoken(page);
+        if (after.length !== expectedSpoken) consistent = false;
+        if (mode === 'en-zh' && after.at(-1)?.text !== spokenForm(prompt)) consistent = false;
+        observed.push({ i: i + 1, mode, prompt, spoken: after.map((s) => s.text) });
         await submitAnswer(page, entries[i], true);
         if (i < entries.length - 1) {
           await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -512,7 +516,7 @@ export const cases = [
       const nsEntries = nsSession.entryIds.map((id) => byId.get(id));
       await waitQuestion(noSpeech, 1);
       await sleep(600);
-      t.check('SpeechSynthesis missing: no automatic speak attempt', (await qaState(noSpeech)).spoken.length === 0, JSON.stringify((await qaState(noSpeech)).spoken));
+      t.check('SpeechSynthesis missing: no automatic speak attempt', (await audibleSpoken(noSpeech)).length === 0, JSON.stringify((await audibleSpoken(noSpeech))));
       t.check('SpeechSynthesis missing: SpeechSynthesisUtterance is unavailable', await noSpeech.evaluate(() => typeof window.SpeechSynthesisUtterance === 'undefined'));
       const audioBtn = noSpeech.locator('.prompt-row .audio-button');
       t.check('SpeechSynthesis missing: manual audio button is disabled', (await audioBtn.count()) === 1 && (await audioBtn.isDisabled()), JSON.stringify({ count: await audioBtn.count(), disabled: (await audioBtn.count()) ? await audioBtn.isDisabled() : null }));
@@ -521,7 +525,7 @@ export const cases = [
       t.check('SpeechSynthesis missing: correct answer still shows Correct!', nsFb.title === 'Correct!', nsFb.title);
       await waitAdvance(noSpeech, 1);
       t.check('SpeechSynthesis missing: quiz still auto-advances to Q2', (await questionInfo(noSpeech)).number === 2, (await questionInfo(noSpeech)).text);
-      t.check('SpeechSynthesis missing: still no speak attempts', (await qaState(noSpeech)).spoken.length === 0);
+      t.check('SpeechSynthesis missing: still no speak attempts', (await audibleSpoken(noSpeech)).length === 0);
     },
   },
 ];

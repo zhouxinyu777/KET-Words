@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,6 +42,10 @@ function renderApp(path: string, options: MockApiOptions = {}) {
   return { api, user, ...result };
 }
 
+async function expectDocumentTitle(title: string) {
+  await waitFor(() => expect(document.title).toBe(title));
+}
+
 function optionText(index: number, entry: Entry): string {
   const letter = String.fromCharCode(65 + index);
   const pos = entry.pos.length > 0 ? `${entry.pos.join('/')}.` : '';
@@ -75,13 +79,13 @@ describe('global language switch', () => {
       'false',
     );
     expect(document.documentElement.lang).toBe('en');
-    expect(document.title).toBe('Sign in · KET Words');
+    await expectDocumentTitle('Sign in · KET Words');
     expect(screen.getByRole('link', { name: 'GUEST ENTRY' })).toBeInTheDocument();
 
     await first.user.click(within(englishSwitch).getByRole('button', { name: '中文' }));
 
     expect(screen.getByRole('heading', { level: 1, name: '欢迎回来。' })).toBeInTheDocument();
-    expect(screen.getByLabelText('用户名或邮箱')).toBeInTheDocument();
+    expect(screen.getByLabelText('用户名')).toBeInTheDocument();
     expect(screen.getByLabelText('密码')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '访客进入' })).toBeInTheDocument();
@@ -94,7 +98,7 @@ describe('global language switch', () => {
       'true',
     );
     expect(document.documentElement.lang).toBe('zh-CN');
-    expect(document.title).toBe('登录 · KET Words');
+    await expectDocumentTitle('登录 · KET Words');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('zh');
 
     first.unmount();
@@ -105,7 +109,7 @@ describe('global language switch', () => {
       await screen.findByRole('heading', { level: 1, name: '欢迎回来。' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '语言' })).toBeInTheDocument();
-    expect(screen.getByLabelText('用户名或邮箱')).toBeInTheDocument();
+    expect(screen.getByLabelText('用户名')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('zh-CN');
   });
 
@@ -114,21 +118,21 @@ describe('global language switch', () => {
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(screen.getByText('Enter your username or email.')).toBeInTheDocument();
+    expect(screen.getByText('Enter your username.')).toBeInTheDocument();
     expect(screen.getByText('Enter your password.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '中文' }));
-    expect(screen.getByText('请输入用户名或邮箱。')).toBeInTheDocument();
+    expect(screen.getByText('请输入用户名。')).toBeInTheDocument();
     expect(screen.getByText('请输入密码。')).toBeInTheDocument();
     expect(
       api.calls.some((call) => call.method === 'POST' && call.path === '/api/auth/login'),
     ).toBe(false);
 
-    await user.type(screen.getByLabelText('用户名或邮箱'), 'alice');
+    await user.type(screen.getByLabelText('用户名'), 'alice');
     await user.type(screen.getByLabelText('密码'), 'wrong-password');
     await user.click(screen.getByRole('button', { name: '登录' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '用户名/邮箱或密码不正确，请重试。',
+      '用户名或密码不正确，请重试。',
     );
     expect(
       screen.getByRole('heading', { level: 1, name: '欢迎回来。' }),
@@ -137,7 +141,7 @@ describe('global language switch', () => {
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back.' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Incorrect username/email or password. Please try again.',
+      'Incorrect username or password. Please try again.',
     );
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
   });
@@ -153,17 +157,14 @@ describe('global language switch', () => {
 
     await user.click(screen.getByRole('button', { name: '创建账户' }));
     expect(screen.getByText('请设置用户名。')).toBeInTheDocument();
-    expect(screen.getByText('请输入邮箱地址。')).toBeInTheDocument();
     expect(screen.getByText('请设置密码。')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Choose a username.')).toBeInTheDocument();
-    expect(screen.getByText('Enter your email address.')).toBeInTheDocument();
     expect(screen.getByText('Choose a password.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '中文' }));
     await user.type(screen.getByLabelText('用户名'), 'alice');
-    await user.type(screen.getByLabelText('邮箱'), 'new@example.com');
     await user.type(screen.getByLabelText('密码'), 'password123');
     await user.click(screen.getByRole('button', { name: '创建账户' }));
     expect(await screen.findByText('该用户名已被使用。')).toBeInTheDocument();
@@ -200,7 +201,7 @@ describe('global language switch', () => {
     expect(screen.getByRole('status')).toHaveTextContent('正在检查登录状态…');
     expect(screen.getByRole('group', { name: '语言' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('zh-CN');
-    expect(document.title).toBe('正在检查登录状态… · KET Words');
+    await expectDocumentTitle('正在检查登录状态… · KET Words');
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByRole('status')).toHaveTextContent('Checking your session…');
@@ -243,7 +244,7 @@ describe('global language switch', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('数据库暂时无法连接，请稍后重试。');
     expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
-    expect(document.title).toBe('无法连接 KET Words。 · KET Words');
+    await expectDocumentTitle('无法连接 KET Words。 · KET Words');
   });
 
   it('localizes the word-bank load error, maps its API code, and retries in Chinese', async () => {
@@ -264,13 +265,13 @@ describe('global language switch', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('数据库暂时无法连接，请稍后重试。');
     expect(screen.getByRole('group', { name: '语言' })).toBeInTheDocument();
-    expect(document.title).toBe('无法加载你的词库。 · KET Words');
+    await expectDocumentTitle('无法加载你的词库。 · KET Words');
 
     await user.click(screen.getByRole('button', { name: '重试' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: '测试你的 KET 词汇。' }),
     ).toBeInTheDocument();
-    expect(document.title).toBe('首页 · KET Words');
+    await expectDocumentTitle('首页 · KET Words');
   });
 
   it('translates the authenticated home, navigation and account menu, then switches back live', async () => {
@@ -281,7 +282,7 @@ describe('global language switch', () => {
       await screen.findByRole('heading', { level: 1, name: '测试你的 KET 词汇。' }),
     ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('zh-CN');
-    expect(document.title).toBe('首页 · KET Words');
+    await expectDocumentTitle('首页 · KET Words');
 
     const nav = screen.getByRole('navigation', { name: '主导航' });
     for (const label of ['单元', '话题', '词根', '错题', '进度']) {
@@ -325,8 +326,6 @@ describe('global language switch', () => {
     expect(screen.getByRole('checkbox', { name: '环境音' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: '触感反馈' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '退出登录' })).toBeInTheDocument();
-    // The account email is API data only, never rendered in the signed-in UI.
-    expect(document.body.textContent).not.toContain('alice@example.com');
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(
@@ -336,7 +335,7 @@ describe('global language switch', () => {
     expect(screen.getByText('30 units')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Unit Words' })).toBeInTheDocument();
     expect(screen.getByText('The core KET word list, organised into 30 study units.')).toBeInTheDocument();
-    expect(document.title).toBe('Home · KET Words');
+    await expectDocumentTitle('Home · KET Words');
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
   });
 
@@ -466,7 +465,7 @@ describe('global language switch', () => {
       'href',
       '/test/mistakes/all/en-zh',
     );
-    expect(document.title).toBe('错题 · KET Words');
+    await expectDocumentTitle('错题 · KET Words');
     mistakesView.unmount();
   });
 });
@@ -541,9 +540,9 @@ describe('localized helpers and error mapping', () => {
     );
 
     const validation = new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed.', [
-      { field: 'email', message: 'Enter a valid email address.' },
+      { field: 'username', message: 'Choose a username.' },
     ]);
-    expect(getErrorMessage(validation)).toBe('Enter a valid email address.');
+    expect(getErrorMessage(validation)).toBe('Choose a username.');
     expect(getErrorMessage(validation, zh, 'zh')).toBe(zh.errors.validation);
     expect(getErrorMessage(new Error('client exploded'), zh, 'zh')).toBe(zh.errors.fallback);
 
@@ -557,23 +556,20 @@ describe('localized helpers and error mapping', () => {
       identifier: { type: 'validation', key: 'identifierRequired' },
       password: { type: 'validation', key: 'loginPasswordRequired' },
     });
-    expect(validateRegisterFields('bad name', 'not-an-email', 'short')).toEqual({
+    expect(validateRegisterFields('bad name', 'short')).toEqual({
       username: { type: 'validation', key: 'usernamePattern' },
-      email: { type: 'validation', key: 'emailInvalid' },
     });
     // Any non-empty password length is accepted (including one character and
     // passwords beyond bcrypt's old 72-byte cap).
-    expect(validateRegisterFields('alice', 'alice@example.com', 'a')).toEqual({});
-    expect(validateRegisterFields('alice', 'alice@example.com', 'a'.repeat(100))).toEqual({});
-    expect(validateRegisterFields('', '', '')).toEqual({
+    expect(validateRegisterFields('alice', 'a')).toEqual({});
+    expect(validateRegisterFields('alice', 'a'.repeat(100))).toEqual({});
+    expect(validateRegisterFields('', '')).toEqual({
       username: { type: 'validation', key: 'usernameRequired' },
-      email: { type: 'validation', key: 'emailRequired' },
       password: { type: 'validation', key: 'registerPasswordRequired' },
     });
-    expect(validateRegisterFields('alice', 'alice@example.com', '        ')).toEqual({
+    expect(validateRegisterFields('alice', '        ')).toEqual({
       password: { type: 'validation', key: 'passwordWhitespace' },
     });
-    expect(zh.auth.validation.emailInvalid).toBe('请输入有效的邮箱地址。');
     expect(zh.auth.validation.usernamePattern).toContain('用户名需为 3–32 个字符');
     expect(zh.auth.validation.passwordWhitespace).toBe('密码不能只包含空白字符。');
   });

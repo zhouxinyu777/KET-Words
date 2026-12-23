@@ -15,7 +15,6 @@ export function RegisterPage() {
   useDocumentTitle(m.auth.createTitle);
   const { register } = useAuth();
   const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<RegisterFormError | null>(null);
@@ -30,19 +29,17 @@ export function RegisterPage() {
     if (submitting) return;
 
     setFormError(null);
-    const nextErrors = validateRegisterFields(username, email, password);
+    const nextErrors = validateRegisterFields(username, password);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
     try {
-      await register({ username: username.trim(), email: email.trim(), password });
+      await register({ username: username.trim(), password });
       // Auth state is now authenticated; GuestRoute navigates to the saved target.
     } catch (error) {
       if (isApiError(error) && error.code === 'USERNAME_TAKEN') {
         setErrors({ username: { type: 'validation', key: 'usernameTaken' } });
-      } else if (isApiError(error) && error.code === 'EMAIL_TAKEN') {
-        setErrors({ email: { type: 'validation', key: 'emailTaken' } });
       } else {
         const fieldErrors = fieldErrorsFromApi(error);
         if (Object.keys(fieldErrors).length > 0) {
@@ -94,33 +91,6 @@ export function RegisterPage() {
           {errors.username && (
             <p className="field__error" id="register-username-error">
               {formatFieldError(errors.username)}
-            </p>
-          )}
-        </div>
-
-        <div className="field">
-          <label className="field__label" htmlFor="register-email">
-            {m.auth.emailLabel}
-          </label>
-          <input
-            id="register-email"
-            className={`field__input${errors.email ? ' is-invalid' : ''}`}
-            type="email"
-            name="email"
-            autoComplete="email"
-            placeholder={m.auth.emailPlaceholder}
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              clearFieldError('email');
-            }}
-            aria-invalid={Boolean(errors.email) || undefined}
-            aria-describedby={errors.email ? 'register-email-error' : undefined}
-            required
-          />
-          {errors.email && (
-            <p className="field__error" id="register-email-error">
-              {formatFieldError(errors.email)}
             </p>
           )}
         </div>

@@ -19,7 +19,7 @@ test('[AUDIO-02] toggling autoPlayAudio persists immediately to MySQL and is res
   assert.equal(res.body.user.autoPlayAudio, true);
   assert.equal((await u.client.get('/api/auth/me')).body.user.autoPlayAudio, true);
   assert.equal(Number(userRow(u.userId).auto_play_audio), 1);
-  const fresh = await loginClient(u.email, u.password);
+  const fresh = await loginClient(u.username, u.password);
   assert.equal(fresh.user.autoPlayAudio, true, 'fresh login restores the persisted setting');
   assert.equal((await fresh.client.get('/api/auth/me')).body.user.autoPlayAudio, true);
 
@@ -32,7 +32,7 @@ test('[AUDIO-02] toggling autoPlayAudio persists immediately to MySQL and is res
   assert.equal(res.status, 200);
   assert.equal(res.body.user.autoPlayAudio, false);
   assert.equal(Number(userRow(u.userId).auto_play_audio), 0);
-  assert.equal((await loginClient(u.email, u.password)).user.autoPlayAudio, false);
+  assert.equal((await loginClient(u.username, u.password)).user.autoPlayAudio, false);
 
   // Invalid toggles never change the persisted value.
   await toggleSetting(u.client, true);
@@ -48,11 +48,11 @@ test('[AUDIO-02] toggling autoPlayAudio persists immediately to MySQL and is res
   await answerCorrect(u.client, ENTRIES.abroad, 'en-zh');
   const progress = await getProgress(u.client);
   assert.deepEqual(progress.entries[ENTRIES.abroad.id].learned, false);
-  assert.equal((await loginClient(u.email, u.password)).user.autoPlayAudio, true);
+  assert.equal((await loginClient(u.username, u.password)).user.autoPlayAudio, true);
 
   // Logout does not reset the persisted setting.
   await u.client.post('/api/auth/logout');
-  const afterLogout = await loginClient(u.email, u.password);
+  const afterLogout = await loginClient(u.username, u.password);
   assert.equal(afterLogout.user.autoPlayAudio, true);
   assert.equal(Number(userRow(u.userId).auto_play_audio), 1);
 });
@@ -83,6 +83,6 @@ test('[AUDIO-05] autoPlayAudio is isolated per user: Alice ON does not affect Bo
   assert.deepEqual(snapshotUserState(alice.userId), before);
   assert.equal(Number(userRow(alice.userId).auto_play_audio), 0);
   // Fresh logins restore each user's own value.
-  assert.equal((await loginClient(alice.email, alice.password)).user.autoPlayAudio, false);
-  assert.equal((await loginClient(bob.email, bob.password)).user.autoPlayAudio, true);
+  assert.equal((await loginClient(alice.username, alice.password)).user.autoPlayAudio, false);
+  assert.equal((await loginClient(bob.username, bob.password)).user.autoPlayAudio, true);
 });

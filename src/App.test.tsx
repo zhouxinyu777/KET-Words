@@ -183,7 +183,7 @@ describe('KET Words auth-first app', () => {
     const { api, user } = setup('/', { accounts: [account] });
 
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
-    await user.type(screen.getByLabelText('Username or email'), 'alice');
+    await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -198,8 +198,6 @@ describe('KET Words auth-first app', () => {
     expect(screen.getByText('3 groups')).toBeInTheDocument();
     expect(screen.queryByText(/today's goal|daily goal/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Account menu: Alice' })).toBeInTheDocument();
-    // The signed-in email is never displayed in the app UI.
-    expect(document.body.textContent).not.toContain('alice@example.com');
     expect(screen.queryByText(/streak/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/mastered|mastery/i)).not.toBeInTheDocument();
 
@@ -221,13 +219,11 @@ describe('KET Words auth-first app', () => {
     const guestUser = makeUser({
       id: 'user-guest',
       username: 'guest',
-      email: 'guest@guest.com',
     });
     const { api, user } = setup('/login', {
       accounts: [
         {
           username: 'guest',
-          email: 'guest@guest.com',
           password: '12345678',
           user: guestUser,
         },
@@ -242,7 +238,7 @@ describe('KET Words auth-first app', () => {
     expect(guestEntry).toHaveAttribute('href', '/login');
     expect(guestEntry).not.toHaveAttribute('aria-disabled');
     expect(screen.getByText(/shared guest account/i)).toBeInTheDocument();
-    expect(screen.getByLabelText('Username or email')).toHaveValue('');
+    expect(screen.getByLabelText('Username')).toHaveValue('');
     expect(screen.getByLabelText('Password')).toHaveValue('');
 
     await user.click(guestEntry);
@@ -256,14 +252,9 @@ describe('KET Words auth-first app', () => {
     );
     expect(loginCall?.body).toEqual({ identifier: 'guest', password: '12345678' });
 
-    // The email stays in login/register/API data but never appears after sign-in.
-    expect(document.body.textContent).not.toContain('guest@guest.com');
-    expect(document.body.innerHTML).not.toContain('guest@guest.com');
     await user.click(screen.getByRole('button', { name: 'Account menu: Guest' }));
     expect(screen.getAllByText('Guest').length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain('guest@guest.com');
-    expect(document.body.innerHTML).not.toContain('guest@guest.com');
-    expect(api.currentUser?.email).toBe('guest@guest.com');
+    expect(api.currentUser?.username).toBe('guest');
   });
 
   it('localizes GUEST ENTRY, bypasses field validation and shows a localized error', async () => {
@@ -274,7 +265,7 @@ describe('KET Words auth-first app', () => {
       pathPrefix: '/api/auth/login',
       status: 401,
       code: 'INVALID_CREDENTIALS',
-      message: 'Incorrect username/email or password.',
+      message: 'Incorrect username or password.',
     });
 
     await screen.findByRole('heading', { level: 1, name: '欢迎回来。' });
@@ -283,10 +274,10 @@ describe('KET Words auth-first app', () => {
     await user.click(guestEntry);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '用户名/邮箱或密码不正确，请重试。',
+      '用户名或密码不正确，请重试。',
     );
     // No field-level validation errors were triggered on the empty form.
-    expect(screen.queryByText('请输入用户名或邮箱。')).not.toBeInTheDocument();
+    expect(screen.queryByText('请输入用户名。')).not.toBeInTheDocument();
     expect(screen.queryByText('请输入密码。')).not.toBeInTheDocument();
     const retry = screen.getByRole('link', { name: '访客进入' });
     expect(retry).not.toHaveAttribute('aria-disabled');
@@ -297,13 +288,11 @@ describe('KET Words auth-first app', () => {
     const guestUser = makeUser({
       id: 'user-guest',
       username: 'guest',
-      email: 'guest@guest.com',
     });
     const api = new MockApi({
       accounts: [
         {
           username: 'guest',
-          email: 'guest@guest.com',
           password: '12345678',
           user: guestUser,
         },
@@ -360,29 +349,23 @@ describe('KET Words auth-first app', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Create your account.' });
     await user.type(screen.getByLabelText('Username'), 'new_learner');
-    await user.type(screen.getByLabelText('Email'), 'New.Learner@Example.com');
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' }),
     ).toBeInTheDocument();
-    expect(api.currentUser).toMatchObject({
-      username: 'new_learner',
-      email: 'new.learner@example.com',
-    });
+    expect(api.currentUser).toMatchObject({ username: 'new_learner' });
     const registerCall = api.calls.find(
       (call) => call.method === 'POST' && call.path === '/api/auth/register',
     );
     expect(registerCall?.body).toEqual({
       username: 'new_learner',
-      email: 'New.Learner@Example.com',
       password: 'password123',
     });
 
     await user.click(screen.getByRole('button', { name: 'Account menu: New_learner' }));
     expect(screen.getByRole('checkbox', { name: /Auto-play audio/i })).not.toBeChecked();
-    expect(document.body.textContent).not.toContain('new.learner@example.com');
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(
@@ -399,7 +382,7 @@ describe('KET Words auth-first app', () => {
     const { user } = setup('/progress', { accounts: [makeAccount()] });
 
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
-    await user.type(screen.getByLabelText('Username or email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -619,18 +602,18 @@ describe('KET Words auth-first app', () => {
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(screen.getByText('Enter your username or email.')).toBeInTheDocument();
+    expect(screen.getByText('Enter your username.')).toBeInTheDocument();
     expect(screen.getByText('Enter your password.')).toBeInTheDocument();
     expect(
       api.calls.some((call) => call.method === 'POST' && call.path === '/api/auth/login'),
     ).toBe(false);
 
-    await user.type(screen.getByLabelText('Username or email'), 'alice');
+    await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), 'wrong-password');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Incorrect username/email or password. Please try again.',
+      'Incorrect username or password. Please try again.',
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back.' })).toBeInTheDocument();
     expect(api.currentUser).toBeNull();
@@ -641,12 +624,10 @@ describe('KET Words auth-first app', () => {
     await screen.findByRole('heading', { level: 1, name: 'Create your account.' });
 
     await user.type(screen.getByLabelText('Username'), 'bad name');
-    await user.type(screen.getByLabelText('Email'), 'not-an-email');
     await user.type(screen.getByLabelText('Password'), '        ');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(screen.getByText(/Use 3–32 characters/)).toBeInTheDocument();
-    expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
     expect(screen.getByText('Password must not be only whitespace.')).toBeInTheDocument();
     expect(
       api.calls.some((call) => call.method === 'POST' && call.path === '/api/auth/register'),
@@ -654,8 +635,6 @@ describe('KET Words auth-first app', () => {
 
     await user.clear(screen.getByLabelText('Username'));
     await user.type(screen.getByLabelText('Username'), 'alice');
-    await user.clear(screen.getByLabelText('Email'));
-    await user.type(screen.getByLabelText('Email'), 'new@example.com');
     await user.clear(screen.getByLabelText('Password'));
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.click(screen.getByRole('button', { name: 'Create account' }));

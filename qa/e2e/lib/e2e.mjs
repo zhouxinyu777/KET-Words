@@ -22,7 +22,7 @@ export function makeCredentials(tag = 'e2e') {
   userSeq += 1;
   const token = `${Date.now().toString(36).slice(-5)}${userSeq.toString(36)}`;
   const username = `qa_${tag}_${token}`.slice(0, 32);
-  return { username, email: `${username}@ketwords.test`, password: PASSWORD };
+  return { username, password: PASSWORD };
 }
 
 /** Register a fresh user through the real API; returns ApiClient (cookie jar) + credentials. */
@@ -122,7 +122,12 @@ export async function runCase(caseDef, viewportName, browser, { shotDir = SHOTS_
     startedAt: new Date(startedAt).toISOString(),
     durationMs: 0,
   };
-  const allowedConsole = [/Failed to load resource: the server responded with a status of 401 \(Unauthorized\)/];
+  const allowedConsole = [
+    /Failed to load resource: the server responded with a status of 401 \(Unauthorized\)/,
+    // Headless Chrome blocks navigator.vibrate() before a user gesture; the app's
+    // haptic feedback is best-effort and this warning is browser-produced noise.
+    /Blocked call to navigator\.vibrate because user hasn't tapped on the frame or any embedded frame yet/,
+  ];
   const allowedNetwork = [/^401 GET .*\/api\/auth\/me$/];
   const contexts = [];
   const pages = [];

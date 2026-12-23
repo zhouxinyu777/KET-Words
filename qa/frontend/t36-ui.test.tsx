@@ -18,8 +18,7 @@ import {
  * Independent QA verification for the v9 (t36) UI additions:
  *   GUEST-02  GUEST ENTRY directly below Sign In (direct guest login, busy and
  *             error states, EN/ZH labels), shared guest data in the mock, and
- *             no signed-in page displaying the user's email while the auth
- *             forms keep their email input.
+ *             username-only account forms with no email field.
  *   UI-17     Quick Test library 30/50 and group 30/All URLs + API payloads,
  *             including cross-scope fallbacks.
  *
@@ -123,18 +122,15 @@ const HOME_HEADING = 'Test your KET words.';
 
 describe('R22 GUEST ENTRY on the login page', () => {
   it('shows GUEST ENTRY directly below Sign In, signs in with the shared guest account, and shares its data', async () => {
-    // MockApi auto-provisions guest / guest@guest.com / 12345678 (mirrors
-    // migration 003); the seeded progress belongs to that one shared row.
+    // MockApi auto-provisions guest / 12345678 (mirrors migration 003); the
+    // seeded progress belongs to that one shared row.
     const entry = getGeneratedEntry('units:unit-01:abroad');
     const api = install({
       entries: { [entry.id]: progressEntry(2, 2, 0, 2) },
     });
     expect(
       api.accounts.some(
-        (account) =>
-          account.username === 'guest' &&
-          account.email === 'guest@guest.com' &&
-          account.password === '12345678',
+        (account) => account.username === 'guest' && account.password === '12345678',
       ),
     ).toBe(true);
 
@@ -153,7 +149,7 @@ describe('R22 GUEST ENTRY on the login page', () => {
       screen.getByText('Signs in to the shared guest account; guest progress is shared.'),
     ).toBeInTheDocument();
     // Normal fields stay empty (guest entry bypasses field validation).
-    expect(screen.getByLabelText('Username or email')).toHaveValue('');
+    expect(screen.getByLabelText('Username')).toHaveValue('');
     expect(screen.getByLabelText('Password')).toHaveValue('');
 
     await user.click(guestEntry);
@@ -170,21 +166,13 @@ describe('R22 GUEST ENTRY on the login page', () => {
     expect(api.currentUser).toMatchObject({
       id: 'user-guest',
       username: 'guest',
-      email: 'guest@guest.com',
     });
     // The one shared guest row owns the data: seeded progress is present.
     expect(api.progressResponse().entries[entry.id]?.learned).toBe(true);
 
-    // The email is never displayed on the signed-in page, even inside the menu.
-    const email = 'guest@guest.com';
-    expect(document.body.textContent).not.toContain(email);
-    expect(document.body.innerHTML).not.toContain(email);
     await user.click(screen.getByRole('button', { name: 'Account menu: Guest' }));
     const panel = document.getElementById('account-panel') as HTMLElement;
     expect(within(panel).getAllByText('Guest').length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toContain(email);
-    expect(document.body.innerHTML).not.toContain(email);
-    expect(screen.queryByText(email)).toBeNull();
 
     // Sign out and enter again: a new session resolves to the same shared guest
     // user (same id) and still sees the same shared progress.
@@ -199,7 +187,7 @@ describe('R22 GUEST ENTRY on the login page', () => {
     expect(api.progressResponse().entries[entry.id]?.learned).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Account menu: Guest' }));
-    expect(document.body.textContent).not.toContain(email);
+    expect(api.currentUser?.username).toBe('guest');
   });
 
   it('localizes GUEST ENTRY in Chinese, bypasses field validation, and shows a localized error', async () => {
@@ -210,7 +198,7 @@ describe('R22 GUEST ENTRY on the login page', () => {
       pathPrefix: '/api/auth/login',
       status: 401,
       code: 'INVALID_CREDENTIALS',
-      message: 'Incorrect username/email or password.',
+      message: 'Incorrect username or password.',
     });
 
     const { user } = mount('/login');
@@ -225,10 +213,10 @@ describe('R22 GUEST ENTRY on the login page', () => {
     await user.click(guestEntry);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '用户名/邮箱或密码不正确，请重试。',
+      '用户名或密码不正确，请重试。',
     );
     // Guest entry skipped the normal empty-field validation errors.
-    expect(screen.queryByText('请输入用户名或邮箱。')).not.toBeInTheDocument();
+    expect(screen.queryByText('请输入用户名。')).not.toBeInTheDocument();
     expect(screen.queryByText('请输入密码。')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '访客进入' })).not.toHaveAttribute('aria-disabled');
     expect(screen.getByRole('link', { name: '访客进入' })).not.toHaveAttribute('aria-busy');
@@ -282,83 +270,62 @@ describe('R22 GUEST ENTRY on the login page', () => {
 });
 
 /* --------------------------------------------------------------------------
-   No signed-in email display (R22, GUEST-02)
+   Username-only accounts (R22, GUEST-02)
    -------------------------------------------------------------------------- */
 
-describe('R22 no signed-in page displays the user email', () => {
-  it('hides the email on home and in the account menu while the account still has it', async () => {
-    const email = 'alice@example.com';
-    const api = install({ user: makeUser({ username: 'alice', email }) });
-    expect(api.currentUser?.email).toBe(email);
+describe('R22 username-only account UI', () => {
+  it('shows the username in home and the account menu and has no email field in the user model', async () => {
+    const api = install({ user: makeUser({ username: 'alice' }) });
+    expect('email' in (api.currentUser ?? {})).toBe(false);
 
     const { user } = mount('/');
     await screen.findByRole('heading', { level: 1, name: HOME_HEADING });
-
-    expect(document.body.textContent).not.toContain(email);
-    expect(document.body.innerHTML).not.toContain(email);
-    expect(screen.queryByText(email)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Account menu: Alice' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Account menu: Alice' }));
     const panel = document.getElementById('account-panel') as HTMLElement;
     expect(within(panel).getAllByText('Alice').length).toBeGreaterThan(0);
-    expect(within(panel).queryByText(email)).toBeNull();
-    expect(panel.textContent).not.toContain(email);
-    expect(panel.innerHTML).not.toContain(email);
-    expect(document.body.textContent).not.toContain(email);
-    // The API data still carries the email (auth/account contract unchanged).
-    expect(api.currentUser?.email).toBe(email);
+    expect(api.currentUser?.username).toBe('alice');
   });
 
-  it('registers through the email form field, then never displays the email after sign-in', async () => {
-    const email = 'new.learner@example.com';
+  it('registers with username and password only and lands signed in without an email field', async () => {
     const api = install();
     const { user } = mount('/register');
     await screen.findByRole('heading', { level: 1, name: 'Create your account.' });
 
-    // The register form keeps its email field.
-    const emailField = screen.getByLabelText('Email');
-    expect(emailField).toHaveAttribute('type', 'email');
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(document.querySelector('input[type="email"]')).toBeNull();
     await user.type(screen.getByLabelText('Username'), 'new_learner');
-    await user.type(emailField, email);
     await user.type(screen.getByLabelText('Password'), 'password123');
-    expect(emailField).toHaveValue(email);
-
     await user.click(screen.getByRole('button', { name: 'Create account' }));
+
     expect(
       await screen.findByRole('heading', { level: 1, name: HOME_HEADING }),
     ).toBeInTheDocument();
-    expect(api.currentUser).toMatchObject({ username: 'new_learner', email });
-
-    expect(document.body.textContent).not.toContain(email);
-    expect(document.body.innerHTML).not.toContain(email);
+    expect(api.currentUser).toMatchObject({ username: 'new_learner' });
+    expect('email' in (api.currentUser ?? {})).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Account menu: New_learner' }));
-    expect(document.body.textContent).not.toContain(email);
-    expect(document.body.innerHTML).not.toContain(email);
+    expect(screen.getAllByText('New_learner').length).toBeGreaterThan(0);
   });
 
-  it('keeps email only in the auth forms and API data, never in signed-in component source', async () => {
+  it('keeps email out of the auth and signed-in component sources', async () => {
     const sources = import.meta.glob('../../src/{components,pages}/**/*.tsx', {
       query: '?raw',
       import: 'default',
       eager: true,
     }) as Record<string, string>;
-    const signedIn = Object.entries(sources).filter(
-      ([path]) => !/LoginPage\.tsx$|RegisterPage\.tsx$/.test(path),
-    );
-    expect(signedIn.length).toBeGreaterThan(10);
-    for (const [path, source] of signedIn) {
-      expect(source, `${path} must not read the user email`).not.toMatch(/\.email\b/);
-      expect(source, `${path} must not render an email literal`).not.toMatch(/@[a-z0-9.-]+\.[a-z]{2,}/i);
+    expect(Object.keys(sources).length).toBeGreaterThan(10);
+    for (const [path, source] of Object.entries(sources)) {
+      expect(source, `${path} must not reference email`).not.toMatch(/\bemail\b/i);
     }
-    // The auth forms still read/write their email fields through props/state.
     const login = sources[Object.keys(sources).find((p) => p.endsWith('LoginPage.tsx'))!] ?? '';
     const register =
       sources[Object.keys(sources).find((p) => p.endsWith('RegisterPage.tsx'))!] ?? '';
     expect(login).toContain("identifier: 'guest'");
     expect(login).toContain("password: '12345678'");
     expect(login).toContain('GUEST ENTRY');
-    expect(register).toContain('type="email"');
-    expect(register).toContain('value={email}');
+    expect(register).not.toContain('type="email"');
+    expect(register).not.toContain('value={email}');
   });
 });
 

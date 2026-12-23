@@ -2,9 +2,8 @@ import type { BankId, EntryStatus, SessionMode } from '../types';
 import type { Messages } from './en';
 
 const FIELD_LABELS: Record<string, string> = {
-  identifier: '用户名或邮箱',
+  identifier: '用户名',
   username: '用户名',
-  email: '邮箱',
   password: '密码',
   body: '请求内容',
 };
@@ -14,7 +13,6 @@ function fieldLabel(field: string): string {
 }
 
 function serverFieldMessage(field: string, message: string): string {
-  if (message === 'Enter a valid email address.') return '请输入有效的邮箱地址。';
   if (message.startsWith('Username must be 3-32 characters')) {
     return '用户名需为 3–32 个字符：以字母、数字或下划线开头，之后可包含字母、数字、"_"、"." 或 "-"（不能有空格）。';
   }
@@ -472,14 +470,12 @@ export const zh: Messages = {
     createLead: '保存已学词汇、错题和发音设置，随时从上次的地方继续。',
     haveAccount: '已经有账户了？',
     signInLink: '登录',
-    identifierLabel: '用户名或邮箱',
-    identifierPlaceholder: '用户名或 you@example.com',
+    identifierLabel: '用户名',
+    identifierPlaceholder: '输入用户名',
     loginPasswordLabel: '密码',
     loginPasswordPlaceholder: '输入密码',
     usernameLabel: '用户名',
     usernamePlaceholder: '3–32 位字母、数字或 . _ -（不含空格）',
-    emailLabel: '邮箱',
-    emailPlaceholder: 'you@example.com',
     registerPasswordLabel: '密码',
     registerPasswordPlaceholder: '任意密码',
     signInButton: '登录',
@@ -489,19 +485,16 @@ export const zh: Messages = {
     guestEntryHint: '使用共享访客账户登录；访客进度为共享数据。',
     createAccountButton: '创建账户',
     creatingAccount: '正在创建账户…',
-    invalidCredentials: '用户名/邮箱或密码不正确，请重试。',
+    invalidCredentials: '用户名或密码不正确，请重试。',
     validation: {
-      identifierRequired: '请输入用户名或邮箱。',
+      identifierRequired: '请输入用户名。',
       loginPasswordRequired: '请输入密码。',
       usernameRequired: '请设置用户名。',
       usernamePattern:
         '用户名需为 3–32 个字符：以字母、数字或下划线开头，之后可包含字母、数字、"_"、"." 或 "-"（不能有空格）。',
-      emailRequired: '请输入邮箱地址。',
-      emailInvalid: '请输入有效的邮箱地址。',
       registerPasswordRequired: '请设置密码。',
       passwordWhitespace: '密码不能只包含空白字符。',
       usernameTaken: '该用户名已被使用。',
-      emailTaken: '该邮箱已被注册。',
       serverMessage: (field: string, message: string) => serverFieldMessage(field, message),
     },
   },
@@ -533,9 +526,8 @@ export const zh: Messages = {
       INVALID_JSON: '请求内容无法解析，请重试。',
       INVALID_REQUEST: '请求无效，请重试。',
       UNAUTHENTICATED: '登录状态已失效，请重新登录。',
-      INVALID_CREDENTIALS: '用户名/邮箱或密码不正确，请重试。',
+      INVALID_CREDENTIALS: '用户名或密码不正确，请重试。',
       USERNAME_TAKEN: '该用户名已被使用。',
-      EMAIL_TAKEN: '该邮箱已被注册。',
       NOT_FOUND: '找不到请求的内容。',
       LIBRARY_NOT_FOUND: '找不到该词库。',
       GROUP_NOT_FOUND: '找不到该分组。',

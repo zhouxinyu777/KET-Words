@@ -14,7 +14,6 @@ function invalid(key: ValidationMessageKey): FieldError {
 
 // Same rules as the server; the server remains the final authority.
 const USERNAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Validates the sign-in form. Messages are returned as keys so the page can
@@ -27,24 +26,13 @@ export function validateLoginFields(identifier: string, password: string): Field
   return errors;
 }
 
-export function validateRegisterFields(
-  username: string,
-  email: string,
-  password: string,
-): FieldErrors {
+export function validateRegisterFields(username: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
   const trimmedUsername = username.trim();
   if (!trimmedUsername) {
     errors.username = invalid('usernameRequired');
   } else if (!USERNAME_PATTERN.test(trimmedUsername)) {
     errors.username = invalid('usernamePattern');
-  }
-
-  const trimmedEmail = email.trim();
-  if (!trimmedEmail) {
-    errors.email = invalid('emailRequired');
-  } else if (trimmedEmail.length > 254 || !EMAIL_PATTERN.test(trimmedEmail.toLowerCase())) {
-    errors.email = invalid('emailInvalid');
   }
 
   if (!password) {

@@ -39,20 +39,16 @@ the library id (`units`/`topics`/`roots`); DB table `entries` uses `library_id` 
 
 ## User fixtures
 
-Passwords: `QaPassw0rd!2026` (15 chars; the backend accepts any non-empty non-whitespace password). Emails use the
-reserved `.test` TLD. Backend rules: `username` 3–32 chars `[A-Za-z0-9_.-]` (case
-preserved, uniqueness/login case-insensitive); email trimmed + lowercased; register
-`{username, email, password}`; login `{identifier, password}` (username or email).
+Passwords: `QaPassw0rd!2026` (15 chars; the backend accepts any non-empty non-whitespace password). Accounts are username-only (v11). Backend rules: `username` 3–32 chars `[A-Za-z0-9_.-]` (case preserved, uniqueness/login case-insensitive); register `{username, password}`; login `{identifier, password}` (username).
 
-| Fixture | username | email | password |
-|---|---|---|---|
-| Alice | `qa_alice` | `qa.alice@ketwords.test` | `QaPassw0rd!2026` |
-| Bob | `qa_bob` | `qa.bob@ketwords.test` | `QaPassw0rd!2026` |
-| Carol | `qa_carol` | `qa.carol@ketwords.test` | `QaPassw0rd!2026` |
+| Fixture | username | password |
+|---|---|---|
+| Alice | `qa_alice` | `QaPassw0rd!2026` |
+| Bob | `qa_bob` | `QaPassw0rd!2026` |
+| Carol | `qa_carol` | `QaPassw0rd!2026` |
 
 For tests that must not collide with fixed fixtures or each other, use
-`makeUser(prefix)` → `{username: "qa_<prefix>_<token>", email:
-"qa.<prefix>.<token>@ketwords.test", password}`. Fixed fixtures assume a freshly reset
+`makeUser(prefix)` → `{username: "qa_<prefix>_<token>", password}`. Fixed fixtures assume a freshly reset
 DB (or run first); `makeUser` is safe on any DB state.
 
 Expected fresh-user state: `autoPlayAudio:false`, `defaultMode:"en-zh"` (v4; migration
@@ -66,17 +62,16 @@ zeros/`accuracy:null`, `today.answered:0`, `testsCompleted:0`, `activeMistakes:0
 |---|---|
 | id (fixed) | `b33293d5-21fc-4a30-927b-a9a2d167e16c` |
 | username | `guest` |
-| email | `guest@guest.com` |
 | password | `12345678` (bcrypt cost-10 hash in `users.password_hash`) |
 | autoPlayAudio | `false` (`auto_play_audio = 0`) |
 | defaultMode | `"en-zh"` |
 
 All guest sessions resolve to this one row, so settings and progress are shared by
-design; login works with the username or email (case-insensitive), and registering
-with the guest username/email returns `409 USERNAME_TAKEN` / `EMAIL_TAKEN`. The
-migration is INSERT-only and idempotent by username: an existing guest-named account
-(any id/email) is left untouched, while an email or reserved-id conflict (with no
-guest-named account) fails via the existing unique keys without modifying an existing account.
+design; login works with the username (case-insensitive), and registering with the
+guest username returns `409 USERNAME_TAKEN`. The migration is INSERT-only and idempotent
+by username: an existing guest-named account is left untouched, while a reserved-id
+conflict (with no guest-named account) fails via the existing unique key without
+modifying an existing account. Migration 005 removes the legacy email column and unique key.
 
 ## Entry fixtures (verified against `generated.ts`)
 
@@ -177,11 +172,11 @@ newest first.
 
 ## Auth fixtures (backend contract)
 
-- `POST /api/auth/register` `{username, email, password}` → 201 `{user}` + `Set-Cookie:
+- `POST /api/auth/register` `{username, password}` → 201 `{user}` + `Set-Cookie:
   ket_session=…; HttpOnly; SameSite=Lax; Path=/; Max-Age=…`. `user` = `{id, username,
-  email, autoPlayAudio, defaultMode, createdAt}` only (exactly 6 keys; v4 added
+  autoPlayAudio, defaultMode, createdAt}` only (exactly 5 keys; v4 added
   `defaultMode`, always `"en-zh"` for a new account unless changed). Errors: 400
-  `VALIDATION_ERROR` (with `error.details`), 409 `USERNAME_TAKEN` / `EMAIL_TAKEN`.
+  `VALIDATION_ERROR` (with `error.details`), 409 `USERNAME_TAKEN`.
 - `POST /api/auth/login` `{identifier, password}` → 200 `{user}` + cookie; 401
   `INVALID_CREDENTIALS` (same for unknown user/bad password).
 - `POST /api/auth/logout` → 200 `{ok:true}`, deletes `auth_sessions` row + clears cookie

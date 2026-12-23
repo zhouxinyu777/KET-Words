@@ -2,7 +2,7 @@
 import {
   openRoute, waitQuizLoaded, waitQuestion, questionInfo, metrics, latestActiveSession, apiGet, progressData,
   mistakesData, bodyText, noOverflow, overflow, startDirect, entryMap, answerText, wrongAnswerText,
-  DAY_STREAK_RE,
+  DAY_STREAK_RE, displayUsername,
 } from '../lib/quiz.mjs';
 import { seedHomeProgress } from './auth-home.mjs';
 import { sleep } from '../lib/quiz.mjs';
@@ -167,7 +167,7 @@ export const cases = [
       // Home after storage clear still shows the account + learned count from the server.
       await openRoute(page, '/');
       await page.getByRole('heading', { level: 1, name: 'Test your KET words.' }).waitFor({ timeout: 15_000 });
-      t.check('Home still shows the signed-in username after storage clear', ((await page.locator('.account-name').innerText()) || '').trim() === t.user.username);
+      t.check('Home still shows the signed-in username after storage clear', ((await page.locator('.account-name').innerText()) || '').trim() === displayUsername(t.user.username));
       const homeMetrics = await metrics(page, '.metrics-panel[aria-label="Progress at a glance"] .metric');
       t.check('Home metrics still reflect the server progress after storage clear', homeMetrics.map.Learned === String(first.api.learned) && homeMetrics.map.Explored === String(first.api.practised), JSON.stringify(homeMetrics.map));
 

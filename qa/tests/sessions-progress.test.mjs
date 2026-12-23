@@ -459,7 +459,7 @@ test('[SESS-02] answers persist mid-session across logout/login; ENTRY_NOT_IN_SE
   await answerWrong(u.client, e1, 'en-zh', session.id);
 
   u.client.clearCookies();
-  const again = await loginClient(u.email, u.password);
+  const again = await loginClient(u.username, u.password);
   let list = await getSessions(again.client);
   const resumed = list.find((s) => s.id === session.id);
   assert.ok(resumed, 'session still listed after logout/login');
@@ -653,7 +653,7 @@ test('[PROG-02] progress persists across logout/login and is user-scoped; Bob ca
   // logout + fresh login: same data.
   const out = await alice.client.post('/api/auth/logout');
   assert.equal(out.status, 200);
-  const again = await loginClient(alice.email, alice.password, BASE_URL, 'alice-again');
+  const again = await loginClient(alice.username, alice.password, BASE_URL, 'alice-again');
   const after = await getProgress(again.client);
   assert.deepEqual(after, before, 'progress identical after logout/login');
   assert.equal((await again.client.get('/api/auth/me')).body.user.autoPlayAudio, true, 'setting persists across login');

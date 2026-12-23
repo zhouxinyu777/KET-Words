@@ -7,7 +7,7 @@ import { makeCredentials, createUser, APP_BASE } from '../lib/e2e.mjs';
 import {
   entryMap, openRoute, apiAnswer, progressData, latestActiveSession, bodyText, noOverflow, overflow,
   DAY_STREAK_RE, metrics, startDirect, waitQuizLoaded, waitQuestion, questionInfo, feedbackState, openAccountMenu,
-  detectMode, clickOption, correctOptionIndex, sleep,
+  detectMode, clickOption, correctOptionIndex, sleep, displayUsername, openQuizSettings, closeQuizSettings,
 } from '../lib/quiz.mjs';
 
 const STREAK_ATTR_RE = /streak/i;
@@ -225,7 +225,10 @@ export const cases = [
       const quizMetrics = await metrics(page);
       t.check('quiz metrics panel = Correct, Accuracy, Combo, Learned (no daily-goal metric)', JSON.stringify(quizMetrics.pairs.map((p) => p.label)) === JSON.stringify(['Correct', 'Accuracy', 'Combo', 'Learned']), JSON.stringify(quizMetrics.pairs));
       t.check('metrics start at 0 correct, Combo x0; no prompt meta/hint and no reserved feedback slot', quizMetrics.map.Correct === '0' && quizMetrics.map.Combo === 'x0' && (await page.locator('.prompt-meta, .prompt-hint, .pos-tag, .feedback-slot').count()) === 0, JSON.stringify(quizMetrics.map));
-      t.check('auto-play word audio switch is visible in the quiz toolbar', await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isVisible());
+      // On phones the audio/auto-play controls sit behind the Settings toggle.
+      await openQuizSettings(page);
+      t.check('auto-play word audio switch is visible in the quiz toolbar settings', await page.getByRole('checkbox', { name: 'Auto-play word audio' }).isVisible());
+      await closeQuizSettings(page);
       const quizText = await bodyText(page);
       t.check('quiz page has no day-streak wording', !DAY_STREAK_RE.test(quizText));
       t.check('quiz layout has no horizontal overflow', (await noOverflow(page)).ok, JSON.stringify(await overflow(page)));
@@ -309,11 +312,11 @@ export const cases = [
         // preferences only; progress/auth remain server-backed. v4: I18nContext stores
         // the device-level language preference (`ket-words:language`) in the same way;
         // vocabulary, progress, mistakes, sessions and auth remain server-backed.
-        const allowsUiPrefs = rel === 'src/context/PreferencesContext.tsx' || rel === 'src/i18n/I18nContext.tsx';
+        const allowsUiPrefs = rel === 'src/context/PreferencesContext.tsx' || rel === 'src/i18n/I18nContext.tsx' || rel === 'src/hooks/useFullBloomReveal.ts';
         if (rel.startsWith('src/') && !/\.test\.(ts|tsx)$/.test(rel) && !allowsUiPrefs && /\b(localStorage|sessionStorage)\b/.test(code)) localStoreRefs.push(rel);
       }
       t.check('no .qa references in src/, public/, index.html or dist/ bundle', qaRefs.length === 0, qaRefs.join(', '));
-      t.check('no localStorage/sessionStorage calls in runtime frontend sources (except PreferencesContext UI prefs and I18nContext language preference)', localStoreRefs.length === 0, localStoreRefs.join(', '));
+      t.check('no localStorage/sessionStorage calls in runtime frontend sources (except device UI prefs: PreferencesContext, I18nContext language, useFullBloomReveal seen record)', localStoreRefs.length === 0, localStoreRefs.join(', '));
       t.check('dist/index.html and a built JS bundle exist', fs.existsSync(path.join(ROOT_DIR, 'dist', 'index.html')) && fs.readdirSync(path.join(ROOT_DIR, 'dist', 'assets')).some((n) => n.endsWith('.js')));
 
       // Runtime: served by the QA backend (same origin), all assets from the app origin.
@@ -357,7 +360,7 @@ export const cases = [
       await openRoute(page, '/progress');
       await page.getByRole('heading', { level: 1, name: 'Welcome back.' }).waitFor({ timeout: 15_000 });
       const user = await t.newUser('ui06b');
-      await page.getByLabel(/Username or email/i).fill(user.username);
+      await page.getByLabel(/^Username$/i).fill(user.username);
       await page.getByLabel(/^Password$/i).fill(user.password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Progress' }).waitFor({ timeout: 15_000 });
@@ -384,35 +387,34 @@ export const cases = [
       await page.getByRole('heading', { level: 1, name: 'Create your account.' }).waitFor({ timeout: 15_000 });
       // Empty submit -> client-side validation messages under the fields.
       await page.getByRole('button', { name: 'Create account', exact: true }).click();
-      await page.waitForFunction(() => document.querySelectorAll('.field__error').length >= 3);
-      t.check('empty register submit shows inline field errors', (await page.locator('.field__error').count()) >= 3, String(await page.locator('.field__error').count()));
+      await page.waitForFunction(() => document.querySelectorAll('.field__error').length >= 2);
+      t.check('empty register submit shows inline field errors', (await page.locator('.field__error').count()) >= 2, String(await page.locator('.field__error').count()));
+      t.check('register form has no email field', (await page.getByLabel('Email').count()) === 0);
       // Bad values.
       await page.getByLabel('Username').fill('bad name!');
-      await page.getByLabel('Email').fill('not-an-email');
-      await page.getByLabel('Password').fill('short');
+      await page.getByLabel('Password').fill('        ');
       await page.getByRole('button', { name: 'Create account', exact: true }).click();
       const errTexts = (await page.locator('.field__error').allInnerTexts()).join(' | ');
-      t.check('invalid username/email/password show field errors', /username|3|32/i.test(errTexts) && /email/i.test(errTexts) && /password|8/i.test(errTexts), errTexts.slice(0, 160));
+      t.check('invalid username/password show field errors', /username|3|32/i.test(errTexts) && /password|whitespace/i.test(errTexts), errTexts.slice(0, 160));
       await t.shot('register-errors');
       // Valid registration.
       await page.getByLabel('Username').fill(creds.username);
-      await page.getByLabel('Email').fill(creds.email);
       await page.getByLabel('Password').fill(creds.password);
       await page.getByRole('button', { name: 'Create account', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Test your KET words.' }).waitFor({ timeout: 15_000 });
       t.check('valid registration lands on Home', (await page.evaluate(() => location.hash)) === '#/', await page.evaluate(() => location.hash));
-      t.check('signed-in username is shown in the topbar', ((await page.locator('.account-name').innerText()) || '').trim() === creds.username, ((await page.locator('.account-name').innerText()) || '').trim());
+      t.check('signed-in username is shown in the topbar (first English letter capitalized)', ((await page.locator('.account-name').innerText()) || '').trim() === displayUsername(creds.username), ((await page.locator('.account-name').innerText()) || '').trim());
       const cookieVisible = await page.evaluate(() => document.cookie.includes('ket_session'));
       t.check('session cookie is HttpOnly (not readable from document.cookie)', !cookieVisible);
       await page.reload({ waitUntil: 'networkidle' });
       await page.getByRole('heading', { level: 1, name: 'Test your KET words.' }).waitFor({ timeout: 15_000 });
-      t.check('reload keeps the user signed in', ((await page.locator('.account-name').innerText()) || '').trim() === creds.username);
+      t.check('reload keeps the user signed in', ((await page.locator('.account-name').innerText()) || '').trim() === displayUsername(creds.username));
       await t.shot('home');
       // Account menu + auto-play switch + sign out.
       const panel = await openAccountMenu(page, creds.username);
       const panelText = (await panel.innerText()).replace(/\s+/g, ' ');
-      t.check('account panel shows username and email', panelText.includes(creds.username) && panelText.includes(creds.email), panelText.slice(0, 100));
-      t.check('account panel has the Auto-play audio and Background sound switches', (await panel.locator('input[type="checkbox"]').count()) === 2 && (await panel.getByRole('checkbox', { name: /Auto-play audio/i }).count()) === 1 && (await panel.getByRole('checkbox', { name: /Background sound/i }).count()) === 1);
+      t.check('account panel shows the username only (capitalized display name, no email)', panelText.includes(displayUsername(creds.username)) && !/email/i.test(panelText), panelText.slice(0, 100));
+      t.check('account panel has the current Auto-play/effects switches', (await panel.getByRole('checkbox', { name: /Auto-play audio/i }).count()) === 1 && (await panel.getByRole('checkbox', { name: /Sound effects/i }).count()) === 1);
       await panel.getByRole('button', { name: 'Sign out', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Welcome back.' }).waitFor({ timeout: 15_000 });
       t.check('Sign out returns to the login screen', (await page.evaluate(() => location.hash)).startsWith('#/login'), await page.evaluate(() => location.hash));
@@ -420,19 +422,19 @@ export const cases = [
       t.check('session is gone after Sign out (GET /api/auth/me -> 401)', me === 401, String(me));
       // Wrong password -> inline alert, no navigation.
       t.allowNetwork(/^401 POST .*\/api\/auth\/login$/);
-      await page.getByLabel(/Username or email/i).fill(creds.username);
+      await page.getByLabel(/^Username$/i).fill(creds.username);
       await page.getByLabel(/^Password$/i).fill('DefinitelyWrong!1');
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       const alert = page.locator('.form-alert[role="alert"]');
       await alert.waitFor({ timeout: 10_000 });
-      t.check('wrong password shows the form alert', /Incorrect username\/email or password/i.test((await alert.innerText()) || ''), ((await alert.innerText()) || '').slice(0, 100));
+      t.check('wrong password shows the form alert', /Incorrect username or password/i.test((await alert.innerText()) || ''), ((await alert.innerText()) || '').slice(0, 100));
       t.check('wrong password stays on #/login without app content', (await page.evaluate(() => location.hash)).startsWith('#/login') && (await page.locator('.hero').count()) === 0);
       await t.shot('login-alert');
       // Correct login.
       await page.getByLabel(/^Password$/i).fill(creds.password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Test your KET words.' }).waitFor({ timeout: 15_000 });
-      t.check('correct login lands on Home', ((await page.locator('.account-name').innerText()) || '').trim() === creds.username);
+      t.check('correct login lands on Home', ((await page.locator('.account-name').innerText()) || '').trim() === displayUsername(creds.username));
     },
   },
   {
@@ -484,7 +486,10 @@ export const cases = [
       t.check('Home has no daily-goal metric (only Explored, Learned, Accuracy)', JSON.stringify(Object.keys(homeMetrics.map)) === JSON.stringify(['Explored', 'Learned', 'Accuracy']), JSON.stringify(homeMetrics.map));
       await page.locator('.library-card').filter({ hasText: 'Unit Words' }).click();
       await page.getByRole('heading', { level: 1, name: 'Unit Words' }).waitFor({ timeout: 15_000 });
-      // Start a test directly from the whole-library launcher.
+      // Whole-library tests start from the library header's Quick test page.
+      await page.locator('.library-header__quick-test').click();
+      await page.getByRole('heading', { level: 1, name: 'Quick test · Unit Words' }).waitFor({ timeout: 15_000 });
+      await page.locator('.launcher').waitFor({ timeout: 15_000 });
       await page.locator('.launcher a.btn-primary').click();
       await waitQuizLoaded(page);
       await waitQuestion(page, 1);
