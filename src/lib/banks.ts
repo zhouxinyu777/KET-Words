@@ -22,6 +22,18 @@ export function groupPath(bank: BankId, groupId: string): string {
   return `/${bank}/${groupId}`;
 }
 
+/**
+ * Route for a test spanning all three libraries (units, topics, roots).
+ * The server pools every entry; the topbar shortcut uses 10 questions.
+ */
+export function allLibrariesTestPath(
+  mode: SessionMode,
+  count: RequestedCount = 10,
+  shuffle = true,
+): string {
+  return withShuffleParam(`/test/libraries/all/${mode}?count=${count}`, shuffle);
+}
+
 /** Dedicated whole-library test setup page for a library. */
 export function quickTestPath(bank: BankId): string {
   return `/quick-test/${bank}`;

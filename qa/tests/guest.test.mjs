@@ -1,4 +1,4 @@
-﻿// Shared guest account verification (t39 / R22, GUEST-01).
+// Shared guest account verification (t39 / R22, GUEST-01).
 //
 // Covers:
 //   - migration 003 creates exactly guest / guest@guest.com / 12345678 with a
@@ -226,8 +226,8 @@ test('[GUEST-01] hand re-running migration 003 and re-running the migration runn
     assert.equal(result.code, 0, `migrate rerun failed: ${result.stderr || result.stdout}`);
     assert.match(
       `${result.stdout}\n${result.stderr}`,
-      /0 migration\(s\) applied, 3 already applied/,
-      'the migration runner must report all 3 migrations already applied',
+      /0 migration\(s\) applied, 4 already applied/,
+      'the migration runner must report all 4 migrations already applied (including 004_libraries_scope)',
     );
     const afterRunner = guestRow();
     assert.deepEqual(afterRunner, before, 'migration runner rerun must leave the guest row untouched');
@@ -283,7 +283,7 @@ function scratchConfig(name) {
  * Create a fresh ket_words_test_<suffix> database migrated only through 002
  * (the app's schema_migrations bookkeeping is reproduced with the same
  * checksums as server/src/db/migrate.ts), then optionally insert a pre-existing
- * conflicting account. 003 is left pending.
+ * conflicting account. 003 (and 004_libraries_scope) are left pending.
  */
 function prepareScratchDb(name, extraSql) {
   const cfg = scratchConfig(name);
@@ -402,8 +402,19 @@ test('[GUEST-01] migration 003 applies once on a clean 001/002 database and late
     const first = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
     assert.equal(first.code, 0, `fresh 003 apply failed: ${first.stderr || first.stdout}`);
     assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 003_guest_account\.sql/);
-    assert.match(`${first.stdout}\n${first.stderr}`, /1 migration\(s\) applied, 2 already applied/);
+    // From a 001/002 database the runner now applies both pending migrations:
+    // 003_guest_account and 004_libraries_scope.
+    assert.match(`${first.stdout}\n${first.stderr}`, /2 migration\(s\) applied, 2 already applied/);
+    assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 004_libraries_scope\.sql/);
     assert.equal(scratchMigrationCount(cfg), 1, '003 recorded exactly once');
+    assert.equal(
+      sqlNumber(`SELECT COUNT(*) FROM schema_migrations WHERE version = '004_libraries_scope'`, {
+        database: cfg.db.name,
+        cfg,
+      }),
+      1,
+      '004 recorded exactly once',
+    );
     assert.equal(scratchUserCount(cfg), 1, 'only the guest row was added');
     const guest = readScratchUser(cfg, GUEST.id);
     assert.deepEqual(
@@ -432,7 +443,7 @@ test('[GUEST-01] migration 003 applies once on a clean 001/002 database and late
     const changed = readScratchUser(cfg, GUEST.id);
     const rerun = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
     assert.equal(rerun.code, 0, `rerun failed: ${rerun.stderr || rerun.stdout}`);
-    assert.match(`${rerun.stdout}\n${rerun.stderr}`, /0 migration\(s\) applied, 3 already applied/);
+    assert.match(`${rerun.stdout}\n${rerun.stderr}`, /0 migration\(s\) applied, 4 already applied/);
     assert.deepEqual(readScratchUser(cfg, GUEST.id), changed, 'rerun preserves the guest\'s later changes');
     assert.equal(scratchUserCount(cfg), 1, 'rerun does not add another guest');
   } finally {

@@ -38,7 +38,7 @@ Every non-2xx API response has one envelope:
 | 409 | `ALREADY_ANSWERED` | `(sessionId, entryId)` already answered; nothing changed |
 | 409 | `SESSION_NOT_ACTIVE` | Session already completed |
 | 409 | `NO_MISTAKES` | Tried to start a `mistakes` session with no active mistakes |
-| 409 | `EMPTY_SCOPE` | Defensive: the selected library/group has no entries |
+| 409 | `EMPTY_SCOPE` | Defensive: the selected library/group/all-libraries pool has no entries |
 | 413 | `PAYLOAD_TOO_LARGE` | Body exceeds the JSON limit |
 
 ## Authentication
@@ -320,6 +320,42 @@ Requires auth. Returns only the caller's data.
 - `dailyStats` is ascending by date and includes only days with answers.
 - **There is deliberately no day-streak data.** No `streak`, `dayStreak`, `practiceDays`, or similar key exists in any response or database column. The only streak is the per-entry `correctStreak` (2 consecutive correct = LEARNED).
 
+## GET `/api/ranking`
+
+Requires auth. Missing/invalid cookie -> `401 UNAUTHENTICATED`. No query
+parameters. Returns the Progress-page leaderboard across **all** libraries:
+
+```json
+{
+  "entries": [
+    { "rank": 1, "username": "alice", "learned": 12, "learning": 3, "isCurrentUser": false },
+    { "rank": 2, "username": "guest", "learned": 2, "learning": 0, "isCurrentUser": true }
+  ],
+  "currentUser": { "rank": 2, "username": "guest", "learned": 2, "learning": 0, "isCurrentUser": true },
+  "totalUsers": 17,
+  "topLimit": 10
+}
+```
+
+- Counts are per account and span all libraries: `learned` = the number of
+  `user_entry_progress` rows with `learned = 1`; `learning` = the number of rows
+  with `learned = 0` and `seen_count > 0`. An account with no progress has
+  `learned: 0, learning: 0`.
+- Every registered account is ranked, including the shared `guest` account.
+  `totalUsers` is the number of registered accounts.
+- Order: `learned` DESC, then `learning` DESC. Accounts with equal
+  (`learned`, `learning`) share a competition rank (for example 1, 2, 2, 4):
+  the rank is 1 + the number of accounts with strictly better counts. Username
+  (case-insensitive) and then user id order the displayed ties only; they never
+  change the rank.
+- `entries` is the top 10 in that order (`topLimit: 10`); ties at the cutoff are
+  resolved by the display order. `currentUser` is always the caller's own row,
+  even when the caller is outside the top 10, and may duplicate its `entries`
+  row. `isCurrentUser` is `true` only on the caller's row(s).
+- Each row has exactly the keys `rank`, `username`, `learned`, `learning`, and
+  `isCurrentUser`. Email and password/hash data are never returned.
+- Read-only: no progress, session, or account row is changed.
+
 ## GET `/api/mistakes`
 
 Requires auth. Returns the caller's **active** mistakes (newest `last_mistaken_at` first):
@@ -367,9 +403,9 @@ A session records a planned test and the answers submitted with its id. Its
 }
 ```
 
-- `scopeType`: `library` | `group` | `mistakes`.
-- `scopeId`: `"all"` for a library test, the group id for a group test, `"mistakes"` for a mistake re-test.
-- `plannedCount`: the resolved number of planned questions (`entryIds.length`) — the requested 10/20/30/50 for a library or 10/20/30 for a group, the pool size when smaller, or the full pool for All.
+- `scopeType`: `library` | `group` | `libraries` | `mistakes`.
+- `scopeId`: `"all"` for a library or all-libraries test, the group id for a group test, `"mistakes"` for a mistake re-test.
+- `plannedCount`: the resolved number of planned questions (`entryIds.length`) — the requested 10/20/30/50 for a library or all-libraries test or 10/20/30 for a group, the pool size when smaller, or the full pool for All.
 - `correct` / `total`: tracked answers so far (on completion, the final correct/answered counts).
 - `total` is **not** the planned count.
 
@@ -383,17 +419,19 @@ Unknown fields -> `400 VALIDATION_ERROR`.
 |---|---|---|---|---|---|
 | `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10`, `20`, `30`, or `50` only; `"all"`, `null`, missing -> 400 | all entries of the library; ordered New (unseen) -> Learning (seen, not learned) -> Learned. A numeric selection (10/20/30/50) fills New first, then Learning, then Learned, taking lower tiers only to reach the size; picks randomly within each tier, and selection does not depend on `shuffle`. Size = min(requested, pool size); saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true |
 | `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `30`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20/30 use the same New -> Learning -> Learned priority selection; All selects every entry and orders them New -> Learning -> Learned; saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true; size = min(requested, group size) or full group size |
+| `libraries` | must be absent or `null`; any non-null value -> 400 | must be absent or `null`; any non-null value -> 400 | same | `10`, `20`, `30`, or `50` only; missing/`"all"`/`null`/other -> 400 | one test over **all** entries of all three libraries (units, topics, roots). Same New -> Learning -> Learned tier priority and fill-to-requested-count behavior as `library`; picks randomly within each tier and size = min(requested, pool size). Saved order follows tier order, with each tier in source order when `shuffle` is false (source order = library order units, topics, roots, then entry order within each library) and randomized within its tier when true. Session row: `scope_type = 'libraries'`, `library_id = NULL`, `group_id = NULL`; the Session view has `scopeType: "libraries"`, `libraryId: null`, `groupId: null`, `scopeId: "all"` |
 | `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/numeric/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
 
 - `shuffle` (optional boolean): when `true`, the saved question order is
-  randomized **within each learning tier** for library/group sessions (for
-  group All, every entry is still included and tiers are never interleaved);
-  for mistakes it randomizes the whole pool. When omitted or `false`, the order
-  is deterministic (tier order then source order for library/group,
-  newest-first for mistakes). Shuffle never changes which entries are selected,
-  and never moves an entry into another tier. `entryIds` are already in question
-  order, so the client renders them as returned. The app sends `shuffle`
-  explicitly and defaults it to **On** in the UI.
+  randomized **within each learning tier** for library/group/all-libraries
+  sessions (for group All, every entry is still included and tiers are never
+  interleaved); for mistakes it randomizes the whole pool. When omitted or
+  `false`, the order is deterministic (tier order then source order for
+  library/group/all-libraries, newest-first for mistakes). Shuffle never changes
+  which entries are selected, and never moves an entry into another tier.
+  `entryIds` are already in question order, so the client renders them as
+  returned. The app sends `shuffle` explicitly and defaults it to **On** in the
+  UI.
 - Non-boolean `shuffle` values -> `400 VALIDATION_ERROR`.
 
 - Unknown library -> `404 LIBRARY_NOT_FOUND`; unknown group -> `404 GROUP_NOT_FOUND`.
@@ -428,7 +466,7 @@ Requires auth. No body required.
 
 1. `POST /api/auth/register` or `/api/auth/login` (cookie stored by the browser; `credentials: 'same-origin'` or `'include'` for the Vite proxy origin).
 2. `GET /api/auth/me` to restore the user, `autoPlayAudio`, and `defaultMode`; unauth -> show login/register.
-3. `GET /api/libraries` and `GET /api/libraries/:id` to load vocabulary; `GET /api/progress` / `GET /api/mistakes` for state.
+3. `GET /api/libraries` and `GET /api/libraries/:id` to load vocabulary; `GET /api/progress` / `GET /api/mistakes` for state; `GET /api/ranking` for the Progress-page leaderboard (top 10 plus the caller's own row).
 4. Start a test with `POST /api/sessions` (optionally with `shuffle: true`); build questions for the returned `entryIds` in that order — the server has already applied the shuffle.
 5. For each answered question call `POST /api/answers` once with `{ entryId, mode, answer, sessionId }`; use the response (`correct`, `progress.learned`, `progress.correctStreak`, `mistakeActive`) for feedback.
 6. `POST /api/sessions/:id/complete` after the last question, then refresh `GET /api/progress` (or update from responses).
@@ -440,7 +478,7 @@ Requires auth. No body required.
 - Sessions are revoked server-side on logout and on password change; expired `auth_sessions` rows are rejected by the lookup (`expires_at > now`).
 - There is no login rate limiter in this app; put a proxy/rate limit in front of a public deployment.
 - The vocabulary and health endpoints are public; every user-owned endpoint requires the session cookie.
-- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / `guest@guest.com` / password `12345678`); it adds no table, column, or endpoint. No table or column stores a day streak.
+- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / `guest@guest.com` / password `12345678`); it adds no table, column, or endpoint. `server/migrations/004_libraries_scope.sql` only replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` so `scope_type` may also be `libraries`; it adds no table or column. No table or column stores a day streak.
 
 ## Database migrations and runbook
 
@@ -454,6 +492,7 @@ command is run; the migrator creates the database when it is missing.
 | `001_initial_schema.sql` | Creates `libraries`, `groups`, `entries`, `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers`. |
 | `002_default_mode.sql` | Adds `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (utf8mb4 binary collation) plus the `chk_users_default_mode` CHECK constraint allowing only `en-zh`, `zh-en`, `spelling`, `mixed`. Adding the column with a default backfills every existing account to `en-zh`. |
 | `003_guest_account.sql` | Provisions the shared guest account: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, email `guest@guest.com`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. It only inserts that one row; no schema or API change. |
+| `004_libraries_scope.sql` | Replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` with one that also allows `scope_type = 'libraries'` (`library`, `group`, `libraries`, `mistakes`). `chk_sessions_scope_columns` already forces `group_id` to be NULL for non-group scopes, and the API forces `library_id` to be NULL for all-libraries sessions. No table, column, or row is added or changed. |
 
 Idempotency and safety:
 
@@ -479,6 +518,12 @@ Idempotency and safety:
   `users.uq_users_username`, `users.uq_users_email`, or `users.PRIMARY`. The
   migration is then not recorded, the runner exits non-zero, and no existing row
   is changed; resolve the conflict and rerun.
+- `004_libraries_scope.sql` is self-idempotent: it drops `chk_sessions_scope_type`
+  only when the constraint exists (`information_schema` guard) and then adds the
+  widened constraint under the same name. Running the file by hand again, or
+  re-running `pnpm db:migrate`, leaves the schema unchanged. It never deletes or
+  rewrites session rows, and existing `library`/`group`/`mistakes` sessions
+  remain valid.
 - `pnpm db:seed` upserts vocabulary from `src/data/generated.ts` and verifies
   3 libraries / 76 groups / 2,843 entries. It does not touch `users`, sessions,
   progress, or settings, so re-running it is safe and preserves every account's
@@ -531,6 +576,23 @@ If that migration fails with `Duplicate entry ... for key 'users.uq_users_userna
 reserved guest username, email, or id. The migration made no changes; rename or
 remove that conflicting account, then rerun `pnpm db:migrate`.
 
+All-libraries scope (`004_libraries_scope.sql`): on a database already at
+`001`-`003`, deploy the new server code and run `pnpm db:migrate`. Expected
+output: `Applied migration 004_libraries_scope.sql` and
+`1 migration(s) applied, 3 already applied`. Only the `test_sessions` scope CHECK
+constraint is replaced; no table, column, or row is added or changed. Verify:
+
+- `SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'chk_sessions_scope_type';`
+  -> includes `'library'`, `'group'`, `'libraries'`, `'mistakes'`.
+- `SELECT version FROM schema_migrations ORDER BY version;` -> includes
+  `004_libraries_scope`.
+- `POST /api/sessions` with
+  `{"scopeType":"libraries","mode":"en-zh","plannedCount":10}` -> `201` with
+  `scopeType: "libraries"`, `libraryId: null`, `scopeId: "all"`; the stored
+  `test_sessions` row has `scope_type = 'libraries'`, `library_id IS NULL`, and
+  `group_id IS NULL`.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 4 already applied`.
+
 Fresh database: run `pnpm db:setup` (or `pnpm db:migrate` then `pnpm db:seed`).
 The migrator creates the database when it is missing and both steps are
 idempotent. For an isolated test database run the same commands with
@@ -542,3 +604,12 @@ previous server code, then run
 `ALTER TABLE users DROP CHECK chk_users_default_mode; ALTER TABLE users DROP COLUMN default_mode; DELETE FROM schema_migrations WHERE version = '002_default_mode';`
 Dropping the column discards every account's saved default mode. Never roll
 back by resetting the database.
+
+Rolling back only the all-libraries scope (`004_libraries_scope.sql`): the
+endpoint and UI must stop creating `libraries` sessions first, then any rows
+with `scope_type = 'libraries'` must be deleted or re-scoped (they are ordinary
+session history; no progress lives on them). After that, replace
+`chk_sessions_scope_type` with the original 001 definition
+(`scope_type IN ('library', 'group', 'mistakes')`) and delete the
+`004_libraries_scope` row from `schema_migrations`. Existing `library`, `group`,
+and `mistakes` sessions, progress, and accounts are unaffected.

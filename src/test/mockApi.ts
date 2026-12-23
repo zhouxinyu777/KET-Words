@@ -2,7 +2,13 @@ import { vi } from 'vitest';
 import { GENERATED_VOCAB } from '../data/generated';
 import { getGloss } from '../lib/gloss';
 import { DEFAULT_TEST_MODE } from '../lib/modes';
-import type { LibraryDetail, LibrarySummary, User } from '../lib/api';
+import type {
+  LibraryDetail,
+  LibrarySummary,
+  RankingEntry,
+  RankingResponse,
+  User,
+} from '../lib/api';
 import { BANK_IDS, PRACTICE_MODES } from '../types';
 import type {
   BankId,
@@ -59,6 +65,18 @@ export interface MockAccount {
   user: User;
 }
 
+/**
+ * Extra ranking totals for learners other than the signed-in account.
+ * A seed matching an account (case-insensitive) overrides that account's
+ * totals; an unmatched seed adds a learner row. The signed-in user's own
+ * totals always come from their live progress (`entries`/answers).
+ */
+export interface MockRankingSeed {
+  username: string;
+  learned: number;
+  learning: number;
+}
+
 export interface MockFailure {
   method: string;
   pathPrefix: string;
@@ -83,6 +101,8 @@ export interface MockApiOptions {
   sessions?: SessionRecord[];
   /** Entry ids that start as active mistakes. */
   mistakes?: string[];
+  /** Optional ranking totals for other learners; see MockRankingSeed. */
+  ranking?: MockRankingSeed[];
   /** Optional one-shot failure consumed by the first matching request. */
   failure?: MockFailure;
 }
@@ -251,6 +271,14 @@ function shuffleIds(ids: readonly string[]): string[] {
   return copy;
 }
 
+function compareUsernames(a: string, b: string): number {
+  const left = a.toLowerCase();
+  const right = b.toLowerCase();
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+const RANKING_TOP_LIMIT = 10;
+
 /**
  * In-memory stand-in for the MySQL/Express backend, wired into `fetch` so
  * component tests exercise the real API client, AuthProvider, route guards,
@@ -267,10 +295,12 @@ export class MockApi {
   calls: ApiCall[] = [];
   private failure: MockFailure | null = null;
   private sessionAnswers = new Map<string, Set<string>>();
+  private rankingSeeds: MockRankingSeed[];
   private counter = 0;
 
   constructor(options: MockApiOptions = {}) {
     this.failure = options.failure ?? null;
+    this.rankingSeeds = (options.ranking ?? []).map((seed) => ({ ...seed }));
     this.currentUser = options.user ?? null;
     this.accounts = [...(options.accounts ?? [])];
     // Mirror the backend migration: the shared guest account always exists
@@ -417,6 +447,116 @@ export class MockApi {
     return result.sort((a, b) => b.lastMistakenAt.localeCompare(a.lastMistakenAt));
   }
 
+  /**
+   * Mirrors GET /api/ranking: every account (including guest), competition
+   * ranks over learned then learning totals, top 10 plus the caller's row.
+   */
+  rankingResponse(): RankingResponse {
+    interface RankedRow {
+      id: string;
+      username: string;
+      learned: number;
+      learning: number;
+    }
+
+    const rows = new Map<string, RankedRow>();
+    for (const account of this.accounts) {
+      rows.set(account.user.id, {
+        id: account.user.id,
+        username: account.user.username,
+        learned: 0,
+        learning: 0,
+      });
+    }
+    for (const seed of this.rankingSeeds) {
+      // A seed for the signed-in username is ignored: their totals are live.
+      if (
+        this.currentUser &&
+        seed.username.toLowerCase() === this.currentUser.username.toLowerCase()
+      ) {
+        continue;
+      }
+      const existing = [...rows.values()].find(
+        (row) => row.username.toLowerCase() === seed.username.toLowerCase(),
+      );
+      if (existing) {
+        existing.learned = seed.learned;
+        existing.learning = seed.learning;
+      } else {
+        const id = `ranking-seed:${seed.username.toLowerCase()}`;
+        rows.set(id, {
+          id,
+          username: seed.username,
+          learned: seed.learned,
+          learning: seed.learning,
+        });
+      }
+    }
+
+    const currentId = this.currentUser?.id;
+    if (this.currentUser) {
+      let current = rows.get(this.currentUser.id);
+      if (!current) {
+        // A signed-in user does not need a credentials row in the mock.
+        current = {
+          id: this.currentUser.id,
+          username: this.currentUser.username,
+          learned: 0,
+          learning: 0,
+        };
+        rows.set(current.id, current);
+      }
+      // The caller's totals always come from live progress, never a seed.
+      let learned = 0;
+      let learning = 0;
+      for (const row of Object.values(this.entries)) {
+        if (row.seen <= 0) continue;
+        if (row.learned) learned += 1;
+        else learning += 1;
+      }
+      current.learned = learned;
+      current.learning = learning;
+    }
+
+    const sorted = [...rows.values()].sort(
+      (a, b) =>
+        b.learned - a.learned ||
+        b.learning - a.learning ||
+        compareUsernames(a.username, b.username) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    );
+
+    let rank = 0;
+    let previousLearned: number | null = null;
+    let previousLearning: number | null = null;
+    const ranked = sorted.map((row, index) => {
+      if (row.learned !== previousLearned || row.learning !== previousLearning) {
+        rank = index + 1;
+        previousLearned = row.learned;
+        previousLearning = row.learning;
+      }
+      return { ...row, rank };
+    });
+
+    const toEntry = (row: (typeof ranked)[number]): RankingEntry => ({
+      rank: row.rank,
+      username: row.username,
+      learned: row.learned,
+      learning: row.learning,
+      isCurrentUser: row.id === currentId,
+    });
+
+    const current = ranked.find((row) => row.id === currentId);
+    if (!current) throw new Error('Mock ranking request without a signed-in user.');
+
+    return {
+      entries: ranked.slice(0, RANKING_TOP_LIMIT).map(toEntry),
+      currentUser: toEntry(current),
+      totalUsers: ranked.length,
+      topLimit: RANKING_TOP_LIMIT,
+    };
+  }
+
   private async handleRequest(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(rawUrl, 'http://localhost');
@@ -551,12 +691,15 @@ export class MockApi {
       return { status: 200, body: { user: this.currentUser } };
     }
 
-    // ---- Progress & mistakes ----
+    // ---- Progress, mistakes & ranking ----
     if (path === '/api/progress' && method === 'GET') {
       return { status: 200, body: this.progressResponse() };
     }
     if (path === '/api/mistakes' && method === 'GET') {
       return { status: 200, body: { mistakes: this.mistakesResponse() } };
+    }
+    if (path === '/api/ranking' && method === 'GET') {
+      return { status: 200, body: this.rankingResponse() };
     }
 
     // ---- Sessions ----
@@ -652,6 +795,52 @@ export class MockApi {
       resolvedLibraryId = libraryId;
       resolvedGroupId = groupId;
       scopeId = groupId;
+    } else if (scopeType === 'libraries') {
+      if (libraryId !== undefined && libraryId !== null) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          {
+            field: 'libraryId',
+            message: "libraryId must be absent or null when scopeType is 'libraries'.",
+          },
+        ]);
+      }
+      if (groupId !== undefined && groupId !== null) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          {
+            field: 'groupId',
+            message: "groupId must be absent or null when scopeType is 'libraries'.",
+          },
+        ]);
+      }
+      if (!(planned === 10 || planned === 20 || planned === 30 || planned === 50)) {
+        return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
+          {
+            field: 'plannedCount',
+            message: 'plannedCount must be 10, 20, 30, or 50 when scopeType is libraries.',
+          },
+        ]);
+      }
+      // Tier 0 = New, 1 = Learning, 2 = Learned, in catalogue order
+      // (units, then topics, then roots). Fill New first, then Learning, then
+      // Learned; shuffle only changes the saved order, never the tiers.
+      const tiers: [Entry[], Entry[], Entry[]] = [[], [], []];
+      for (const entry of ALL_ENTRIES) {
+        const row = this.entries[entry.id];
+        const tier = row?.learned ? 2 : (row?.seen ?? 0) > 0 ? 1 : 0;
+        tiers[tier].push(entry);
+      }
+      let remaining = Math.min(planned, ALL_ENTRIES.length);
+      const picked: Entry[] = [];
+      for (const tier of tiers) {
+        if (remaining === 0) break;
+        const chosen = tier.slice(0, remaining);
+        picked.push(...chosen);
+        remaining -= chosen.length;
+      }
+      entryIds = picked.map((entry) => entry.id);
+      resolvedLibraryId = null;
+      resolvedGroupId = null;
+      scopeId = 'all';
     } else if (scopeType === 'mistakes') {
       if (!(planned === 'all' || planned === null)) {
         return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
@@ -671,7 +860,7 @@ export class MockApi {
       scopeId = 'mistakes';
     } else {
       return errorResponse(400, 'VALIDATION_ERROR', 'Request validation failed.', [
-        { field: 'scopeType', message: 'scopeType must be library, group, or mistakes.' },
+        { field: 'scopeType', message: 'scopeType must be library, group, libraries, or mistakes.' },
       ]);
     }
 

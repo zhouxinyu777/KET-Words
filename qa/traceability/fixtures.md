@@ -201,14 +201,21 @@ newest first.
 - DB: `users.password_hash` bcrypt (`$2a$`/`$2b$`, 60 chars); `auth_sessions` rows
   (id, user_id, expires_at).
 
-## Database tables (from `server/migrations/001_initial_schema.sql` + `002_default_mode.sql` + `003_guest_account.sql`)
+## Database tables (from `server/migrations/001_initial_schema.sql` + `002_default_mode.sql` + `003_guest_account.sql` + `004_libraries_scope.sql`)
 
 Migration 003 (v9 shared guest account) adds **no table or column**: it only inserts the
-single guest row documented above via `INSERT … SELECT … WHERE NOT EXISTS`. The
-`schema_migrations` table therefore records `001_initial_schema`, `002_default_mode`, and
-`003_guest_account` (3 rows on a fresh DB). Conflict and idempotency fixtures are
+single guest row documented above via `INSERT … SELECT … WHERE NOT EXISTS`.
+Migration 004 (v10 all-libraries test scope) also adds **no table or column**: it only
+replaces the `chk_sessions_scope_type` CHECK on `test_sessions` so `scope_type` may be
+`library`, `group`, `libraries`, or `mistakes`; `library_id`/`group_id` stay NULL for
+`libraries` sessions (`chk_sessions_scope_columns` forces `group_id` NULL for non-group
+scopes, and the API enforces NULL ids for the scope). The `schema_migrations` table
+therefore records `001_initial_schema`, `002_default_mode`, `003_guest_account` and
+`004_libraries_scope` (4 rows on a fresh DB). Conflict and idempotency fixtures are
 verified on isolated `ket_words_test_guest*` scratch databases in `qa/tests/guest.test.mjs`
-(created from 001+002 only and dropped afterwards).
+(created from 001+002 only and dropped afterwards); from such a DB the runner applies
+003 and 004 (2 applied, 2 already applied). All-libraries sessions and the ranking
+fixtures live in `qa/tests/all-libraries.test.mjs` and `qa/tests/ranking.test.mjs`.
 
 Migration 002 (v4 default test mode) adds `users.default_mode VARCHAR(16) NOT NULL
 DEFAULT 'en-zh'` (utf8mb4 / utf8mb4_bin) plus the named CHECK
@@ -253,9 +260,11 @@ streak is the per-entry `correct_streak` (surfaced as `correctStreak`). `user_da
   无法开始本次测试。/ 目前没有待复习的错题。/ 数据库暂时无法连接，请稍后重试。/
   用户名/邮箱或密码不正确，请重试。/ 该邮箱已被注册。
 - Default-mode fixtures: fresh account `defaultMode:"en-zh"`; account select
-  `#account-default-mode` (label `Default test mode` / `默认测试模式`); Start test href
-  `#/test/units/all/<mode>?count=10`; library launcher `#/test/units/all/<mode>?count=10`;
-  group launcher `#/test/units/unit-01/<mode>?count=10|20|all`; Mistakes re-test
+  `#account-default-mode` (label `Default test mode` / `默认测试模式`); topbar Start test
+  href `#/test/libraries/all/<mode>?count=10` (v10 R23: all-libraries test, verified by
+  ALL-03; the old `#/test/units/all/<mode>?count=10` topbar expectation is SUPERSEDED by
+  ALL-03); library launcher `#/test/units/all/<mode>?count=10` (unchanged, distinct from the
+  topbar); group launcher `#/test/units/unit-01/<mode>?count=10|20|all`; Mistakes re-test
   `#/test/mistakes/all/<mode>`. The UI sends `PATCH /api/auth/settings` with only
   `{defaultMode}` when the select changes. Library titles/descriptions are localized UI copy
   (translated through the `banks` dictionary in Chinese mode); group titles and

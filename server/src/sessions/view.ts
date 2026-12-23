@@ -2,9 +2,9 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { jsonStringArray, toIsoOrNull, toIsoString } from '../db/values.ts';
 import type { SessionMode } from '../types.ts';
 
-export type SessionScopeType = 'library' | 'group' | 'mistakes';
+export type SessionScopeType = 'library' | 'group' | 'libraries' | 'mistakes';
 export type SessionStatus = 'active' | 'completed';
-export const SESSION_SCOPE_TYPES = ['library', 'group', 'mistakes'] as const;
+export const SESSION_SCOPE_TYPES = ['library', 'group', 'libraries', 'mistakes'] as const;
 
 export interface SessionRow extends RowDataPacket {
   id: string;
@@ -27,7 +27,7 @@ export interface SessionView {
   id: string;
   libraryId: string | null;
   scopeType: SessionScopeType;
-  /** "all" for a whole-library test, the group id for a group test, "mistakes" for a mistake re-test. */
+  /** "all" for a whole-library or all-libraries test, the group id for a group test, "mistakes" for a mistake re-test. */
   scopeId: string;
   groupId: string | null;
   mode: SessionMode;
@@ -48,7 +48,7 @@ export const SESSION_COLUMNS =
 
 export function scopeIdFor(row: Pick<SessionRow, 'scope_type' | 'group_id'>): string {
   if (row.scope_type === 'group') return row.group_id ?? '';
-  if (row.scope_type === 'library') return 'all';
+  if (row.scope_type === 'library' || row.scope_type === 'libraries') return 'all';
   return 'mistakes';
 }
 

@@ -72,6 +72,28 @@ export interface AnswerResult {
 
 export type PlannedCount = 10 | 20 | 30 | 50 | 'all' | null;
 
+/** One public row of GET /api/ranking (never contains an email or credentials). */
+export interface RankingEntry {
+  rank: number;
+  username: string;
+  learned: number;
+  learning: number;
+  /** The server flags the caller's row; the UI also matches on username. */
+  isCurrentUser?: boolean;
+}
+
+/**
+ * Global ranking over all libraries. `entries` holds the top `topLimit`
+ * learners, while `currentUser` is always the caller's row and may duplicate
+ * one of the top rows when the caller is inside the top list.
+ */
+export interface RankingResponse {
+  entries: RankingEntry[];
+  currentUser: RankingEntry;
+  totalUsers: number;
+  topLimit: number;
+}
+
 export interface CreateSessionInput {
   scopeType: SessionScopeType;
   libraryId?: BankId;
@@ -319,6 +341,10 @@ export const api = {
   async getMistakes(signal?: AbortSignal): Promise<MistakeRecord[]> {
     const data = await request<{ mistakes: MistakeRecord[] }>('/api/mistakes', { signal });
     return data.mistakes;
+  },
+
+  async getRanking(signal?: AbortSignal): Promise<RankingResponse> {
+    return request<RankingResponse>('/api/ranking', { signal });
   },
 
   async answer(input: AnswerInput): Promise<AnswerResult> {

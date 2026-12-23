@@ -12,6 +12,7 @@ import { createHealthRouter } from './routes/health.ts';
 import { createLibrariesRouter } from './routes/libraries.ts';
 import { createMistakesRouter } from './routes/mistakes.ts';
 import { createProgressRouter } from './routes/progress.ts';
+import { createRankingRouter } from './routes/ranking.ts';
 import { createSessionsRouter } from './routes/sessions.ts';
 
 export interface CreateAppOptions {
@@ -29,6 +30,7 @@ export interface CreateAppOptions {
  *   /api/auth/*            register, login, logout, me, settings, change-password
  *   /api/answers           answer one question (auth; server-side evaluation)
  *   /api/progress          per-entry progress, summary, mode/daily stats, sessions (auth)
+ *   /api/ranking           top 10 users by learned/learning counts plus the caller (auth)
  *   /api/mistakes          active mistakes (auth)
  *   /api/sessions          start/list/complete test sessions (auth)
  *   /api/*                 JSON 404 (never the SPA shell)
@@ -65,6 +67,7 @@ export function createApp({ config, pool, logger = console }: CreateAppOptions):
   app.use('/api/auth', createAuthRouter(pool, config));
   app.use('/api/answers', createAnswersRouter(pool, config));
   app.use('/api/progress', createProgressRouter(pool, config));
+  app.use('/api/ranking', createRankingRouter(pool, config));
   app.use('/api/mistakes', createMistakesRouter(pool, config));
   app.use('/api/sessions', createSessionsRouter(pool, config));
 

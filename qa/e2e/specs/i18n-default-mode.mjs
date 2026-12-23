@@ -911,8 +911,8 @@ export const cases = [
       await page.getByRole('heading', { level: 1, name: 'Test your KET words.' }).waitFor({ timeout: 15_000 });
       const startHref = await topbarStartHref(page);
       t.check(
-        'topbar Start test honors the account default: #/test/units/all/en-zh?count=10',
-        startHref.includes('/test/units/all/en-zh?count=10'),
+        'topbar Start test honors the account default: #/test/libraries/all/en-zh?count=10 (v10 all-libraries; ALL-03)',
+        startHref.includes('/test/libraries/all/en-zh?count=10'),
         startHref,
       );
 
@@ -1057,7 +1057,7 @@ export const cases = [
       t.check(
         'before any change: launcher + topbar Start test use en-zh',
         li.selectedMode.includes('Meaning match') && li.href.includes('/test/units/unit-01/en-zh?count=10') &&
-          (await topbarStartHref(page)).includes('/test/units/all/en-zh?count=10'),
+          (await topbarStartHref(page)).includes('/test/libraries/all/en-zh?count=10'),
         JSON.stringify({ launcherHref: li.href, topbarHref: await topbarStartHref(page) }),
       );
 
@@ -1074,7 +1074,7 @@ export const cases = [
       t.check(
         'after selecting Word recall (live, no reload): launcher selects Word recall + zh-en link; topbar Start test swaps to zh-en',
         li.selectedMode.includes('Word recall') && li.href.includes('/test/units/unit-01/zh-en?count=10') &&
-          (await topbarStartHref(page)).includes('/test/units/all/zh-en?count=10'),
+          (await topbarStartHref(page)).includes('/test/libraries/all/zh-en?count=10'),
         JSON.stringify({ launcherHref: li.href, topbarHref: await topbarStartHref(page) }),
       );
 
@@ -1085,7 +1085,7 @@ export const cases = [
       t.check(
         'select Spelling: launcher + topbar follow live (spelling), API defaultMode spelling',
         li.selectedMode.includes('Spelling') && li.href.includes('/test/units/unit-01/spelling?count=10') &&
-          (await topbarStartHref(page)).includes('/test/units/all/spelling?count=10') &&
+          (await topbarStartHref(page)).includes('/test/libraries/all/spelling?count=10') &&
           (await t.api.get('/api/auth/me')).body.user.defaultMode === 'spelling',
         JSON.stringify({ launcherHref: li.href, topbarHref: await topbarStartHref(page) }),
       );
@@ -1097,7 +1097,7 @@ export const cases = [
       t.check(
         'select Mixed challenge: launcher + topbar follow live (mixed), API defaultMode mixed',
         li.selectedMode.includes('Mixed challenge') && li.href.includes('/test/units/unit-01/mixed?count=10') &&
-          (await topbarStartHref(page)).includes('/test/units/all/mixed?count=10') &&
+          (await topbarStartHref(page)).includes('/test/libraries/all/mixed?count=10') &&
           (await t.api.get('/api/auth/me')).body.user.defaultMode === 'mixed',
         JSON.stringify({ launcherHref: li.href, topbarHref: await topbarStartHref(page) }),
       );
@@ -1110,7 +1110,7 @@ export const cases = [
       t.check(
         'select Meaning match again: launcher + topbar return to en-zh live',
         li.selectedMode.includes('Meaning match') && li.href.includes('/test/units/unit-01/en-zh?count=10') &&
-          (await topbarStartHref(page)).includes('/test/units/all/en-zh?count=10'),
+          (await topbarStartHref(page)).includes('/test/libraries/all/en-zh?count=10'),
         JSON.stringify({ launcherHref: li.href, topbarHref: await topbarStartHref(page) }),
       );
       await chooseDefaultMode(page, 'spelling');
@@ -1150,7 +1150,7 @@ export const cases = [
       t.check(
         'override wins while mounted: account default becomes mixed (topbar follows) but the launcher stays Word recall/zh-en',
         li.selectedMode.includes('Word recall') && li.href.includes('/test/units/unit-01/zh-en?count=10') &&
-          (await topbarStartHref(page)).includes('/test/units/all/mixed?count=10') &&
+          (await topbarStartHref(page)).includes('/test/libraries/all/mixed?count=10') &&
           (await t.api.get('/api/auth/me')).body.user.defaultMode === 'mixed',
         JSON.stringify({ launcherHref: li.href, topbarHref: await topbarStartHref(page), selected: li.selectedMode.slice(0, 30) }),
       );
@@ -1199,7 +1199,7 @@ export const cases = [
       t.check(
         'after UI sign out + sign in: select and launcher still use the stored default mixed',
         selectAfterRelogin === 'mixed' && li.selectedMode.includes('Mixed challenge') &&
-          (await topbarStartHref(page)).includes('/test/units/all/mixed?count=10'),
+          (await topbarStartHref(page)).includes('/test/libraries/all/mixed?count=10'),
         JSON.stringify({ select: selectAfterRelogin, launcherHref: li.href, topbarHref: await topbarStartHref(page) }),
       );
       await page.keyboard.press('Escape');
@@ -1223,7 +1223,7 @@ export const cases = [
       t.check(
         'fresh browser context (same account): persisted default mixed is restored from the server (select + Start test)',
         (await fresh.locator('#account-default-mode').inputValue()) === 'mixed' &&
-          ((await fresh.locator('.main-toolbar a.btn-primary').getAttribute('href')) || '').includes('/test/units/all/mixed?count=10'),
+          ((await fresh.locator('.main-toolbar a.btn-primary').getAttribute('href')) || '').includes('/test/libraries/all/mixed?count=10'),
         JSON.stringify({ select: await fresh.locator('#account-default-mode').inputValue(), href: await fresh.locator('.main-toolbar a.btn-primary').getAttribute('href') }),
       );
     },

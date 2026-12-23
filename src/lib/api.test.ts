@@ -184,6 +184,27 @@ describe('typed API client', () => {
       plannedCount: 'all',
     });
 
+    await api.createSession({
+      scopeType: 'libraries',
+      mode: 'en-zh',
+      plannedCount: 20,
+      shuffle: true,
+    });
+    call = lastCall(fetchMock);
+    expect(call.url).toBe('/api/sessions');
+    // An all-libraries session never carries a libraryId or groupId.
+    expect(JSON.parse(String(call.init.body))).toEqual({
+      scopeType: 'libraries',
+      mode: 'en-zh',
+      plannedCount: 20,
+      shuffle: true,
+    });
+
+    await api.getRanking();
+    call = lastCall(fetchMock);
+    expect(call.url).toBe('/api/ranking');
+    expect(call.init.method).toBe('GET');
+
     await api.answer({ entryId: 'units:unit-01:able', mode: 'en-zh', answer: 'adj 有能力的' });
     call = lastCall(fetchMock);
     expect(call.url).toBe('/api/answers');

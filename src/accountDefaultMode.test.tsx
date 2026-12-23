@@ -115,7 +115,7 @@ describe('account default test mode', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
 
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/en-zh?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/en-zh?count=10');
     await openAccountMenu(user, 'new_learner');
     const select = screen.getByLabelText('Default test mode');
     expect(select).toHaveValue('en-zh');
@@ -145,7 +145,7 @@ describe('account default test mode', () => {
     const { mockApi, user } = setup('/', { user: legacy as unknown as User });
     await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
 
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/en-zh?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/en-zh?count=10');
     await openAccountMenu(user);
     const select = screen.getByLabelText('Default test mode');
     expect(select).toHaveValue('en-zh');
@@ -167,7 +167,7 @@ describe('account default test mode', () => {
 
       expect(topbarStartLink()).toHaveAttribute(
         'href',
-        `/test/units/all/${mode}?count=10`,
+        `/test/libraries/all/${mode}?count=10`,
       );
       // The whole-library builder now lives on its own setup page.
       expect(screen.getByRole('link', { name: 'Quick test' })).toHaveAttribute(
@@ -192,7 +192,7 @@ describe('account default test mode', () => {
       await screen.findByRole('heading', { level: 1, name: 'Learning a Language' });
       expect(topbarStartLink()).toHaveAttribute(
         'href',
-        `/test/units/all/${mode}?count=10`,
+        `/test/libraries/all/${mode}?count=10`,
       );
       expect(modeButton(MODE_NAMES[mode])).toHaveAttribute('aria-pressed', 'true');
       expect(launcherStartLink()).toHaveAttribute(
@@ -210,7 +210,7 @@ describe('account default test mode', () => {
       );
       expect(topbarStartLink()).toHaveAttribute(
         'href',
-        `/test/units/all/${mode}?count=10`,
+        `/test/libraries/all/${mode}?count=10`,
       );
       mistakes.unmount();
     },
@@ -232,7 +232,7 @@ describe('account default test mode', () => {
     expect(select).toBeEnabled();
     expect(mockApi.currentUser?.defaultMode).toBe('zh-en');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/zh-en?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/zh-en?count=10');
     expect(launcherStartLink()).toHaveAttribute('href', '/test/units/all/zh-en?count=10');
     expect(modeButton('Word recall')).toHaveAttribute('aria-pressed', 'true');
     expect(modeButton('Meaning match')).toHaveAttribute('aria-pressed', 'false');
@@ -240,7 +240,7 @@ describe('account default test mode', () => {
     // Still overridable for the current test without touching the account default.
     await user.click(modeButton('Mixed challenge'));
     expect(launcherStartLink()).toHaveAttribute('href', '/test/units/all/mixed?count=10');
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/zh-en?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/zh-en?count=10');
     expect(settingsCalls(mockApi)).toHaveLength(1);
 
     await openAccountMenu(user);
@@ -268,7 +268,7 @@ describe('account default test mode', () => {
     // Reload against the same persisted server state (the launcher page).
     const second = renderApp('/quick-test/units');
     await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/spelling?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/spelling?count=10');
     expect(modeButton('Spelling')).toHaveAttribute('aria-pressed', 'true');
     await openAccountMenu(second.user);
     expect(screen.getByLabelText('Default test mode')).toHaveValue('spelling');
@@ -281,7 +281,7 @@ describe('account default test mode', () => {
     await second.user.click(screen.getByRole('button', { name: 'Sign in' }));
     await screen.findByRole('heading', { level: 1, name: 'Quick test · Unit Words' });
 
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/spelling?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/spelling?count=10');
     expect(modeButton('Spelling')).toHaveAttribute('aria-pressed', 'true');
     await openAccountMenu(second.user);
     expect(screen.getByLabelText('Default test mode')).toHaveValue('spelling');
@@ -310,7 +310,7 @@ describe('account default test mode', () => {
     await waitFor(() => expect(select).toHaveValue('en-zh'));
     expect(select).toBeEnabled();
     expect(mockApi.currentUser?.defaultMode).toBe('en-zh');
-    expect(topbarStartLink()).toHaveAttribute('href', '/test/units/all/en-zh?count=10');
+    expect(topbarStartLink()).toHaveAttribute('href', '/test/libraries/all/en-zh?count=10');
     expect(launcherStartLink()).toHaveAttribute('href', '/test/units/all/en-zh?count=10');
     expect(modeButton('Meaning match')).toHaveAttribute('aria-pressed', 'true');
     expect(settingsCalls(mockApi)).toHaveLength(1);
@@ -418,7 +418,7 @@ describe('account default test mode', () => {
     const topbar = screen.getByRole('navigation', { name: '主导航' });
     expect(within(topbar).getByRole('link', { name: '开始测试' })).toHaveAttribute(
       'href',
-      '/test/units/all/spelling?count=10',
+      '/test/libraries/all/spelling?count=10',
     );
     expect(screen.getByRole('button', { name: /^拼写/ })).toHaveAttribute(
       'aria-pressed',

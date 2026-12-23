@@ -16,6 +16,7 @@ import {
 } from '../lib/stats';
 import { DailyProgressChart } from '../components/DailyProgressChart';
 import { Gloss } from '../components/Gloss';
+import { RankingCard } from '../components/RankingCard';
 import { StreakPips } from '../components/ProgressUi';
 import { LearnedSummary } from '../components/LearnedSummary';
 import { Metric } from '../components/Metric';
@@ -39,7 +40,12 @@ export function ProgressPage() {
     .filter((mistake) => activeBank === undefined || mistake.entry.bank === activeBank)
     .slice(0, 6);
   const visibleSessions = progress.sessions
-    .filter((session) => activeBank === undefined || session.libraryId === activeBank)
+    .filter(
+      (session) =>
+        activeBank === undefined ||
+        // All-libraries tests are global; only the All libraries view lists them.
+        (session.scopeType !== 'libraries' && session.libraryId === activeBank),
+    )
     .slice(0, 6);
 
   return (
@@ -95,6 +101,9 @@ export function ProgressPage() {
           endDate={progress.summary.today.date}
         />
       </section>
+
+      {/* Global over all libraries: deliberately outside the bank-filtered sections. */}
+      <RankingCard />
 
       <div className="progress-grid">
         <section className="dash-card" aria-labelledby="learned-heading">

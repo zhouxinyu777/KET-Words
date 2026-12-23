@@ -21,8 +21,9 @@ test('[R18] server/API.md documents library 10/20/30/50, group 10/20/30/all/null
   // Group allow-list, including 30 and the All markers.
   assert.match(api, /`10`, `20`, `30`, `"all"`, or `null` \(`null`\/`"all"` = every entry in the group\); missing\/other -> 400/);
   assert.match(api, /10\/20\/30 use the same New -> Learning -> Learned priority selection/);
-  // Resolved count wording and min(requested, available).
-  assert.match(api, /requested 10\/20\/30\/50 for a library or 10\/20\/30 for a group/);
+  // Resolved count wording and min(requested, available). Since 004 the wording
+  // covers library and all-libraries tests (10/20/30/50) and groups (10/20/30).
+  assert.match(api, /requested 10\/20\/30\/50 for a library or all-libraries test or 10\/20\/30 for a group/);
   assert.match(api, /Size = min\(requested, pool size\)/);
   assert.match(api, /size = min\(requested, group size\)/);
   // Mistakes stay all/null-only.
@@ -30,6 +31,35 @@ test('[R18] server/API.md documents library 10/20/30/50, group 10/20/30/all/null
   // The doc must not still claim the old 10/20-only library rule.
   assert.doesNotMatch(api, /must be 10 or 20 when scopeType is library/);
   assert.doesNotMatch(api, /whole-library[^\n]*10\/20 only/);
+});
+
+test('[R23/R24] server/API.md documents the all-libraries scope, migration 004 and the ranking contract', () => {
+  const api = read('server', 'API.md');
+  // All-libraries scope in the session table and rules.
+  assert.match(api, /`scopeType`: `library` \| `group` \| `libraries` \| `mistakes`/);
+  assert.match(api, /`scopeId`: `"all"` for a library or all-libraries test/);
+  assert.match(api, /`libraries` \| must be absent or `null`; any non-null value -> 400/);
+  assert.match(api, /one test over \*\*all\*\* entries of all three libraries \(units, topics, roots\)/);
+  assert.match(api, /Session row: `scope_type = 'libraries'`, `library_id = NULL`, `group_id = NULL`/);
+  assert.match(api, /`10`, `20`, `30`, or `50` only; missing\/`"all"`\/`null`\/other -> 400/);
+  // Migration 004 docs and source.
+  assert.match(api, /004_libraries_scope\.sql/);
+  assert.match(api, /chk_sessions_scope_type/);
+  const migration = read('server', 'migrations', '004_libraries_scope.sql');
+  assert.match(migration, /CHECK \(`scope_type` IN \(''library'', ''group'', ''libraries'', ''mistakes''\)\)/);
+  assert.match(migration, /DROP CHECK `chk_sessions_scope_type`/);
+  assert.match(migration, /ADD CONSTRAINT `chk_sessions_scope_type`/);
+  // Ranking endpoint documentation.
+  assert.match(api, /## GET `\/api\/ranking`/);
+  assert.match(api, /Requires auth\. Missing\/invalid cookie -> `401 UNAUTHENTICATED`/);
+  assert.match(api, /Every registered account is ranked, including the shared `guest` account/);
+  assert.match(api, /`learned` DESC, then `learning` DESC/);
+  assert.match(api, /share a competition rank \(for example 1, 2, 2, 4\)/);
+  assert.match(api, /`entries` is the top 10 in that order \(`topLimit: 10`\)/);
+  assert.match(api, /`currentUser` is always the caller's own row/);
+  assert.match(api, /Email and password\/hash data are never returned/);
+  assert.match(api, /Each row has exactly the keys `rank`, `username`, `learned`, `learning`, and\s+`isCurrentUser`/);
+  assert.match(api, /Read-only: no progress, session, or account row is changed/);
 });
 
 test('[R22] guest migration docs and source stay INSERT-only and document shared credentials/idempotency/conflicts', () => {

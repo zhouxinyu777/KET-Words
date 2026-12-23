@@ -3,7 +3,7 @@ import { BookOpen, ChartColumn, Globe2, House, ListChecks, Puzzle } from 'lucide
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
-import { testPath } from '../lib/banks';
+import { allLibrariesTestPath } from '../lib/banks';
 import { normalizeDefaultMode } from '../lib/modes';
 import { AccountMenu } from './AccountMenu';
 import { Brand } from './Brand';
@@ -42,8 +42,8 @@ function mobileNavClass({ isActive }: { isActive: boolean }) {
 export function Layout() {
   const { m } = useI18n();
   const { user } = useAuth();
-  // The global Start test shortcut launches with the account's default mode.
-  const startTestPath = testPath('units', 'all', normalizeDefaultMode(user?.defaultMode), 10);
+  // The global Start test shortcut draws from every library with the account's default mode.
+  const startTestPath = allLibrariesTestPath(normalizeDefaultMode(user?.defaultMode), 10);
 
   return (
     <div className="app-shell">

@@ -1319,13 +1319,19 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
 - Evidence: check log, screenshots `ui-10-*`.
 
 ### UI-11 — Fresh account default test mode en-zh drives select, Start test, launchers and Mistakes re-test; per-test override wins for that test only (R12)
-- Type: Browser (desktop + mobile). Priority: P0.
+- Type: Browser (desktop + mobile). Priority: P0. **Legacy browser case (not re-run since v7).**
+  v10 (R23) note: the topbar `Start test` shortcut now opens an all-libraries test
+  (`#/test/libraries/all/<mode>?count=10`), verified without a browser by ALL-03 (t46). The
+  old topbar expectation `#/test/units/all/en-zh?count=10` is **SUPERSEDED by ALL-03**. The
+  library-launcher URLs in this case (`#/test/units/all/...`) are unchanged and are distinct
+  from the topbar shortcut.
 - Steps: 1. `GET /api/auth/me` → 6-key User JSON with `defaultMode: "en-zh"`. 2. Home
-  topbar Start test href `#/test/units/all/en-zh?count=10`. 3. Account menu: labelled
+  topbar Start test href `#/test/libraries/all/en-zh?count=10` (v10 R23; the old
+  `#/test/units/all/en-zh?count=10` topbar expectation is SUPERSEDED by ALL-03). 3. Account menu: labelled
   Default test mode select, options `en-zh/zh-en/spelling/mixed` labelled Meaning
   match/Word recall/Spelling/Mixed challenge, value en-zh, aria-describedby hint. 4.
-  Library launcher: Meaning match selected, href `#/test/units/all/en-zh?count=10`,
-  counts 10/20 only in v7 (v9 R18: 10/20/30/50). 5. Group launcher: Meaning match selected, href
+  Library launcher (not the topbar; URL unchanged): Meaning match selected, href
+  `#/test/units/all/en-zh?count=10`, counts 10/20 only in v7 (v9 R18: 10/20/30/50). 5. Group launcher: Meaning match selected, href
   `#/test/units/unit-01/en-zh?count=10`, counts 10/20/All in v7 (v9 R18: 10/20/30/All); All → `?count=all` + English
   hint; 20 → `?count=20`. 6. Per-test override: choose Spelling → selected, link
   `.../spelling?count=20`; `/api/auth/me` and the account select stay en-zh; reload →
@@ -1338,7 +1344,11 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
 - Evidence: check log, screenshots `ui-11-*`.
 
 ### UI-12 — Account-menu default mode change: PATCH {defaultMode} only, live updates for all four modes, override wins until reload, persistence across reload/re-login/fresh session (R12)
-- Type: Browser (desktop + mobile). Priority: P0.
+- Type: Browser (desktop + mobile). Priority: P0. **Legacy browser case (not re-run since v7).**
+  v10 (R23) note: the topbar `Start test` href now follows the all-libraries route
+  (`#/test/libraries/all/<mode>?count=10`); its default-mode behavior is verified without a
+  browser by ALL-03 (t46) and the old topbar URL expectation is **SUPERSEDED by ALL-03**.
+  Library-launcher URLs remain `#/test/units/all/<mode>?count=10`.
 - Steps: 1. Seed one active mistake; on the group page launcher and topbar Start test
   start at en-zh. 2. Via the account select choose Word recall → exactly one PATCH
   request with body `{defaultMode:"zh-en"}` (no other key), `/api/auth/me` persists;
@@ -1346,7 +1356,7 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   (`{defaultMode:"spelling"}`), Mixed challenge (`{defaultMode:"mixed"}`) and Meaning
   match (`{defaultMode:"en-zh"}`) — each time launcher selected state/href and topbar
   href follow live and `/me` matches. 4. Choose spelling; reload `/units` → library
-  launcher Spelling selected + `#/test/units/all/spelling?count=10` (counts 10/20 in v7; v9 R18: 10/20/30/50);
+  launcher (not the topbar) Spelling selected + `#/test/units/all/spelling?count=10` (counts 10/20 in v7; v9 R18: 10/20/30/50);
   reload `/mistakes` → Spelling selected + `#/test/mistakes/all/spelling`. 5. Group
   launcher at the stored spelling default; click Word recall override; change the
   account default to mixed via the select → launcher stays Word recall/zh-en (override
@@ -1355,8 +1365,9 @@ plus the v4 addenda in `qa/reports/api.md` / `qa/reports/e2e.md`.
   `{defaultMode}` only; `autoPlayAudio` stayed false. 7. Reload → select mixed,
   launcher Mixed challenge. Screenshot account menu. Sign out + sign in through the
   UI → select and launcher still mixed, topbar href mixed. 8. Fresh API login + fresh
-  browser context (new session, no stored preference) → account select mixed and Start
-  test href `#/test/units/all/mixed?count=10` restored from the server. No overflow.
+  browser context (new session, no stored preference) → account select mixed and topbar
+  Start test href `#/test/libraries/all/mixed?count=10` restored from the server (v10 R23;
+  the old `#/test/units/all/mixed?count=10` topbar expectation is SUPERSEDED by ALL-03). No overflow.
 - Expected: the setting is server-persisted per user, UI updates immediately, all four
   modes work, overrides remain per-test, and the value survives reload, re-login and a
   new session.
@@ -2172,17 +2183,18 @@ Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
    the other's and a third session's `/api/progress`; restore defaults. 4. Hand-run the
    003 SQL after setting the guest's autoPlayAudio=true/defaultMode=spelling → row
    unchanged (settings preserved), user count unchanged; re-run `pnpm db:migrate` →
-   exit 0 "0 migration(s) applied, 3 already applied", row unchanged, 003 still once;
-   restore defaults. 5. Register attempts with username guest/Guest or email
+   exit 0 "0 migration(s) applied, 4 already applied" (v10 adds 004_libraries_scope),
+   row unchanged, 003 still once; restore defaults. 5. Register attempts with username guest/Guest or email
    guest@guest.com/GUEST@GUEST.COM → 409 USERNAME_TAKEN/EMAIL_TAKEN, no new user.
    6. Scratch DBs migrated only through 001/002: pre-existing account with username
    "Guest", with email "GUEST@guest.com", or using the reserved id → `pnpm db:migrate`
    exits non-zero naming 003 and uq_users_username / uq_users_email / PRIMARY, does not
    record 003, leaves the existing row byte-identical (auto_play_audio=1, zh-en), and
-   inserts no guest row. 7. Scratch clean DB → migrate applies 003 once
-   ("1 migration(s) applied, 2 already applied"), guest row exact + bcrypt valid; after
-   changing guest settings in SQL, rerun reports "0 migration(s) applied, 3 already
-   applied" and preserves the changes and single user. 8. Migration SQL is INSERT-only
+   inserts no guest row. 7. Scratch clean DB → migrate applies 003 and 004 once each
+   ("2 migration(s) applied, 2 already applied"; v10 adds 004_libraries_scope), guest row
+   exact + bcrypt valid; after changing guest settings in SQL, rerun reports "0
+   migration(s) applied, 4 already applied" and preserves the changes and single user.
+   8. Migration SQL is INSERT-only
    (`INSERT … SELECT … WHERE NOT EXISTS`), no ALTER/CREATE/DROP/UPDATE/DELETE; docs
    describe credentials/idempotency/conflict/no schema change.
 - Expected: the shared guest is provisioned once and safely, authenticates by username
@@ -2249,3 +2261,190 @@ Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
   real-device checks and the two low observations (O1 product i18n test flake, O2
   library cap not directly observable with seeded data) are listed in
   `qa/reports/t36-v9-corrections.md`.
+
+---
+
+## v10 addendum (t44/t45/t46) — all-libraries topbar Start test, migration 004 and the global Progress ranking (R23–R24)
+
+The v10 features are verified **without browser automation**: API/DB via
+`qa/tests/all-libraries.test.mjs` and `qa/tests/ranking.test.mjs` against the real
+backend and isolated `ket_words_test`; frontend via
+`qa/frontend/t46-libraries-ranking.test.tsx` (Vitest/jsdom + the product MockApi);
+plus the product Vitest/typecheck/build gate. No Playwright/Chromium/e2e run, no
+screenshot refresh, no `docs/**` or product edits by QA, no commit. Residual real-device
+checks (visual placement of the Ranking card in a real browser, actual ranking against a
+production-size account list) are noted in `qa/reports/t46-libraries-ranking.md`.
+
+### ALL-01 — All-libraries session scope: 10/20/30/50 from the union, tier fill, catalogue order, tier-local shuffle and validation (R23)
+- Type: API/DB (Node test + real backend + `ket_words_test`). Priority: P0.
+- Steps: 1. Fresh account: `POST /api/sessions` with `{scopeType:"libraries", mode:"en-zh",
+  plannedCount:10|20|30|50, shuffle:false}` returns 201 with Session keys, `scopeType:"libraries"`,
+  `libraryId:null`, `groupId:null`, `scopeId:"all"`, `plannedCount` equal to the request,
+  unique `entryIds` of that size, all inside the 2,843-entry union and saved in whole-catalogue
+  source order (units, then topics, then roots; selection itself is random within the New
+  tier, matching the library/group rule). The stored row has `scope_type='libraries'`,
+  NULL `library_id`/`group_id`, `planned_count` and `JSON_LENGTH(entry_ids)` = N. The same
+  request with `shuffle:true` also returns N unique union entries in a shuffled order
+  (selection is random within the New tier); at the staged 10 boundary below the selected
+  set is identical and only its order changes. 2. All four modes
+  (`en-zh`, `zh-en`, `spelling`, `mixed`) are accepted for the scope; explicit
+  `libraryId:null, groupId:null` behaves like absent ids. 3. Staged progress (6 New = 2
+  zero-seen rows + 4 with no row, 4 Learning, 2,833 Learned): 10 = all 6 New + all 4
+  Learning in source order (exact boundary); 20/30/50 = 6 New + 4 Learning + 10/20/40
+  Learned in source order with `shuffle:false`; with `shuffle:true` New stays first,
+  Learning second, Learned last, and 10 keeps the same set. A repeated 20 request keeps
+  the tier order. 4. Validation: `plannedCount` 5, 0, -1, 21, 25, 40, 51, 1000, 10.5, 30.5,
+  "10"/"20"/"30"/"50", "all", null, true, [], {}, missing; non-null `libraryId`
+  ("units", "topics", "roots", "", 33 chars, 5, {}, []) and `groupId` ("unit-01", "topic-05",
+  "prefixes", "", 101 chars, 5, {}, []); both ids; modes "en", "EN-ZH", "zh", "mixed ",
+  "", "listening", 5, null, missing; scopes "all", "libraries ", "unit", "LIBRARIES", "",
+  5, null, missing; unknown field `library_id` — all 400 `VALIDATION_ERROR` naming the
+  field, and no session row is created. Unauthenticated POST → 401 UNAUTHENTICATED, no
+  row. A valid request immediately afterwards creates exactly one session.
+- Expected: the all-libraries scope draws from the 2,843-entry union with the same tier
+  priority and count rules as a library, stores NULL ids, and rejects every invalid
+  payload atomically.
+- Evidence: `qa/tests/all-libraries.test.mjs` (`[ALL-01]` two tests), logs
+  `qa/artifacts/t46-*`.
+
+### ALL-02 — Migration 004 CHECK constraint and unchanged library/group/mistakes behavior (R23)
+- Type: API/DB + direct MySQL constraint checks. Priority: P0.
+- Steps: 1. `schema_migrations` records `004_libraries_scope` exactly once with a sha-256
+  checksum. 2. `information_schema.CHECK_CONSTRAINTS` (joined to `test_sessions` for
+  `chk_sessions_scope_type`) contains `'library'`, `'group'`, `'libraries'` and
+  `'mistakes'`; `chk_sessions_scope_columns` still exists and mentions `group_id`.
+  3. Raw insert of a throwaway `libraries` session (NULL ids) succeeds; raw insert with
+  `scope_type='all'` fails `chk_sessions_scope_type`; updating the valid row to `bogus`
+  fails the same CHECK; inserting `libraries` with `group_id='prefixes'` fails
+  `chk_sessions_scope_columns`; the throwaway rows are removed. 4. Library 10/20/30/50
+  remain scoped to `units` with `scopeId:"all"`; library `all`/null/25/40 are rejected.
+  Group 10/20/30/all still work (`prefixes` all = 19, `scopeId:"prefixes"`); group
+  50/25/"bogus" are rejected. Mistakes with no active mistakes → 409 NO_MISTAKES; after
+  one wrong answer the re-test carries that entry with NULL library/group and
+  `scopeId:"mistakes"`.
+- Expected: 004 widens only the scope-type CHECK and all pre-existing scopes/counts behave
+  exactly as before.
+- Evidence: `qa/tests/all-libraries.test.mjs` (`[ALL-02]` two tests);
+  `qa/tests/data.test.mjs` and `qa/tests/guest.test.mjs` / `qa/tests/default-mode.test.mjs`
+  updated for the fourth migration; logs `qa/artifacts/t46-*`.
+
+### ALL-03 — Topbar Start test and all-libraries quiz route / Progress session label (R23)
+- Type: Vitest/jsdom (real app + MockApi) (no browser). Priority: P0/P1.
+- Steps: 1. Home at `/` for each account `defaultMode` (`en-zh`, `zh-en`, `spelling`,
+  `mixed`): the `Primary navigation` region's `Start test` link href is
+  `/test/libraries/all/<mode>?count=10`. 2. `/test/libraries/all/en-zh?count=10&shuffle=0`
+  renders `Question 1 of 10`, posts exactly one session with body
+  `{scopeType:"libraries",mode:"en-zh",plannedCount:10,shuffle:false}` (no `libraryId` or
+  `groupId`), creates a `libraries`/`all` session with NULL ids whose 10 entry ids all
+  resolve in the generated catalogue, renders the first planned session entry as the first
+  question, shows the `All libraries` scope label and the `Exit test and return to Home`
+  link to `/`, and never renders `Mistakes re-test`. 3. `/test/libraries/all/spelling?count=20|30|50`
+  posts the matching plannedCount with `shuffle:true` and `Question 1 of N`. 4. `count=all`
+  and `count=25` fall back to 10; `/test/libraries/unit-01/en-zh` redirects Home and posts
+  nothing; a legacy `/test/units/all/en-zh` remains a `library`/`units` session and shows
+  no `All libraries` label. 5. `/progress` with one completed `libraries` session and one
+  completed session per bank: default All libraries filter lists all; the Units filter
+  hides the all-libraries row while keeping All units; the Topics filter hides it while
+  keeping All topics; returning to All libraries shows it again; the session label is
+  never `Mistakes re-test`.
+- Expected: the topbar launches the all-libraries round in the account's default mode,
+  the quiz sends the libraries payload and labels/exits correctly, and Progress shows the
+  session globally only under the All libraries filter.
+- Evidence: `qa/frontend/t46-libraries-ranking.test.tsx` (`[ALL-03]` five tests), product
+  `src/App.test.tsx`; logs `qa/artifacts/t46-*`.
+
+### RANK-01 — GET /api/ranking: authentication, counts, order, competition ties, top 10, currentUser, totalUsers, guest/zero-progress accounts and no credentials (R24)
+- Type: API/DB (Node test + real backend + `ket_words_test`). Priority: P0.
+- Steps: 1. Anonymous GET → 401 UNAUTHENTICATED with no `entries`/`currentUser`/
+  `totalUsers`; an invalid cookie → 401; a logged-out real session → 401. 2. Create 13
+  accounts and stage 13 (learned, learning) pairs that include tie groups inside and
+  outside the top 10 (260/4, 250/3, 240/3, 230/5, 230/5, 230/1, 220/2, 220/2, 210/6,
+  210/0, 200/3, 200/3, 190/1). Recompute the expected ranking from MySQL
+  (`users LEFT JOIN` aggregated `user_entry_progress`) and compare each caller's whole
+  response deep-equal: response keys, 10-entry top 10, `currentUser`, `totalUsers` =
+  `COUNT(*) users` = DB-derived total > 10, `topLimit:10`, and row keys exactly
+  `rank`, `username`, `learned`, `learning`, `isCurrentUser`. 3. Tie/rank assertions:
+  identical counts share a rank, the next distinct count skips a rank (D/E → F, K/L → M),
+  ordering is learned DESC then learning DESC and equal-count rows are username-ordered
+  (case-insensitive), and only the caller's row is flagged (`isCurrentUser` once inside
+  the top 10, none in `entries` when outside). 4. Caller outside the top 10 (M): `entries`
+  is the global top 10 with no current row, `currentUser` carries M's rank > 10, counts
+  190/1 and `isCurrentUser:true`; tied K/L outside the top 10 both see the shared rank.
+  5. Counts equal `GET /api/progress` (`summary.learned`/`summary.learning`) for M
+  (190/1) and A (260/4). 6. The shared guest logs in with guest/12345678 and receives its
+  own DB-derived row (`currentUser.username:"guest"`, `totalUsers` unchanged). 7. No key
+  in the response matches email/password/hash, the JSON contains no `@` or fixture
+  password, and each row has exactly the five allowed keys. 8. A brand-new account with no
+  progress has 0/0 and its DB-derived rank; after staging one zero-seen progress row it
+  still reports 0/0 (progress counts it as New). 9. Row counts for users,
+  `user_entry_progress`, `test_sessions` and `test_session_answers` are identical before
+  and after all ranking GETs.
+- Expected: ranking is authenticated, global over every account, competition-ranked with
+  the documented order and cutoff, always returns the caller's row and the total, matches
+  progress, exposes no credentials, and writes nothing.
+- Evidence: `qa/tests/ranking.test.mjs` (`[RANK-01]` three tests), logs
+  `qa/artifacts/t46-*`.
+
+### RANK-02 — Progress ranking card states, rank/total, top-10 table, highlight, outside-top-10 row, ties, capitalization, EN/ZH, accessibility, no email, bank-filter independence and MockApi (R24)
+- Type: Vitest/jsdom (real app + MockApi) + direct MockApi checks (no browser). Priority: P0/P1.
+- Steps: 1. Loading: gate `GET /api/ranking`; Progress renders a `region` named `Ranking`
+  with a level-2 heading, a `role=status` `aria-live=polite` message `Loading the
+  ranking…`, no `Your rank` and no table; releasing the request shows `Your rank`, `5
+  learners`, the table, and exactly one ranking call. 2. Error/retry: a 500 for
+  `/api/ranking` renders a `role=alert` with `We couldn't load the ranking.` and the
+  localized server error, no table/rank; `Try again` recovers to the table with two total
+  calls. 3. Populated (Alice 2/1 from live entries; seeds Bob 5/0, Carol 3/1, Dave 2/3;
+  Guest 0/0): focus shows `#4 of 5`, Alice, Learned 2 / Learning 1; meta shows `5
+  learners`; the table has the caption `Learners ranked by learned and learning words
+  across all libraries`, scoped column headers Rank/Learner/Learned/Learning, six rows
+  in order Bob #1 5/0, Carol #2 3/1, Dave #3 2/3, Alice #4 2/1, Guest #5 0/0; every row
+  has a scoped rowheader; Alice's row alone has `aria-current="true"`, `is-current` and
+  the `You` badge; no tfoot; names render as Bob/Carol/Dave/Guest/Alice; the page
+  contains no `alice@example.com`, no `guest@guest.com` and no `@`. Clicking the Units
+  filter keeps the whole global table and `of 5` and does not refetch. 4. Outside top 10
+  (12 seeded learners 50..39/0; Alice and Guest 0/0): focus `#13 of 14`, `14 learners`,
+  tbody has exactly 10 rows (Learner01..Learner10; no Learner11, no Alice) with no
+  current flag, a tfoot contains `Outside the top 10` and Alice's current row `#13 0 0`
+  with `You`, and the whole table has exactly one `aria-current="true"`. Switching to
+  中文 shows `排行榜`, `我的排名`, `共 14 人`, `共 14 位学习者`, `未进入前 10 名`, `我`
+  and the Chinese caption, and switching back to EN restores `Outside the top 10`
+  without refetching. 5. Ties (seeds zoe/amy/ben 4/2, cara 4/1; Alice and Guest 0/0):
+  rows are Amy #1, Ben #1, Zoe #1, Cara #4, Alice #5, Guest #5; only Alice is current;
+  no tfoot (inside the top 10). 6. Chinese copy in the populated state (seeded via
+  `ket-words:language`): region `排行榜`, heading `排行榜`, meta `共 5 位学习者`, focus
+  `我的排名`, `共 5 人`, `#4`, Alice, Chinese caption and column headers 排名/学习者/
+  已学会/学习中, Alice's row `#4 2 1` with `我`, no English leftovers, no `@`; clicking
+  EN re-translates live to `Ranking`/`Your rank`/`5 learners` with one ranking call.
+  7. MockApi: ranking includes the caller and guest, ignores a seed for the caller,
+  shares ranks, orders ties by username, returns the top 10 plus `currentUser`, totals
+  4/14 with the expected ranks (3, 13), follows live progress, and contains no `@`.
+  8. MockApi `POST /api/sessions` with `scopeType:"libraries"`: 10/20/30/50 create
+  `libraries`/`all` sessions with NULL ids and valid pooled entry ids; non-null
+  library/group ids, 25/"all"/null/missing counts, bad mode and bad scope return 400
+  VALIDATION_ERROR naming the field and create no session; explicit null ids are
+  accepted; shuffle keeps the same 10-entry set in a different order.
+- Expected: the Progress card is accessible, localized, privacy-safe, global and
+  independent of the bank filter, and the MockApi used by the QA harness mirrors the
+  backend's all-libraries and ranking behavior.
+- Evidence: `qa/frontend/t46-libraries-ranking.test.tsx` (`[RANK-02]` eight tests),
+  product `src/ranking.test.tsx`, logs `qa/artifacts/t46-*`.
+
+### v10 verification run (t46)
+- API/DB suite: `node qa/tools/run-api-tests.mjs` → **15 test files / 76 tests, 76 pass,
+  0 fail**; `ket_words` unchanged before/after (runner snapshot); targeted run of the new
+  and updated files 31/31 pass. `qa/artifacts/t46-api-final.txt`.
+- QA frontend suite: `pnpm exec vitest run --config qa/frontend/vitest.config.ts` → **9
+  files / 157 tests pass** (`t46-libraries-ranking.test.tsx` 13 tests: `[ALL-03]` ×5,
+  `[RANK-02]` ×8). `qa/artifacts/t46-qa-frontend-final.txt`.
+- Product `pnpm test`: **18 files / 223 tests pass**; `pnpm typecheck` exit 0; `pnpm build`
+  exit 0 (`index-DQfTwQkG.css` 104.25 kB / `index-CReRVEVp.js` 432.22 kB).
+- Plan: `node qa/tools/check-plan.mjs` → **24/24 requirements, 114 cases, E01–E35, PLAN
+  CHECK PASS**; `node qa/tools/check-guards.mjs` → **GUARDS PASS (28 checks)**.
+- The baseline API run before QA's changes was 13 files / 68 tests with 5 stale-expectation
+  failures caused by migration 004 (DATA-01, DATA-09, the R18 API.md wording test and two
+  GUEST-01 migration-count assertions); those QA-owned tests were updated and now pass.
+  No product defect was found. Low observations (MockApi deterministic first-N selection vs
+  backend random-within-tier selection; trimmed session mode/scope strings) are recorded in
+  `qa/reports/t46-libraries-ranking.md`.
+- No Playwright/Chromium/e2e run, no screenshot refresh, no product (`src/**`, `server/**`,
+  `README.md`, `docs/**`) edits by QA, no commit; `ket_words` unchanged (runner snapshot).

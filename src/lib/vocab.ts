@@ -86,9 +86,10 @@ export class VocabStore {
 
   /** Title shown for a completed test session (recent tests, results). */
   getSessionScopeLabel(session: SessionRecord, messages: Messages = en): string {
-    if (session.scopeType === 'mistakes' || session.libraryId === null) {
-      return messages.mistakes.retestLabel;
-    }
+    if (session.scopeType === 'mistakes') return messages.mistakes.retestLabel;
+    if (session.scopeType === 'libraries') return messages.quiz.allLibrariesScope;
+    // Legacy mistake rows may predate scopeType and only carry a null library.
+    if (session.libraryId === null) return messages.mistakes.retestLabel;
     if (session.scopeType === 'library') {
       return messages.banks[session.libraryId].allScopeTitle;
     }

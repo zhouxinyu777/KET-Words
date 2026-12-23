@@ -202,9 +202,18 @@ describe('VocabStore built from API payloads', () => {
       groupId: null,
       mode: 'spelling',
     };
+    const allLibrariesSession: SessionRecord = {
+      ...base,
+      libraryId: null,
+      scopeType: 'libraries',
+      scopeId: 'all',
+      groupId: null,
+      mode: 'en-zh',
+    };
 
     expect(apiStore.getSessionScopeLabel(librarySession)).toBe('All units');
     expect(apiStore.getSessionScopeLabel(groupSession)).toBe('Unit 01');
     expect(apiStore.getSessionScopeLabel(mistakesSession)).toBe('Mistakes re-test');
+    expect(apiStore.getSessionScopeLabel(allLibrariesSession)).toBe('All libraries');
   });
 });

@@ -2,6 +2,31 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **t46 addendum (2026-12-23 — independent verification of the all-libraries Start test and
+> the Progress ranking, R23/R24, no Playwright):** API/DB adds
+> `qa/tests/all-libraries.test.mjs` (4 tests: `[ALL-01]` ×2 — libraries scope 10/20/30/50 from
+> the 2,843-entry union, tier fill, catalogue source order, tier-local shuffle, DB row and
+> validation; `[ALL-02]` ×2 — migration 004 CHECK via information_schema + raw SQL, and
+> unchanged library/group/mistakes sessions) and `qa/tests/ranking.test.mjs` (3 `[RANK-01]`
+> tests — 401, DB-derived ranking comparison for 13 staged accounts, learned/learning order,
+> competition ties, top-10 cutoff, currentUser inside/outside, guest, zero-progress,
+> totalUsers, counts equal `/api/progress`, no email/password/hash, read-only). The full API
+> suite is **15 files / 76 tests pass** against the real backend + `ket_words_test`, with
+> `ket_words` unchanged. QA frontend adds `qa/frontend/t46-libraries-ranking.test.tsx`
+> (13 tests: `[ALL-03]` ×5 — topbar href for every default mode, quiz POST payload/labels/
+> exit/counts/fallback, Progress session label + All-libraries-filter visibility;
+> `[RANK-02]` ×8 — loading/error/retry/populated, rank/total, top-10 table, highlight,
+> outside-top-10 tfoot, ties, EN/ZH live switch, accessibility, no email, bank-filter
+> independence, MockApi libraries/ranking behavior). Final QA frontend suite **9 files /
+> 157 tests pass**; product `pnpm test` **18 files / 223 tests pass**; `pnpm typecheck` and
+> `pnpm build` exit 0; plan **24/24 requirements, 114 cases, E01–E35**; guards **28 checks**.
+> Stale QA expectations for migration 004 were fixed in `qa/tests/data.test.mjs`,
+> `default-mode.test.mjs`, `guest.test.mjs` and `docs-contract.test.mjs`; traceability
+> (R23/R24, E34/E35, ALL-01…03, RANK-01…02) and `qa/tests/README.md` are updated. No product
+> defects found; low observations (MockApi deterministic first-N selection vs backend
+> random-within-tier selection; trimmed session mode/scope strings) are in
+> `qa/reports/t46-libraries-ranking.md`; evidence in `qa/artifacts/t46-*`.
+>
 > **t41 addendum (2026-12-22 — independent verification of t40 F1/F3 + F2 traceability
 > cleanup, no Playwright):** `qa/frontend/t41-quick-test-copy.test.tsx` (4 tests) renders
 > `/quick-test/units|topics|roots` in EN and ZH with the real app + MockApi and proves the
@@ -129,8 +154,8 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **Compact quiz follow-up (2026-12-21):** the quiz prompt's POS/instruction meta line was removed (no `.prompt-meta`, `.prompt-hint`, `.pos-tag`), and correct/wrong feedback is now a fixed floating `.feedback` card (no `.feedback-slot` reserved height; click-through background, clickable OK button). Unit tests, QA traceability, UI-02/UI-03/UI-10 and ANS-01/ANS-02 assertions, and screenshots were updated to match; the browser suite remains **61 runs / 911 checks**.
 
-- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 17
-  requirements + 27 edge cases mapped to case IDs.
+- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 24
+  requirements + 35 edge cases mapped to case IDs.
 - **[traceability/acceptance-test-plan.md](traceability/acceptance-test-plan.md)** — the
   executable test plan (every case: type, priority, steps, expected result, evidence).
 - **[traceability/fixtures.md](traceability/fixtures.md)** — users, entries, groups,
@@ -207,7 +232,7 @@ dev dependency, `playwright-core` (pinned in `qa/package.json` + `qa/pnpm-lock.y
 | `qa\qa.cmd db-reset --reseed` | `… --reseed` | Keep DB, re-run migrate + seed |
 | `qa\qa.cmd guards` | `node qa\tools\check-guards.mjs` | Isolation guard self-test |
 | `qa\qa.cmd plan` | `node qa\tools\check-plan.mjs` | Validate matrix/plan consistency |
-| — | `pnpm exec vitest run --config qa/frontend/vitest.config.ts` | QA-owned frontend jsdom + source/CSS static checks (v7 t26/t27 + v8 t31; no browser) |
+| — | `pnpm exec vitest run --config qa/frontend/vitest.config.ts` | QA-owned frontend jsdom + source/CSS static checks (v7 t26/t27 + v8 t31 + v10 t46; no browser) |
 | `qa\qa.cmd smoke` | `node qa\tools\smoke.mjs` | Smoke a running QA backend on 3101 |
 | `qa\qa.cmd api-tests` | `node qa\tools\run-api-tests.mjs` | API/DB suite (t7) |
 | `qa\qa.cmd e2e` | `node qa\e2e\run-e2e.mjs` | Browser/visual suite (t8; needs `pnpm build` + clean DB; auto-starts/stops the QA backend on 3101) |
@@ -242,7 +267,7 @@ Flags go directly after the command (no `--` separator): `.\qa\qa.cmd e2e --filt
 # Isolation guard self-test only:
 .\qa\qa.cmd guards
 
-# Validate the plan documents (R1-R17, case IDs, edge cases, referenced files):
+# Validate the plan documents (R1-R24, case IDs, edge cases, referenced files):
 .\qa\qa.cmd plan
 
 # API/DB acceptance suite (t7; no tests exist yet -> exits 1 with a clear message):

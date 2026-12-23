@@ -24,6 +24,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { BANK_IDS } from '../types';
 import type { BankId, Entry, PracticeMode, SessionMode, SessionRecord } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -288,9 +289,14 @@ function ComboCelebration({ m, streak }: { m: Messages; streak: number }) {
   );
 }
 
+/** Which server scope a round covers. Bank scopes also carry a bank id. */
+type QuizScope = 'bank' | 'libraries' | 'mistakes';
+
 interface QuizSessionProps {
-  /** null for a mistakes re-test (entries can span libraries). */
+  /** null for scopes that span libraries (all-libraries tests and mistakes re-tests). */
   bank: BankId | null;
+  /** Explicit scope kind so an all-libraries round is never treated as a mistakes re-test. */
+  scope: QuizScope;
   scopeId: string;
   mode: SessionMode;
   requestedCount: RequestedCount;
@@ -311,34 +317,50 @@ type StartState =
 
 /**
  * Starts a server session (POST /api/sessions), then builds the round from the
- * planned `entryIds` in question order. Group scopes can request all entries;
- * mistakes re-tests always ask for every active mistake.
+ * planned `entryIds` in question order. Group scopes can request all entries,
+ * all-libraries tests pool every bank, and mistakes re-tests always ask for
+ * every active mistake.
  */
-function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessionProps) {
+function QuizSession({ bank, scope, scopeId, mode, requestedCount, shuffle }: QuizSessionProps) {
   const { m, formatError } = useI18n();
-  const isMistakes = bank === null || scopeId === 'mistakes';
+  const isMistakes = scope === 'mistakes';
+  const isAllLibraries = scope === 'libraries';
   const { store } = useVocab();
   const { expireSession } = useAuth();
-  const group = bank !== null && scopeId !== 'all' ? store.getGroupInfo(bank, scopeId) : undefined;
-  const scopeEntries = bank ? store.getScopeEntries(bank, scopeId) : store.allEntries;
-  const bankEntries = bank ? store.bankEntries[bank] : store.allEntries;
+  const group =
+    scope === 'bank' && bank !== null && scopeId !== 'all'
+      ? store.getGroupInfo(bank, scopeId)
+      : undefined;
+  const scopeEntries = isMistakes
+    ? store.allEntries
+    : isAllLibraries
+      ? store.allEntries
+      : bank
+        ? store.getScopeEntries(bank, scopeId)
+        : store.allEntries;
+  const bankEntries = scope === 'bank' && bank ? store.bankEntries[bank] : store.allEntries;
   const scopeLabel = isMistakes
     ? m.mistakes.retestLabel
-    : bank
-      ? store.getScopeLabel(bank, scopeId, m)
-      : m.mistakes.retestLabel;
+    : isAllLibraries
+      ? m.quiz.allLibrariesScope
+      : bank
+        ? store.getScopeLabel(bank, scopeId, m)
+        : m.mistakes.retestLabel;
   const toneBank: BankId = bank ?? 'units';
 
+  // All-libraries tests leave the quiz to Home; bank scopes return to their group/library.
   let exitPath = '/';
-  if (isMistakes) exitPath = '/mistakes';
-  else if (bank) exitPath = group ? groupPath(bank, group.id) : bankPath(bank);
-  const exitLabel = isMistakes
-    ? m.nav.mistakes
-    : group
-      ? group.title
-      : bank
-        ? m.banks[bank].title
-        : m.quiz.libraryFallback;
+  let exitLabel = m.quiz.libraryFallback;
+  if (isMistakes) {
+    exitPath = '/mistakes';
+    exitLabel = m.nav.mistakes;
+  } else if (isAllLibraries) {
+    exitPath = '/';
+    exitLabel = m.nav.home;
+  } else if (bank) {
+    exitPath = group ? groupPath(bank, group.id) : bankPath(bank);
+    exitLabel = group ? group.title : m.banks[bank].title;
+  }
 
   const [state, setState] = useState<StartState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -348,7 +370,9 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
 
   useEffect(() => {
     let cancelled = false;
-    const key = `${bank ?? 'mistakes'}|${scopeId}|${mode}|${requestedCount}|${shuffle}|${attempt}`;
+    // Scope is part of the key: bank scopes are keyed by bank id, while
+    // all-libraries and mistakes rounds must never share a cached request.
+    const key = `${scope === 'bank' ? (bank ?? 'bank') : scope}|${scopeId}|${mode}|${requestedCount}|${shuffle}|${attempt}`;
     const cache = requestsRef.current;
     let request = cache.get(key);
 
@@ -356,6 +380,13 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
       let input: CreateSessionInput;
       if (isMistakes) {
         input = { scopeType: 'mistakes', mode, plannedCount: 'all', shuffle };
+      } else if (isAllLibraries) {
+        input = {
+          scopeType: 'libraries',
+          mode,
+          plannedCount: requestedCount === 'all' ? 10 : requestedCount,
+          shuffle,
+        };
       } else if (scopeId === 'all') {
         input = {
           scopeType: 'library',
@@ -410,11 +441,13 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
   }, [
     attempt,
     bank,
+    scope,
     scopeId,
     mode,
     requestedCount,
     shuffle,
     isMistakes,
+    isAllLibraries,
     store,
     scopeEntries,
     bankEntries,
@@ -426,6 +459,7 @@ function QuizSession({ bank, scopeId, mode, requestedCount, shuffle }: QuizSessi
       <QuizRound
         key={state.start.session.id}
         bank={bank}
+        scope={scope}
         toneBank={toneBank}
         mode={mode}
         scopeLabel={scopeLabel}
@@ -496,6 +530,7 @@ type AnswerMap = Record<number, AnswerRecord>;
 
 interface QuizRoundProps {
   bank: BankId | null;
+  scope: QuizScope;
   toneBank: BankId;
   mode: SessionMode;
   scopeLabel: string;
@@ -509,6 +544,7 @@ interface QuizRoundProps {
 
 function QuizRound({
   bank,
+  scope,
   toneBank,
   mode,
   scopeLabel,
@@ -978,7 +1014,7 @@ function QuizRound({
         <>
           <h1 className="sr-only">
             {m.quiz.srTestHeading(
-              bank ? m.banks[bank].title : m.mistakes.retestLabel,
+              scope === 'bank' ? (bank ? m.banks[bank].title : m.quiz.libraryFallback) : scopeLabel,
               m.modes[question.mode].name,
             )}
           </h1>
@@ -1250,6 +1286,32 @@ export function QuizPage() {
 
   if (!mode) return <Navigate to="/" replace />;
 
+  if (rawBank === 'libraries') {
+    // All-libraries tests pool every entry and only exist for scopeId "all".
+    if (scopeId !== 'all') return <Navigate to="/" replace />;
+    // Require the full three-library catalogue before offering a whole-bank test.
+    if (BANK_IDS.some((bankId) => !libraries.some((library) => library.id === bankId))) {
+      return <Navigate to="/" replace />;
+    }
+    if (store.allEntries.length === 0) return <Navigate to="/" replace />;
+
+    const parsedLibrariesCount = parseSessionCount(searchParams.get('count'));
+    // "All" is not a whole-bank option; unsupported URLs fall back to 10.
+    const librariesCount: RequestedCount =
+      parsedLibrariesCount === 'all' ? 10 : parsedLibrariesCount;
+    return (
+      <QuizSession
+        key={`libraries:${scopeId}:${mode}:${librariesCount}:${shuffle}`}
+        bank={null}
+        scope="libraries"
+        scopeId="all"
+        mode={mode}
+        requestedCount={librariesCount}
+        shuffle={shuffle}
+      />
+    );
+  }
+
   if (rawBank === 'mistakes') {
     // Mistakes re-tests run every active mistake (mixed across libraries).
     if (scopeId !== 'all') return <Navigate to="/mistakes" replace />;
@@ -1257,6 +1319,7 @@ export function QuizPage() {
       <QuizSession
         key={`mistakes:${mode}:${shuffle}`}
         bank={null}
+        scope="mistakes"
         scopeId="mistakes"
         mode={mode}
         requestedCount="all"
@@ -1287,6 +1350,7 @@ export function QuizPage() {
     <QuizSession
       key={`${bank}:${scopeId}:${mode}:${requestedCount}:${shuffle}`}
       bank={bank}
+      scope="bank"
       scopeId={scopeId}
       mode={mode}
       requestedCount={requestedCount}

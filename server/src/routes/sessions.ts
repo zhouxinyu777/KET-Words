@@ -73,8 +73,10 @@ function parseOptionalId(
  * POST /api/sessions/:id/complete  finish a session; totals come from tracked answers
  *
  * Scope rules:
- *   library   plannedCount 10, 20, 30 or 50 only (never "all")
- *   group     plannedCount 10, 20, 30, "all" or null ("all"/null = every entry in the group)
+ *   library    plannedCount 10, 20, 30 or 50 only (never "all"); requires libraryId
+ *   group      plannedCount 10, 20, 30, "all" or null ("all"/null = every entry in the group)
+ *   libraries  all three libraries (units, topics, roots) in one test; plannedCount
+ *              10, 20, 30 or 50 only; libraryId/groupId must be absent or null
  *   mistakes  plannedCount "all" or null only; pool = active mistakes (409 NO_MISTAKES if empty)
  * When fewer entries exist than requested, plannedCount resolves to the pool size.
  *
@@ -83,14 +85,19 @@ function parseOptionalId(
  * either way; shuffle only changes its order. The app sends shuffle=true by
  * default (the UI switch).
  *
- * Library and group sessions always order entries by learning priority:
+ * Library, group, and all-libraries sessions always order entries by learning priority:
  *   New      (no progress row, or seen_count = 0)
  *   Learning (seen at least once, learned = 0)
  *   Learned  (learned = 1)
- * Numeric selections (10/20/30/50 for a library, 10/20/30 for a group) fill New
- * first, then Learning, then Learned, and only take from a lower tier to reach
- * the target. Shuffle never moves an entry into another tier. Mistake re-tests
- * keep their own ordering.
+ * Numeric selections (10/20/30/50 for a library or all libraries, 10/20/30 for a
+ * group) fill New first, then Learning, then Learned, and only take from a lower
+ * tier to reach the target. Shuffle never moves an entry into another tier.
+ * Mistake re-tests keep their own ordering.
+ *
+ * Source order (used when shuffle is false and as the tie-break order for each
+ * tier) is entry order_index within a library for library/group scopes. For an
+ * all-libraries session it is library order_index (units, topics, roots) first,
+ * then entry order_index within each library, then entry id.
  */
 export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
@@ -124,7 +131,10 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
         if ((SESSION_SCOPE_TYPES as readonly string[]).includes(scopeInput)) {
           scopeType = scopeInput as SessionScopeType;
         } else {
-          issues.push({ field: 'scopeType', message: 'scopeType must be one of "library", "group", or "mistakes".' });
+          issues.push({
+            field: 'scopeType',
+            message: 'scopeType must be one of "library", "group", "libraries", or "mistakes".',
+          });
         }
       }
 
@@ -167,6 +177,27 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
           issues.push({
             field: 'plannedCount',
             message: "plannedCount must be 10, 20, 30, \"all\", or null when scopeType is 'group'.",
+          });
+        }
+      } else if (scopeType === 'libraries') {
+        // "libraries" spans all three libraries, so it must not be narrowed by
+        // a library or group id: both fields have to be absent or null.
+        if (hasLibraryId) {
+          issues.push({
+            field: 'libraryId',
+            message: "libraryId must be absent or null when scopeType is 'libraries'.",
+          });
+        }
+        if (hasGroupId) {
+          issues.push({
+            field: 'groupId',
+            message: "groupId must be absent or null when scopeType is 'libraries'.",
+          });
+        }
+        if (!(rawPlanned === 10 || rawPlanned === 20 || rawPlanned === 30 || rawPlanned === 50)) {
+          issues.push({
+            field: 'plannedCount',
+            message: "plannedCount must be 10, 20, 30, or 50 when scopeType is 'libraries'.",
           });
         }
       } else if (scopeType === 'mistakes') {
@@ -234,17 +265,31 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
         entryIds = rows.map((row) => row.id);
         if (shuffle) entryIds = shuffled(entryIds);
       } else {
-        const params: unknown[] = [userId, libraryId];
+        // Library/group scopes are limited to one library and use that
+        // library's entry order. The all-libraries scope pools every entry and
+        // uses the catalogue order: library order_index (units, topics, roots)
+        // first, then entry order_index within each library.
+        let params: unknown[];
         let sql =
           'SELECT e.`id`, COALESCE(p.`learned`, 0) AS `learned`, ' +
-          'COALESCE(p.`seen_count`, 0) AS `seenCount` FROM `entries` e ' +
-          'LEFT JOIN `user_entry_progress` p ON p.`user_id` = ? AND p.`entry_id` = e.`id` ' +
-          'WHERE e.`library_id` = ?';
-        if (validScope === 'group') {
-          sql += ' AND e.`group_id` = ?';
-          params.push(groupId);
+          'COALESCE(p.`seen_count`, 0) AS `seenCount` FROM `entries` e ';
+        if (validScope === 'libraries') {
+          params = [userId];
+          sql +=
+            'JOIN `libraries` l ON l.`id` = e.`library_id` ' +
+            'LEFT JOIN `user_entry_progress` p ON p.`user_id` = ? AND p.`entry_id` = e.`id` ' +
+            'ORDER BY l.`order_index` ASC, e.`order_index` ASC, e.`id` ASC';
+        } else {
+          params = [userId, libraryId];
+          sql +=
+            'LEFT JOIN `user_entry_progress` p ON p.`user_id` = ? AND p.`entry_id` = e.`id` ' +
+            'WHERE e.`library_id` = ?';
+          if (validScope === 'group') {
+            sql += ' AND e.`group_id` = ?';
+            params.push(groupId);
+          }
+          sql += ' ORDER BY e.`order_index` ASC, e.`id` ASC';
         }
-        sql += ' ORDER BY e.`order_index` ASC, e.`id` ASC';
         const [rows] = await pool.query<ScopeEntryRow[]>(sql, params);
         const allIds = rows.map((row) => row.id);
 
@@ -288,7 +333,10 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
 
       const sessionId = randomUUID();
       const now = new Date();
-      const libraryIdForRow = validScope === 'mistakes' ? (libraryId ?? null) : (libraryId as string);
+      // Only library and group scopes carry a library id. Mistakes may carry an
+      // optional library filter; an all-libraries session is always NULL.
+      const libraryIdForRow =
+        validScope === 'library' || validScope === 'group' ? (libraryId as string) : (libraryId ?? null);
       const groupIdForRow = validScope === 'group' ? (groupId as string) : null;
 
       const session = await withTransaction(pool, async (connection) => {

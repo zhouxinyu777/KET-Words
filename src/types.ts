@@ -65,15 +65,19 @@ export interface DailyStat {
 
 export type BankModeStats = Record<BankId, Record<PracticeMode, ModeStat>>;
 
-export type SessionScopeType = 'library' | 'group' | 'mistakes';
+export type SessionScopeType = 'library' | 'group' | 'libraries' | 'mistakes';
 export type SessionStatus = 'active' | 'completed';
 
 /** Test session as returned by POST /api/sessions and embedded in GET /api/progress. */
 export interface SessionRecord {
   id: string;
+  /** null for all-libraries sessions and for mistakes re-tests without a library filter. */
   libraryId: BankId | null;
   scopeType: SessionScopeType;
-  /** "all" for a whole-library test, the group id for a group test, "mistakes" for a re-test. */
+  /**
+   * "all" for a whole-library or all-libraries test, the group id for a group
+   * test, "mistakes" for a re-test.
+   */
   scopeId: string;
   groupId: string | null;
   mode: SessionMode;

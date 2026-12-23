@@ -10,7 +10,7 @@ import { I18nProvider } from './i18n/I18nContext';
 import { getGloss } from './lib/gloss';
 import { GROUP_SESSION_COUNTS, SESSION_COUNTS } from './lib/modes';
 import { resetEffectRuntime } from './lib/effectsRuntime';
-import type { BankModeStats, Entry, SessionRecord } from './types';
+import { BANK_IDS, type BankModeStats, type Entry, type SessionRecord } from './types';
 
 const speechMocks = vi.hoisted(() => ({
   canSpeak: vi.fn(() => true),
@@ -1223,6 +1223,152 @@ describe('KET Words auth-first app', () => {
       plannedCount: 10,
       shuffle: true,
     });
+  });
+
+  it('runs an all-libraries test from the topbar Start test link and labels it All libraries', async () => {
+    const { api, user } = setup('/', { user: makeUser({ defaultMode: 'zh-en' }) });
+    await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' });
+
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    const start = within(nav).getByRole('link', { name: 'Start test' });
+    expect(start).toHaveAttribute('href', '/test/libraries/all/zh-en?count=10');
+    await user.click(start);
+
+    expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+    expect(screen.getByText('All libraries')).toBeInTheDocument();
+    const createCall = api.calls.find(
+      (call) => call.method === 'POST' && call.path === '/api/sessions',
+    );
+    expect(createCall?.body).toEqual({
+      scopeType: 'libraries',
+      mode: 'zh-en',
+      plannedCount: 10,
+      shuffle: true,
+    });
+    const session = api.sessions.at(-1);
+    expect(session).toMatchObject({
+      scopeType: 'libraries',
+      scopeId: 'all',
+      libraryId: null,
+      groupId: null,
+      plannedCount: 10,
+    });
+    // The round draws its ten questions from the union of every library.
+    const allEntryIds = new Set(
+      BANK_IDS.flatMap((bank) => GENERATED_VOCAB[bank].entries.map((entry) => entry.id)),
+    );
+    expect(session?.entryIds).toHaveLength(10);
+    expect([...(session?.entryIds ?? [])].every((id) => allEntryIds.has(id))).toBe(true);
+    // Never mistaken for a mistakes re-test: no re-test label and Exit goes Home.
+    expect(screen.queryByText('Mistakes re-test')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Exit test and return to Home' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+  });
+
+  it('parses supported all-libraries counts and sends the matching plannedCount', async () => {
+    for (const count of [20, 30, 50] as const) {
+      const view = setup(`/test/libraries/all/en-zh?count=${count}&shuffle=0`, {
+        user: makeUser(),
+      });
+      expect(await screen.findByText(`Question 1 of ${count}`)).toBeInTheDocument();
+      const createCall = view.api.calls.find(
+        (call) => call.method === 'POST' && call.path === '/api/sessions',
+      );
+      expect(createCall?.body).toEqual({
+        scopeType: 'libraries',
+        mode: 'en-zh',
+        plannedCount: count,
+        shuffle: false,
+      });
+      const session = view.api.sessions.at(-1);
+      expect(session?.scopeType).toBe('libraries');
+      expect(session?.plannedCount).toBe(count);
+      expect(session?.entryIds).toHaveLength(count);
+      // shuffle=0 keeps catalogue order: the first entries come from units.
+      expect(getGeneratedEntry(session?.entryIds[0] ?? '').bank).toBe('units');
+      view.unmount();
+    }
+  });
+
+  it('falls back to ten questions for unsupported all-libraries counts and rejects bad scopes', async () => {
+    for (const count of ['all', '25']) {
+      const view = setup(`/test/libraries/all/en-zh?count=${count}`, { user: makeUser() });
+      expect(await screen.findByText('Question 1 of 10')).toBeInTheDocument();
+      const createCall = view.api.calls.find(
+        (call) => call.method === 'POST' && call.path === '/api/sessions',
+      );
+      expect(createCall?.body).toMatchObject({
+        scopeType: 'libraries',
+        plannedCount: 10,
+      });
+      view.unmount();
+    }
+
+    const badScope = setup('/test/libraries/unit-01/en-zh', { user: makeUser() });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Test your KET words.' }),
+    ).toBeInTheDocument();
+    expect(
+      badScope.api.calls.some((call) => call.method === 'POST' && call.path === '/api/sessions'),
+    ).toBe(false);
+  });
+
+  it('lists all-libraries sessions as All libraries only under the All libraries filter', async () => {
+    const completedAt = new Date().toISOString();
+    const allLibrariesSession: SessionRecord = {
+      id: 'session-all-libraries',
+      libraryId: null,
+      scopeType: 'libraries',
+      scopeId: 'all',
+      groupId: null,
+      mode: 'en-zh',
+      plannedCount: 10,
+      entryIds: ['units:unit-01:able'],
+      status: 'completed',
+      correct: 8,
+      total: 10,
+      startedAt: completedAt,
+      completedAt,
+    };
+    const librarySession: SessionRecord = {
+      id: 'session-units',
+      libraryId: 'units',
+      scopeType: 'library',
+      scopeId: 'all',
+      groupId: null,
+      mode: 'mixed',
+      plannedCount: 10,
+      entryIds: ['units:unit-01:about'],
+      status: 'completed',
+      correct: 7,
+      total: 10,
+      startedAt: completedAt,
+      completedAt,
+    };
+    const { api, user } = setup('/progress', {
+      user: makeUser(),
+      sessions: [allLibrariesSession, librarySession],
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Progress' });
+    const recent = screen
+      .getByRole('heading', { level: 2, name: 'Recent tests' })
+      .closest('section') as HTMLElement;
+    expect(within(recent).getByText('All libraries')).toBeInTheDocument();
+    expect(within(recent).getByText('All units')).toBeInTheDocument();
+    // The global ranking endpoint loads on Progress too.
+    expect(
+      api.calls.some((call) => call.method === 'GET' && call.path === '/api/ranking'),
+    ).toBe(true);
+
+    const filters = screen.getByRole('group', { name: 'Library filter' });
+    await user.click(within(filters).getByRole('button', { name: 'Units' }));
+    expect(within(recent).getByText('All units')).toBeInTheDocument();
+    expect(within(recent).queryByText('All libraries')).not.toBeInTheDocument();
+
+    await user.click(within(filters).getByRole('button', { name: 'All libraries' }));
+    expect(within(recent).getByText('All libraries')).toBeInTheDocument();
   });
 
   it('shows a Quick Test button in every library header and no inline launcher', async () => {

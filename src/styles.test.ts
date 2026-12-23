@@ -160,6 +160,20 @@ describe('full list mobile layout and language visibility', () => {
   });
 });
 
+describe('ranking card styling', () => {
+  it('stacks the current rank above the table on phones and highlights the current row', () => {
+    expect(mobile).toMatch(/\.ranking-layout\s*\{[^}]*grid-template-columns:\s*1fr;/);
+    expect(mobile).toMatch(/\.ranking-focus\s*\{[^}]*border-bottom:\s*1px solid/);
+    expect(css).toMatch(/\.ranking-table\s*\{[^}]*table-layout:\s*fixed;/);
+    expect(css).toMatch(/\.ranking-row\.is-current\s*\{[^}]*background:\s*rgba\(99, 102, 241, 0\.1\);/);
+    expect(css).toMatch(/\.ranking-row\.is-current > :first-child\s*\{[^}]*box-shadow:\s*inset 2px 0 0 var\(--indigo-2\);/);
+    expect(css).toContain("html[data-theme='light'] .ranking-row.is-current");
+    // Quiet, readable labels in both themes instead of low-contrast decoration.
+    expect(css).toMatch(/\.ranking-table thead th\s*\{[^}]*color:\s*var\(--muted\);/);
+    expect(css).toMatch(/\.ranking-focus__note\s*\{[^}]*color:\s*var\(--muted\);/);
+  });
+});
+
 describe('v8 sensory effects layer styling', () => {
   it('keeps the decorative layers fixed, non-blocking and capped off the layout', () => {
     expect(css).toMatch(/\.sensory-layer\s*\{[^}]*position:\s*fixed;[^}]*pointer-events:\s*none;/);
