@@ -74,8 +74,9 @@ zeros/`accuracy:null`, `today.answered:0`, `testsCompleted:0`, `activeMistakes:0
 All guest sessions resolve to this one row, so settings and progress are shared by
 design; login works with the username or email (case-insensitive), and registering
 with the guest username/email returns `409 USERNAME_TAKEN` / `EMAIL_TAKEN`. The
-migration is INSERT-only and idempotent; conflicts on the name/email/reserved id fail
-via the existing unique keys without modifying an existing account.
+migration is INSERT-only and idempotent by username: an existing guest-named account
+(any id/email) is left untouched, while an email or reserved-id conflict (with no
+guest-named account) fails via the existing unique keys without modifying an existing account.
 
 ## Entry fixtures (verified against `generated.ts`)
 

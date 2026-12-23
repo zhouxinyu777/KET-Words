@@ -10,6 +10,21 @@ import { connectionOptions, SESSION_INIT_SQL } from './pool.ts';
 
 const MIGRATION_FILE_PATTERN = /^(\d+)_[A-Za-z0-9_-]+\.sql$/;
 
+/**
+ * Narrow compatibility exceptions for a migration whose file was rewritten
+ * after release without needing a data backfill. An applied database may still
+ * hold the historical checksum; accepting only these exact known values lets
+ * the runner refresh that checksum while every other modified applied
+ * migration still fails loudly.
+ *
+ * 003_guest_account: the existence guard changed from
+ *   id + username + email -> username = 'guest'
+ * which does not change any row on already-provisioned databases.
+ */
+const LEGACY_APPLIED_CHECKSUMS: Readonly<Record<string, readonly string[]>> = {
+  '003_guest_account': ['d417e291a632c12f0ded634e0427adf1f7b580407da51850dc3bd65a410b9a4c'],
+};
+
 export interface MigrationFile {
   /** File name without the `.sql` suffix, e.g. `001_initial_schema`. */
   version: string;
@@ -131,9 +146,20 @@ export async function runMigrations(
       const existingChecksum = applied.get(migration.version);
       if (existingChecksum !== undefined) {
         if (existingChecksum !== migration.checksum) {
-          throw new Error(
-            `Migration ${migration.filename} was modified after it was applied ` +
-              '(checksum mismatch). Add a new migration instead of editing an applied one.',
+          const legacyChecksums = LEGACY_APPLIED_CHECKSUMS[migration.version];
+          if (!legacyChecksums?.includes(existingChecksum)) {
+            throw new Error(
+              `Migration ${migration.filename} was modified after it was applied ` +
+                '(checksum mismatch). Add a new migration instead of editing an applied one.',
+            );
+          }
+          await connection.query(
+            'UPDATE `schema_migrations` SET `checksum` = ? WHERE `version` = ?',
+            [migration.checksum, migration.version],
+          );
+          log(
+            `Refreshed the recorded checksum for ${migration.filename} ` +
+              '(compatible in-place rewrite; no data replay needed).',
           );
         }
         result.skipped.push(migration.version);

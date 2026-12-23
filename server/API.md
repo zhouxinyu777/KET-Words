@@ -84,15 +84,17 @@ or email, matched case-insensitively and trimmed.
 - Success: `200 { "user": User }`, sets a new session cookie. Multiple logins create independent sessions.
 - Failure: `401 INVALID_CREDENTIALS` with the same message for unknown account and wrong password.
 - Shared guest account: migration `003_guest_account.sql` provisions one normal
-  user row with username `guest`, email `guest@guest.com`, password `12345678`,
-  `defaultMode: "en-zh"`, and `autoPlayAudio: false`. Logging in with either the
-  username or the email returns the same `user.id` (fixed UUID
-  `b33293d5-21fc-4a30-927b-a9a2d167e16c`) and the normal session cookie; there is
-  no separate guest endpoint or token. Every guest login shares that one row, so
-  progress, mistakes, and settings (including the auto-play switch and any
-  password change) are shared across guest sessions by design. Registering with
-  username `guest` or email `guest@guest.com` is handled by the usual uniqueness
-  checks (`409 USERNAME_TAKEN` / `409 EMAIL_TAKEN`).
+  user row when no account named `guest` exists. On a fresh database that row has
+  username `guest`, email `guest@guest.com`, password `12345678`,
+  `defaultMode: "en-zh"`, `autoPlayAudio: false`, and the fixed UUID
+  `b33293d5-21fc-4a30-927b-a9a2d167e16c`; an existing guest-named account is used
+  as-is. Logging in with either the username or the default email returns the
+  same `user.id` and the normal session cookie; there is no separate guest
+  endpoint or token. Every guest login shares that one row, so progress,
+  mistakes, and settings (including the auto-play switch and any password
+  change) are shared across guest sessions by design. Registering with username
+  `guest` or email `guest@guest.com` is handled by the usual uniqueness checks
+  (`409 USERNAME_TAKEN` / `409 EMAIL_TAKEN`).
 
 ### POST `/api/auth/logout`
 
@@ -491,7 +493,7 @@ command is run; the migrator creates the database when it is missing.
 |---|---|
 | `001_initial_schema.sql` | Creates `libraries`, `groups`, `entries`, `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers`. |
 | `002_default_mode.sql` | Adds `users.default_mode VARCHAR(16) NOT NULL DEFAULT 'en-zh'` (utf8mb4 binary collation) plus the `chk_users_default_mode` CHECK constraint allowing only `en-zh`, `zh-en`, `spelling`, `mixed`. Adding the column with a default backfills every existing account to `en-zh`. |
-| `003_guest_account.sql` | Provisions the shared guest account: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, email `guest@guest.com`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. It only inserts that one row; no schema or API change. |
+| `003_guest_account.sql` | Provisions the shared guest account when no account with username `guest` exists: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, email `guest@guest.com`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. An existing guest-named account (any id/email) is left untouched. It only inserts that one row; no schema or API change. |
 | `004_libraries_scope.sql` | Replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` with one that also allows `scope_type = 'libraries'` (`library`, `group`, `libraries`, `mistakes`). `chk_sessions_scope_columns` already forces `group_id` to be NULL for non-group scopes, and the API forces `library_id` to be NULL for all-libraries sessions. No table, column, or row is added or changed. |
 
 Idempotency and safety:
@@ -499,7 +501,11 @@ Idempotency and safety:
 - The runner records each applied file in `schema_migrations` with its SHA-256
   checksum and skips files that are already recorded, so `pnpm db:migrate` can be
   run repeatedly. Editing a migration after it was applied fails with a
-  checksum-mismatch error; add a new migration instead.
+  checksum-mismatch error; add a new migration instead. One narrow compatibility
+  exception: `003_guest_account` was rewritten in place to detect the guest by
+  username without changing any provisioned row. The runner recognizes that
+  exact historical checksum, refreshes the recorded checksum, and skips SQL
+  replay; any other modified applied migration still fails.
 - `002_default_mode.sql` is also self-idempotent: every change is guarded by an
   `information_schema` check executed through prepared statements, so running
   the file by hand a second time is a no-op and never duplicates the column or
@@ -509,15 +515,16 @@ Idempotency and safety:
   SQL statement can store a trailing-space value such as `'zh-en '`; the API
   rejects surrounding whitespace, so no application path can store it.
 - `003_guest_account.sql` is self-idempotent as well: it inserts the guest row
-  only when the reserved guest id is not already the exact guest account
-  (id + username + email), so running the file or `pnpm db:migrate` again is a
-  no-op and never resets the guest's password, settings, or progress. The
-  `users` unique keys are the conflict guard: if an unrelated account already
-  uses the username `guest` (case-insensitive), the email `guest@guest.com`, or
-  the reserved guest id, the INSERT fails with a duplicate-key error naming
-  `users.uq_users_username`, `users.uq_users_email`, or `users.PRIMARY`. The
-  migration is then not recorded, the runner exits non-zero, and no existing row
-  is changed; resolve the conflict and rerun.
+  only when no account has the username `guest` (case-insensitive; the users
+  collation makes `Guest`/`GUEST` count as that name), so running the file or
+  `pnpm db:migrate` again is a no-op and never resets the guest's password,
+  settings, or progress. An existing guest-named account is left untouched even
+  when its id or email differs from the fixed values; it is the guest by name.
+  If no guest-named account exists but another account already uses the email
+  `guest@guest.com` or the fixed guest id, the INSERT fails with a duplicate-key
+  error naming `users.uq_users_email` or `users.PRIMARY`; the migration is then
+  not recorded, the runner exits non-zero, and no existing row is changed.
+  Resolve that conflict and rerun.
 - `004_libraries_scope.sql` is self-idempotent: it drops `chk_sessions_scope_type`
   only when the constraint exists (`information_schema` guard) and then adds the
   widened constraint under the same name. Running the file by hand again, or
@@ -556,9 +563,9 @@ Upgrade runbook (database already at `001_initial_schema` with existing accounts
 Shared guest account (`003_guest_account.sql`): on an existing database, run
 `pnpm db:migrate` again after deploying the migration. Expected output:
 `Applied migration 003_guest_account.sql` and `1 migration(s) applied, 2 already
-applied`. The migration only inserts the guest row (or does nothing when that
-exact guest row already exists) and never touches other accounts, progress, or
-settings. Verify:
+applied`. The migration only inserts the guest row (or does nothing when an
+account with username `guest` already exists, regardless of its id/email) and
+never touches other accounts, progress, or settings. Verify:
 
 - `SELECT id, username, email, auto_play_audio, default_mode FROM users WHERE username = 'guest';`
   -> one row: `b33293d5-21fc-4a30-927b-a9a2d167e16c`, `guest`, `guest@guest.com`,
@@ -569,12 +576,15 @@ settings. Verify:
   `{"identifier":"guest@guest.com","password":"12345678"}` -> `200` with the
   normal session cookie and `user.defaultMode: "en-zh"`,
   `user.autoPlayAudio: false`.
-- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 3 already applied`.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 4 already applied`
+  once migration 004 is also present.
 
-If that migration fails with `Duplicate entry ... for key 'users.uq_users_username'`
-(or `uq_users_email` / `PRIMARY`), an unrelated account already occupies the
-reserved guest username, email, or id. The migration made no changes; rename or
-remove that conflicting account, then rerun `pnpm db:migrate`.
+If that migration fails with `Duplicate entry ... for key 'users.uq_users_email'`
+or `'PRIMARY'`, an unrelated account already occupies the guest email or fixed
+id. The migration made no changes; rename or remove that conflicting account,
+then rerun `pnpm db:migrate`. A pre-existing account named `guest` (any case) is
+the guest by name: the migration is a no-op and does not insert a second row,
+even when that account's id/email differ from the fixed defaults.
 
 All-libraries scope (`004_libraries_scope.sql`): on a database already at
 `001`-`003`, deploy the new server code and run `pnpm db:migrate`. Expected

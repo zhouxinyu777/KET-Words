@@ -11,10 +11,12 @@
 //   - re-running the real migration runner is a no-op;
 //   - registering with the guest username/email (any case) collides with the
 //     normal uniqueness rules;
-//   - on scratch test databases, a conflicting existing username/email/reserved
-//     id makes the migration fail clearly without overwriting the account and
-//     without recording 003; with no conflict, the migration applies once,
-//     records 003, and leaves later guest changes untouched on a rerun.
+//   - on scratch test databases, an existing username "guest" is treated as the
+//     guest (no-op); an email or reserved-id conflict makes the migration fail
+//     clearly without overwriting the account or recording 003; with no conflict,
+//     the migration applies once, records 003, and leaves later guest changes
+//     untouched on a rerun; a database that recorded the old 003 checksum has
+//     that checksum refreshed on migrate without replaying the SQL.
 //
 // Only ket_words_test* databases are used; ket_words is never touched.
 import test from 'node:test';
@@ -334,26 +336,29 @@ function scratchUserCount(cfg) {
   return sqlNumber('SELECT COUNT(*) FROM users', { database: cfg.db.name, cfg });
 }
 
-test('[GUEST-01] conflicting username/email/reserved id makes migration 003 fail clearly without overwriting or recording it', async () => {
+test('[GUEST-01] existing guest username is a no-op, email/id conflicts fail clearly, and the legacy 003 checksum is refreshed', async () => {
   const guestHash = guestRow().password_hash;
   const conflictId = crypto.randomUUID();
+  const legacy003Checksum = 'd417e291a632c12f0ded634e0427adf1f7b580407da51850dc3bd65a410b9a4c';
   const scenarios = [
     {
       label: 'existing username "Guest"',
       name: 'ket_words_test_guestu',
       row: { id: conflictId, username: 'Guest', email: 'owner-u@example.com' },
-      expectedKey: /uq_users_username/,
+      expectFailure: false,
     },
     {
       label: 'existing email "GUEST@guest.com"',
       name: 'ket_words_test_gueste',
       row: { id: conflictId, username: 'owner_e', email: 'GUEST@guest.com' },
+      expectFailure: true,
       expectedKey: /uq_users_email/,
     },
     {
       label: 'existing row using the reserved guest id',
       name: 'ket_words_test_guesti',
       row: { id: GUEST.id, username: 'owner_i', email: 'owner_i@example.com' },
+      expectFailure: true,
       expectedKey: /PRIMARY/,
     },
   ];
@@ -369,17 +374,24 @@ test('[GUEST-01] conflicting username/email/reserved id makes migration 003 fail
       const before = readScratchUser(cfg, scenario.row.id);
       const result = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
       const output = `${result.stdout}\n${result.stderr}`;
-      assert.notEqual(result.code, 0, `${scenario.label}: migration must fail clearly`);
-      assert.equal(result.timedOut, false, `${scenario.label}: must not time out`);
-      assert.match(output, /003_guest_account\.sql/, `${scenario.label}: error must name migration 003`);
-      assert.match(output, scenario.expectedKey, `${scenario.label}: error must name the conflicting unique key`);
-      assert.equal(scratchMigrationCount(cfg), 0, `${scenario.label}: failed 003 must not be recorded`);
+
+      if (scenario.expectFailure) {
+        assert.notEqual(result.code, 0, `${scenario.label}: migration must fail clearly`);
+        assert.equal(result.timedOut, false, `${scenario.label}: must not time out`);
+        assert.match(output, /003_guest_account\.sql/, `${scenario.label}: error must name migration 003`);
+        assert.match(output, scenario.expectedKey, `${scenario.label}: error must name the conflicting unique key`);
+        assert.equal(scratchMigrationCount(cfg), 0, `${scenario.label}: failed 003 must not be recorded`);
+      } else {
+        assert.equal(result.code, 0, `${scenario.label}: migration should treat the existing guest name as a no-op: ${output}`);
+        assert.equal(scratchMigrationCount(cfg), 1, `${scenario.label}: 003 is recorded once`);
+      }
+
       // The pre-existing account is untouched (same id/username/email/hash/settings)...
       const after = readScratchUser(cfg, scenario.row.id);
       assert.deepEqual(after, before, `${scenario.label}: existing account must not be modified`);
       assert.equal(after.auto_play_audio, 1);
       assert.equal(after.default_mode, 'zh-en');
-      // ...and no guest row was inserted alongside it.
+      // ...and no fixed-id guest row was inserted alongside it.
       assert.equal(scratchUserCount(cfg), 1, `${scenario.label}: only the existing user exists`);
       assert.equal(
         sqlNumber(
@@ -392,6 +404,40 @@ test('[GUEST-01] conflicting username/email/reserved id makes migration 003 fail
     } finally {
       dropScratchDb(scenario.name);
     }
+  }
+
+  // A database that already recorded the old 003 checksum must migrate
+  // successfully: the runner refreshes the checksum and then applies 004,
+  // without replaying or changing any user row.
+  const legacyName = 'ket_words_test_guestlegacy';
+  const legacyCfg = prepareScratchDb(legacyName);
+  try {
+    const sql003 = migrationSql('003_guest_account.sql');
+    execSql(sql003, { database: legacyName, cfg: legacyCfg });
+    execSql(
+      `INSERT INTO schema_migrations (version, checksum) VALUES ('003_guest_account', ${lit(legacy003Checksum)});`,
+      { database: legacyName, cfg: legacyCfg },
+    );
+    assert.equal(scratchMigrationCount(legacyCfg), 1, 'legacy fixture has 003 recorded');
+    const guestBefore = readScratchUser(legacyCfg, GUEST.id);
+    const result = await runBackendStep('migrate', { cfg: legacyCfg, logFile: SCRATCH_CFG_LOG });
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.equal(result.code, 0, `legacy checksum migrate failed: ${output}`);
+    assert.match(output, /Refreshed the recorded checksum for 003_guest_account\.sql/);
+    assert.match(output, /Applied migration 004_libraries_scope\.sql/);
+    assert.equal(scratchMigrationCount(legacyCfg), 1);
+    assert.equal(
+      sqlNumber(
+        `SELECT COUNT(*) FROM schema_migrations WHERE version = '003_guest_account' AND checksum = ${lit(sha256(sql003))}`,
+        { database: legacyCfg.db.name, cfg: legacyCfg },
+      ),
+      1,
+      'the recorded 003 checksum is refreshed to the current file',
+    );
+    assert.equal(scratchUserCount(legacyCfg), 1);
+    assert.deepEqual(readScratchUser(legacyCfg, GUEST.id), guestBefore, 'legacy checksum refresh does not change the guest row');
+  } finally {
+    dropScratchDb(legacyName);
   }
 });
 

@@ -2186,21 +2186,26 @@ Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
    exit 0 "0 migration(s) applied, 4 already applied" (v10 adds 004_libraries_scope),
    row unchanged, 003 still once; restore defaults. 5. Register attempts with username guest/Guest or email
    guest@guest.com/GUEST@GUEST.COM → 409 USERNAME_TAKEN/EMAIL_TAKEN, no new user.
-   6. Scratch DBs migrated only through 001/002: pre-existing account with username
-   "Guest", with email "GUEST@guest.com", or using the reserved id → `pnpm db:migrate`
-   exits non-zero naming 003 and uq_users_username / uq_users_email / PRIMARY, does not
-   record 003, leaves the existing row byte-identical (auto_play_audio=1, zh-en), and
-   inserts no guest row. 7. Scratch clean DB → migrate applies 003 and 004 once each
+   6. Scratch DBs migrated only through 001/002: a pre-existing account with username
+   "Guest" (different id/email) → migrate succeeds, records 003, leaves that row
+   untouched, and inserts no fixed-id guest row; a pre-existing email
+   "GUEST@guest.com" or the reserved id (with no guest-named account) → `pnpm db:migrate`
+   exits non-zero naming 003 and uq_users_email / PRIMARY, does not record 003, leaves
+   the existing row byte-identical (auto_play_audio=1, zh-en), and inserts no guest
+   row. 6b. A 001/002 scratch DB with a guest row and 003 recorded under the old
+   checksum → migrate refreshes the checksum, applies 004, and leaves the guest row
+   byte-identical. 7. Scratch clean DB → migrate applies 003 and 004 once each
    ("2 migration(s) applied, 2 already applied"; v10 adds 004_libraries_scope), guest row
    exact + bcrypt valid; after changing guest settings in SQL, rerun reports "0
    migration(s) applied, 4 already applied" and preserves the changes and single user.
    8. Migration SQL is INSERT-only
    (`INSERT … SELECT … WHERE NOT EXISTS`), no ALTER/CREATE/DROP/UPDATE/DELETE; docs
    describe credentials/idempotency/conflict/no schema change.
-- Expected: the shared guest is provisioned once and safely, authenticates by username
-  or email with the exact password, shares one row across sessions, fails clearly on
-  unique conflicts without overwriting anyone, and normal registration collisions
-  follow existing uniqueness rules.
+- Expected: the shared guest is provisioned once and safely, existing guest-named
+  accounts are left untouched, authenticates by username or email with the exact
+  password, shares one row across sessions, fails clearly on email/reserved-id
+  conflicts without overwriting anyone, and normal registration collisions follow
+  existing uniqueness rules.
 - Evidence: `qa/tests/guest.test.mjs` (7 tests), `qa/tests/docs-contract.test.mjs`
   (`[R22]`), `server/migrations/003_guest_account.sql`, `server/API.md`;
   `qa/reports/t36-v9-corrections.md`; logs `qa/artifacts/logs/t36-api-*.log`.

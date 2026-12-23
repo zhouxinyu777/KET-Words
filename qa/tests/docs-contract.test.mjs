@@ -67,13 +67,16 @@ test('[R22] guest migration docs and source stay INSERT-only and document shared
   assert.match(api, /003_guest_account\.sql/);
   assert.match(api, /username `guest`, email `guest@guest\.com`, password `12345678`/);
   assert.match(api, /b33293d5-21fc-4a30-927b-a9a2d167e16c/);
-  assert.match(api, /no separate guest endpoint or token/);
+  assert.match(api, /no separate guest\s+endpoint or token/);
   assert.match(api, /shared across guest sessions by design/);
   assert.match(api, /handle(?:d|s) by the usual uniqueness/);
   assert.match(api, /self-idempotent/);
-  assert.match(api, /duplicate-key error naming/);
-  assert.match(api, /`users\.uq_users_username`, `users\.uq_users_email`, or `users\.PRIMARY`/);
-  assert.match(api, /migration is then not recorded, the runner exits non-zero, and no existing row\s*\n?\s*is changed/);
+  assert.match(api, /only when no account has the username `guest`/);
+  assert.match(api, /existing guest-named account is left untouched/);
+  assert.match(api, /narrow compatibility\s+exception/);
+  assert.match(api, /duplicate-key\s+error naming/);
+  assert.match(api, /`users\.uq_users_email` or `users\.PRIMARY`/);
+  assert.match(api, /migration is then\s+not recorded, the runner exits non-zero, and no existing row\s+is changed/);
   assert.match(api, /bcrypt \(cost 10\) hash of `12345678`/);
 
   const migration = read('server', 'migrations', '003_guest_account.sql');
@@ -89,6 +92,8 @@ test('[R22] guest migration docs and source stay INSERT-only and document shared
   assert.equal(statements.length, 1, 'migration 003 must contain exactly one statement');
   assert.match(statements[0], /^INSERT INTO `users`/);
   assert.match(statements[0], /WHERE NOT EXISTS/);
+  assert.match(statements[0], /WHERE `username` = 'guest'/);
+  assert.doesNotMatch(statements[0], /WHERE `id` = 'b33293d5-21fc-4a30-927b-a9a2d167e16c'/);
   assert.doesNotMatch(migration, /\b(ALTER|CREATE|DROP|UPDATE|DELETE)\b/i);
   for (const value of [
     "'b33293d5-21fc-4a30-927b-a9a2d167e16c'",
