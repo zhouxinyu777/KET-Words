@@ -143,8 +143,6 @@ export function RegisterPage() {
             }}
             aria-invalid={Boolean(errors.password) || undefined}
             aria-describedby={errors.password ? 'register-password-error' : undefined}
-            minLength={8}
-            maxLength={72}
             required
           />
           {errors.password && (

@@ -76,7 +76,7 @@ describe('global language switch', () => {
     );
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toBe('Sign in · KET Words');
-    expect(screen.getByRole('button', { name: 'GUEST ENTRY' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'GUEST ENTRY' })).toBeInTheDocument();
 
     await first.user.click(within(englishSwitch).getByRole('button', { name: '中文' }));
 
@@ -84,7 +84,7 @@ describe('global language switch', () => {
     expect(screen.getByLabelText('用户名或邮箱')).toBeInTheDocument();
     expect(screen.getByLabelText('密码')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '访客进入' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '访客进入' })).toBeInTheDocument();
     expect(screen.getByText(/共享访客账户/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '创建账户' })).toBeInTheDocument();
     expect(screen.getByText('A2 Key 词汇训练')).toBeInTheDocument();
@@ -560,8 +560,11 @@ describe('localized helpers and error mapping', () => {
     expect(validateRegisterFields('bad name', 'not-an-email', 'short')).toEqual({
       username: { type: 'validation', key: 'usernamePattern' },
       email: { type: 'validation', key: 'emailInvalid' },
-      password: { type: 'validation', key: 'passwordLength' },
     });
+    // Any non-empty password length is accepted (including one character and
+    // passwords beyond bcrypt's old 72-byte cap).
+    expect(validateRegisterFields('alice', 'alice@example.com', 'a')).toEqual({});
+    expect(validateRegisterFields('alice', 'alice@example.com', 'a'.repeat(100))).toEqual({});
     expect(validateRegisterFields('', '', '')).toEqual({
       username: { type: 'validation', key: 'usernameRequired' },
       email: { type: 'validation', key: 'emailRequired' },
@@ -572,7 +575,7 @@ describe('localized helpers and error mapping', () => {
     });
     expect(zh.auth.validation.emailInvalid).toBe('请输入有效的邮箱地址。');
     expect(zh.auth.validation.usernamePattern).toContain('用户名需为 3–32 个字符');
-    expect(zh.auth.validation.passwordLength).toBe('密码长度需为 8–72 个字符。');
+    expect(zh.auth.validation.passwordWhitespace).toBe('密码不能只包含空白字符。');
   });
 
   it('localizes dates and score messages without changing English defaults', () => {

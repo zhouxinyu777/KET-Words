@@ -72,7 +72,7 @@ Body: `{ "username": string, "email": string, "password": string }` (no other fi
 
 - `username`: trimmed, 3-32 chars, regex `^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$`; case is preserved, uniqueness is case-insensitive.
 - `email`: trimmed and lower-cased; valid `local@domain.tld`, max 254 chars, stored/returned lower-case.
-- `password`: 8-72 characters, at most 72 UTF-8 bytes (bcrypt limit), not all whitespace.
+- `password`: any non-empty password that is not all whitespace; there is no minimum length (practical max 100,000 characters, bounded by the request body). Passwords over 72 UTF-8 bytes are SHA-256 pre-hashed before bcrypt and stored with a `bcrypt-sha256$` marker; shorter passwords use standard bcrypt.
 - Success: `201 { "user": User }` and sets the session cookie (user is logged in). New accounts start with `autoPlayAudio: false` and `defaultMode: "en-zh"`.
 - Conflicts: `409 USERNAME_TAKEN` or `409 EMAIL_TAKEN` (checked case-insensitively).
 

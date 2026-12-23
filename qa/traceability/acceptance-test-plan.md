@@ -425,11 +425,12 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 - Type: API. Priority: P0.
 - Steps: attempt register/login with: missing fields, empty body, invalid email
   (`not-an-email`, `a@b`, no TLD), username 2 chars / 33 chars / invalid chars
-  (`bad name!`), password 7 chars and 73 chars, non-string types (`password: 12345678`,
+  (`bad name!`), non-string types (`password: 12345678`,
   `email: ["x"]`), leading/trailing spaces in email (trimmed), and malformed JSON.
 - Expected: 400 `VALIDATION_ERROR` with `error.details` (or clear message); no user
-  created; no 5xx; no stack traces; passwords never echoed. Password length 8–72 and
-  username 3–32 `[A-Za-z0-9_.-]`.
+  created; no 5xx; no stack traces; passwords never echoed. Passwords are any
+  non-empty, non-whitespace-only string (1-char and >72-byte accepted); username
+  3–32 `[A-Za-z0-9_.-]`.
 - Evidence: table of input → status/body.
 
 ### AUTH-04 — Login / me / logout lifecycle (R3)
@@ -2195,8 +2196,8 @@ Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
 ### GUEST-02 — Login GUEST ENTRY below Sign In (direct login, busy/error, EN/ZH) and no signed-in email display while forms/API keep email (R22)
 - Type: Vitest/jsdom (real app + MockApi) + source checks (no browser). Priority: P0/P1.
 - Steps: 1. Open `/login`: `Sign in` button is followed immediately
-   (`nextElementSibling`) by the native `GUEST ENTRY` button (type=button, enabled, no
-   aria-busy), with the hint "Signs in to the shared guest account; guest progress is
+   (`nextElementSibling`) by the native `GUEST ENTRY` link (real anchor, enabled, no
+   aria-disabled/aria-busy), with the hint "Signs in to the shared guest account; guest progress is
    shared."; username/email and password fields stay empty. 2. Click GUEST ENTRY →
    home; one `POST /api/auth/login` with exactly `{identifier:'guest',password:'12345678'}`;
    `MockApi` mirrors migration 003 by auto-provisioning guest / guest@guest.com /

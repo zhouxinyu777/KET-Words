@@ -110,8 +110,6 @@ test('[AUTH-03] register/login validation: 400 VALIDATION_ERROR, details, no use
   add('username leading hyphen', (b) => { b.username = '-abc'; }, 'username');
   add('invalid email', (b) => { b.email = 'not-an-email'; }, 'email');
   add('email without dot in domain', (b) => { b.email = 'a@b'; }, 'email');
-  add('password 7 chars', (b) => { b.password = 'Abc123!'; }, 'password');
-  add('password 73 chars', (b) => { b.password = 'A'.repeat(73); }, 'password');
   add('password all whitespace', (b) => { b.password = '        '; }, 'password');
   add('password wrong type', (b) => { b.password = 12345678; }, 'password');
   add('email wrong type', (b) => { b.email = ['x']; }, 'email');
@@ -129,6 +127,24 @@ test('[AUTH-03] register/login validation: 400 VALIDATION_ERROR, details, no use
     if (!['invalid email', 'email without dot in domain', 'email wrong type'].includes(kase.label)) {
       assert.equal(countRows('users', `WHERE email = ${lit(kase.email.toLowerCase())}`), 0, `${kase.label}: no user row created`);
     }
+  }
+
+  // Passwords may be any non-empty length: one character and more than the
+  // old 72-byte bcrypt cap are both accepted and usable for login.
+  for (const [prefix, password] of [['short', 'x'], ['long', 'A'.repeat(100)]]) {
+    const fixture = makeUser(prefix);
+    const client = newClient(`pw-${prefix}`);
+    const res = await client.post('/api/auth/register', { ...fixture, password });
+    assert.equal(res.status, 201, `${prefix} password register: ${res.status} ${res.text}`);
+    const row = userRowByEmail(fixture.email);
+    assert.ok(row, `${prefix} password user row exists`);
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+      assert.match(row.password_hash, /^bcrypt-sha256\$/, 'long passwords use the bcrypt-sha256 prehash marker');
+    } else {
+      assert.match(row.password_hash, BCRYPT_RE, 'short passwords keep the legacy bcrypt hash format');
+    }
+    const login = await loginClient(fixture.email, password, BASE_URL, `pw-${prefix}-login`);
+    assert.equal(login.user.id, res.body.user.id, `${prefix} password login uses the same account`);
   }
 
   // Non-object JSON bodies.
@@ -486,9 +502,6 @@ test('[AUTH-12] settings: autoPlayAudio boolean validation + persistence; change
   res = await A.post('/api/auth/change-password', { currentPassword: 'DefinitelyWrong!1', newPassword });
   assert.equal(res.status, 400, res.text);
   assert.equal(res.body.error.code, 'INVALID_CURRENT_PASSWORD');
-  res = await A.post('/api/auth/change-password', { currentPassword: u.password, newPassword: 'short' });
-  assert.equal(res.status, 400, res.text);
-  assert.equal(res.body.error.code, 'VALIDATION_ERROR');
   res = await A.post('/api/auth/change-password', { currentPassword: u.password, newPassword });
   assert.equal(res.status, 200, res.text);
   assert.deepEqual(res.body, { ok: true });

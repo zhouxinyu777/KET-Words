@@ -39,7 +39,7 @@ the library id (`units`/`topics`/`roots`); DB table `entries` uses `library_id` 
 
 ## User fixtures
 
-Passwords: `QaPassw0rd!2026` (15 chars, within the backend's 8–72 rule). Emails use the
+Passwords: `QaPassw0rd!2026` (15 chars; the backend accepts any non-empty non-whitespace password). Emails use the
 reserved `.test` TLD. Backend rules: `username` 3–32 chars `[A-Za-z0-9_.-]` (case
 preserved, uniqueness/login case-insensitive); email trimmed + lowercased; register
 `{username, email, password}`; login `{identifier, password}` (username or email).

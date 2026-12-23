@@ -12,7 +12,6 @@ import {
   verifySessionToken,
 } from '../auth/session.ts';
 import {
-  PASSWORD_MAX_BYTES,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   hashPassword,
@@ -52,10 +51,6 @@ function readNewPassword(
   if (password === undefined) return undefined;
   if (password.trim().length === 0) {
     issues.push({ field, message: 'Password must not be only whitespace.' });
-    return undefined;
-  }
-  if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-    issues.push({ field, message: `Password must be at most ${PASSWORD_MAX_BYTES} bytes long.` });
     return undefined;
   }
   return password;
@@ -165,8 +160,8 @@ export function createAuthRouter(pool: Pool, config: AppConfig): Router {
       const identifier = readRequiredString(body, 'identifier', issues, { min: 1, max: 254 });
       const password = readRequiredString(body, 'password', issues, {
         trim: false,
-        min: 1,
-        max: 200,
+        min: PASSWORD_MIN_LENGTH,
+        max: PASSWORD_MAX_LENGTH,
       });
       assertNoIssues(issues);
 

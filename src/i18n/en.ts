@@ -10,9 +10,7 @@ export type ValidationMessageKey =
   | 'emailRequired'
   | 'emailInvalid'
   | 'registerPasswordRequired'
-  | 'passwordLength'
   | 'passwordWhitespace'
-  | 'passwordBytes'
   | 'usernameTaken'
   | 'emailTaken';
 
@@ -482,7 +480,7 @@ export const en = {
     emailLabel: 'Email',
     emailPlaceholder: 'you@example.com',
     registerPasswordLabel: 'Password',
-    registerPasswordPlaceholder: '8–72 characters',
+    registerPasswordPlaceholder: 'Any password',
     signInButton: 'Sign in',
     signingIn: 'Signing in…',
     guestEntry: 'GUEST ENTRY',
@@ -500,9 +498,8 @@ export const en = {
       emailRequired: 'Enter your email address.',
       emailInvalid: 'Enter a valid email address.',
       registerPasswordRequired: 'Choose a password.',
-      passwordLength: 'Use a password of 8–72 characters.',
+      
       passwordWhitespace: 'Password must not be only whitespace.',
-      passwordBytes: 'Password must be at most 72 bytes long.',
       usernameTaken: 'That username is already taken.',
       emailTaken: 'That email is already registered.',
       serverMessage: (_field: string, message: string) => message,

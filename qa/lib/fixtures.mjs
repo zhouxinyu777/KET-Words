@@ -12,8 +12,8 @@ export const EXPECTED = Object.freeze({
 });
 
 /**
- * Fixture users. Emails use the reserved .test TLD; passwords pass the backend
- * rules (8-72 chars). Backend contract: register `{username, email, password}`,
+ * Fixture users. Emails use the reserved .test TLD; passwords follow the backend
+ * rule (any non-empty, non-whitespace-only string). Backend contract: register `{username, email, password}`,
  * login `{identifier, password}` where identifier is username or email.
  */
 export const USERS = Object.freeze({

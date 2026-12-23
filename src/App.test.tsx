@@ -236,10 +236,11 @@ describe('KET Words auth-first app', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
     const signIn = screen.getByRole('button', { name: 'Sign in' });
-    const guestEntry = screen.getByRole('button', { name: 'GUEST ENTRY' });
+    const guestEntry = screen.getByRole('link', { name: 'GUEST ENTRY' });
     // Directly below the Sign In button, with a shared-account hint.
     expect(signIn.nextElementSibling).toBe(guestEntry);
-    expect(guestEntry).not.toBeDisabled();
+    expect(guestEntry).toHaveAttribute('href', '/login');
+    expect(guestEntry).not.toHaveAttribute('aria-disabled');
     expect(screen.getByText(/shared guest account/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Username or email')).toHaveValue('');
     expect(screen.getByLabelText('Password')).toHaveValue('');
@@ -277,8 +278,8 @@ describe('KET Words auth-first app', () => {
     });
 
     await screen.findByRole('heading', { level: 1, name: '欢迎回来。' });
-    const guestEntry = screen.getByRole('button', { name: '访客进入' });
-    expect(guestEntry).toBeEnabled();
+    const guestEntry = screen.getByRole('link', { name: '访客进入' });
+    expect(guestEntry).not.toHaveAttribute('aria-disabled');
     await user.click(guestEntry);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -287,8 +288,8 @@ describe('KET Words auth-first app', () => {
     // No field-level validation errors were triggered on the empty form.
     expect(screen.queryByText('请输入用户名或邮箱。')).not.toBeInTheDocument();
     expect(screen.queryByText('请输入密码。')).not.toBeInTheDocument();
-    const retry = screen.getByRole('button', { name: '访客进入' });
-    expect(retry).toBeEnabled();
+    const retry = screen.getByRole('link', { name: '访客进入' });
+    expect(retry).not.toHaveAttribute('aria-disabled');
     expect(retry).not.toHaveAttribute('aria-busy');
   });
 
@@ -332,12 +333,15 @@ describe('KET Words auth-first app', () => {
 
     const { user } = renderApp('/login');
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
-    await user.click(screen.getByRole('button', { name: 'GUEST ENTRY' }));
+    await user.click(screen.getByRole('link', { name: 'GUEST ENTRY' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Entering guest…' })).toBeDisabled(),
+      expect(screen.getByRole('link', { name: 'Entering guest…' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      ),
     );
-    const busy = screen.getByRole('button', { name: 'Entering guest…' });
+    const busy = screen.getByRole('link', { name: 'Entering guest…' });
     expect(busy).toHaveAttribute('aria-busy', 'true');
     const signIn = screen.getByRole('button', { name: 'Signing in…' });
     expect(signIn).toBeDisabled();
@@ -638,12 +642,12 @@ describe('KET Words auth-first app', () => {
 
     await user.type(screen.getByLabelText('Username'), 'bad name');
     await user.type(screen.getByLabelText('Email'), 'not-an-email');
-    await user.type(screen.getByLabelText('Password'), 'short');
+    await user.type(screen.getByLabelText('Password'), '        ');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(screen.getByText(/Use 3–32 characters/)).toBeInTheDocument();
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
-    expect(screen.getByText('Use a password of 8–72 characters.')).toBeInTheDocument();
+    expect(screen.getByText('Password must not be only whitespace.')).toBeInTheDocument();
     expect(
       api.calls.some((call) => call.method === 'POST' && call.path === '/api/auth/register'),
     ).toBe(false);

@@ -142,12 +142,12 @@ describe('R22 GUEST ENTRY on the login page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
 
     const signIn = screen.getByRole('button', { name: 'Sign in' });
-    const guestEntry = screen.getByRole('button', { name: 'GUEST ENTRY' });
-    // Directly below Sign In, native button, enabled, with the shared hint.
+    const guestEntry = screen.getByRole('link', { name: 'GUEST ENTRY' });
+    // Directly below Sign In, a real link, enabled, with the shared hint.
     expect(signIn.nextElementSibling).toBe(guestEntry);
-    expect(guestEntry.tagName).toBe('BUTTON');
-    expect(guestEntry).toHaveAttribute('type', 'button');
-    expect(guestEntry).not.toBeDisabled();
+    expect(guestEntry.tagName).toBe('A');
+    expect(guestEntry).toHaveAttribute('href', '/login');
+    expect(guestEntry).not.toHaveAttribute('aria-disabled');
     expect(guestEntry).not.toHaveAttribute('aria-busy');
     expect(
       screen.getByText('Signs in to the shared guest account; guest progress is shared.'),
@@ -191,7 +191,7 @@ describe('R22 GUEST ENTRY on the login page', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
     expect(api.currentUser).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'GUEST ENTRY' }));
+    await user.click(screen.getByRole('link', { name: 'GUEST ENTRY' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: HOME_HEADING }),
     ).toBeInTheDocument();
@@ -215,8 +215,8 @@ describe('R22 GUEST ENTRY on the login page', () => {
 
     const { user } = mount('/login');
     await screen.findByRole('heading', { level: 1, name: '欢迎回来。' });
-    const guestEntry = screen.getByRole('button', { name: '访客进入' });
-    expect(guestEntry).toBeEnabled();
+    const guestEntry = screen.getByRole('link', { name: '访客进入' });
+    expect(guestEntry).not.toHaveAttribute('aria-disabled');
     expect(
       screen.getByText('使用共享访客账户登录；访客进度为共享数据。'),
     ).toBeInTheDocument();
@@ -230,8 +230,8 @@ describe('R22 GUEST ENTRY on the login page', () => {
     // Guest entry skipped the normal empty-field validation errors.
     expect(screen.queryByText('请输入用户名或邮箱。')).not.toBeInTheDocument();
     expect(screen.queryByText('请输入密码。')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '访客进入' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: '访客进入' })).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('link', { name: '访客进入' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('link', { name: '访客进入' })).not.toHaveAttribute('aria-busy');
     // It really tried the shared guest credentials through the login endpoint.
     const loginCall = api.calls.find(
       (call) => call.method === 'POST' && call.path === '/api/auth/login',
@@ -263,13 +263,13 @@ describe('R22 GUEST ENTRY on the login page', () => {
 
     const { user } = mount('/login');
     await screen.findByRole('heading', { level: 1, name: 'Welcome back.' });
-    await user.click(screen.getByRole('button', { name: 'GUEST ENTRY' }));
+    await user.click(screen.getByRole('link', { name: 'GUEST ENTRY' }));
 
-    const busy = await screen.findByRole('button', { name: 'Entering guest…' });
-    expect(busy).toBeDisabled();
+    const busy = await screen.findByRole('link', { name: 'Entering guest…' });
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
     expect(busy).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'GUEST ENTRY' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'GUEST ENTRY' })).toBeNull();
     expect(api.calls.some((call) => call.path === '/api/auth/login')).toBe(false);
 
     if (!gate.release) throw new Error('guest login request did not start');

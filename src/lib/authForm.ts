@@ -49,12 +49,8 @@ export function validateRegisterFields(
 
   if (!password) {
     errors.password = invalid('registerPasswordRequired');
-  } else if (password.length < 8 || password.length > 72) {
-    errors.password = invalid('passwordLength');
   } else if (password.trim().length === 0) {
     errors.password = invalid('passwordWhitespace');
-  } else if (new TextEncoder().encode(password).length > 72) {
-    errors.password = invalid('passwordBytes');
   }
 
   return errors;

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthShell } from '../components/AuthShell';
 import { useAuth } from '../context/AuthContext';
@@ -73,6 +73,14 @@ export function LoginPage() {
       }
       setSubmitting(false);
     }
+  }
+
+  /** The guest entry is a real anchor for keyboard/link semantics; same-tab activation signs in. */
+  function handleGuestClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (submitting) return;
+    void handleGuestEntry();
   }
 
   const formErrorMessage =
@@ -159,16 +167,16 @@ export function LoginPage() {
         <button type="submit" className="btn-primary auth-submit" disabled={submitting}>
           {submitting ? m.auth.signingIn : m.auth.signInButton}
         </button>
-        <button
-          type="button"
+        <Link
           className="auth-guest"
-          disabled={submitting}
+          to="/login"
+          aria-disabled={submitting || undefined}
           aria-busy={submitting || undefined}
           aria-describedby="auth-guest-hint"
-          onClick={() => void handleGuestEntry()}
+          onClick={handleGuestClick}
         >
           {submitting ? m.auth.guestEntryBusy : m.auth.guestEntry}
-        </button>
+        </Link>
         <p className="auth-guest__hint" id="auth-guest-hint">
           {m.auth.guestEntryHint}
         </p>
