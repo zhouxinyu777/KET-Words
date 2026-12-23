@@ -182,7 +182,7 @@ Reference mockups: `.qa/preview/home.png`, `quiz.png`, `progress.png` and their 
 success `#34d399`, danger `#fb7185`; system UI sans + mono. Screenshots go to
 `qa/artifacts/screenshots/<case>-<viewport>.png`.
 
-### UI-01 — Dark Qwerty visual tokens match approved mockups (R1)
+### UI-01 — Dark Test-Focus visual tokens match approved mockups (R1)
 - Type: UI (static + computed style). Priority: P0.
 - Steps: 1. Load login and Home at 1440×960. 2. Evaluate computed
   `document.documentElement` color-scheme, body background-color / gradient base,

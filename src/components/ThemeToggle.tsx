@@ -8,7 +8,7 @@ interface ThemeToggleProps {
   className?: string;
 }
 
-/** Sun/moon switch between the default dark UI and the Qwerty-style light UI. */
+/** Sun/moon switch between the default dark UI and the Test-Focus-style light UI. */
 export function ThemeToggle({ plain = false, className = '' }: ThemeToggleProps) {
   const { theme, toggleTheme } = usePreferences();
   const { m } = useI18n();

@@ -92,7 +92,7 @@ async function seedTopic14Once(user) {
 export const cases = [
   {
     id: 'UI-01',
-    title: 'dark Qwerty visual tokens match approved mockups (login + home)',
+    title: 'dark Test-Focus visual tokens match approved mockups (login + home)',
     tag: 'ui01',
     auth: false,
     viewports: ['desktop', 'mobile'],

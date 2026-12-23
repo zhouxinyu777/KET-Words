@@ -26,7 +26,7 @@
   "results": [
     {
       "id": "UI-01",
-      "title": "dark Qwerty visual tokens match approved mockups (login + home)",
+      "title": "dark Test-Focus visual tokens match approved mockups (login + home)",
       "viewport": "desktop",
       "status": "PASS",
       "checks": [
@@ -148,7 +148,7 @@
     },
     {
       "id": "UI-01",
-      "title": "dark Qwerty visual tokens match approved mockups (login + home)",
+      "title": "dark Test-Focus visual tokens match approved mockups (login + home)",
       "viewport": "mobile",
       "status": "PASS",
       "checks": [

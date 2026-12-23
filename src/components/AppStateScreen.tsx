@@ -15,7 +15,7 @@ interface AppStateScreenProps {
 }
 
 /**
- * Full-screen Qwerty-styled loading/error state used while the session check
+ * Full-screen Test-Focus-styled loading/error state used while the session check
  * or the initial vocabulary/progress fetch is in flight or has failed. It lives
  * above the app router data, so the language switch is available here too.
  */

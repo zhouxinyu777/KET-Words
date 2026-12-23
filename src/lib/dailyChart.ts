@@ -76,7 +76,7 @@ function round(value: number): number {
 
 /**
  * Catmull-Rom -> cubic Bezier path through the points, giving the curve a
- * smooth Qwerty-style line without needing a charting dependency.
+ * smooth Test-Focus-style line without needing a charting dependency.
  */
 export function buildSmoothPath(points: readonly ChartPoint[]): string {
   if (points.length === 0) return '';

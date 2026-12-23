@@ -24,7 +24,7 @@ type LoadState =
 /**
  * Loads everything an authenticated page needs from the API:
  * library catalogue + vocabulary, progress, and active mistakes. Renders the
- * Qwerty loading/error screens until all four requests succeed, then exposes
+ * Test-Focus loading/error screens until all four requests succeed, then exposes
  * the data through VocabContext and ProgressContext. The raw error is kept so
  * the message re-translates when the language switch changes.
  */
