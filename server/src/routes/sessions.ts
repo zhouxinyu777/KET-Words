@@ -77,7 +77,8 @@ function parseOptionalId(
  *   group      plannedCount 10, 20, 30, "all" or null ("all"/null = every entry in the group)
  *   libraries  all three libraries (units, topics, roots) in one test; plannedCount
  *              10, 20, 30 or 50 only; libraryId/groupId must be absent or null
- *   mistakes  plannedCount "all" or null only; pool = active mistakes (409 NO_MISTAKES if empty)
+ *   mistakes  plannedCount "all" or null only; pool = every active mistake row,
+ *             including globally learned-but-active entries (409 NO_MISTAKES if none)
  * When fewer entries exist than requested, plannedCount resolves to the pool size.
  *
  * Optional `shuffle` (boolean, default false): when true, the saved question
@@ -247,12 +248,15 @@ export function createSessionsRouter(pool: Pool, config: AppConfig): Router {
       let entryIds: string[];
 
       if (validScope === 'mistakes') {
+        // Every active mistake row is eligible, including rows whose entry is
+        // globally LEARNED: global LEARNED does not clear a mistake under the
+        // strict MISTAKES-only rule (migration 006). Only an inactive row
+        // (cleared by two consecutive MISTAKES-scoped correct answers) is out.
         const params: unknown[] = [userId];
         let sql =
           'SELECT m.`entry_id` AS `id` FROM `user_mistakes` m ' +
           'JOIN `entries` e ON e.`id` = m.`entry_id` ' +
-          'LEFT JOIN `user_entry_progress` p ON p.`user_id` = m.`user_id` AND p.`entry_id` = m.`entry_id` ' +
-          'WHERE m.`user_id` = ? AND m.`active` = 1 AND COALESCE(p.`learned`, 0) = 0';
+          'WHERE m.`user_id` = ? AND m.`active` = 1';
         if (libraryId !== undefined) {
           sql += ' AND e.`library_id` = ?';
           params.push(libraryId);

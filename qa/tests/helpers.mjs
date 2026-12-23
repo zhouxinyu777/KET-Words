@@ -196,7 +196,7 @@ export function progressRow(userId, entryId) {
 
 export function mistakeRow(userId, entryId) {
   return queryJson(
-    `SELECT JSON_OBJECT('user_id', user_id, 'entry_id', entry_id, 'active', active, 'mistake_count', mistake_count, 'first_mistaken_at', first_mistaken_at, 'last_mistaken_at', last_mistaken_at, 'resolved_at', resolved_at) AS x FROM user_mistakes WHERE user_id = ${lit(userId)} AND entry_id = ${lit(entryId)}`,
+    `SELECT JSON_OBJECT('user_id', user_id, 'entry_id', entry_id, 'active', active, 'mistakes_correct_streak', mistakes_correct_streak, 'mistake_count', mistake_count, 'first_mistaken_at', first_mistaken_at, 'last_mistaken_at', last_mistaken_at, 'resolved_at', resolved_at) AS x FROM user_mistakes WHERE user_id = ${lit(userId)} AND entry_id = ${lit(entryId)}`,
     { database: DB_NAME },
   )[0];
 }
@@ -213,7 +213,7 @@ export function snapshotUserState(userId) {
   return {
     users: user ? [user] : [],
     progress: userRows('user_entry_progress', userId, ['entry_id', 'learned', 'correct_streak', 'seen_count', 'correct_count', 'wrong_count', 'last_answered_at', 'learned_at']),
-    mistakes: userRows('user_mistakes', userId, ['entry_id', 'active', 'mistake_count', 'first_mistaken_at', 'last_mistaken_at', 'resolved_at']),
+    mistakes: userRows('user_mistakes', userId, ['entry_id', 'active', 'mistakes_correct_streak', 'mistake_count', 'first_mistaken_at', 'last_mistaken_at', 'resolved_at']),
     modeStats: userRows('user_mode_stats', userId, ['library_id', 'mode', 'correct_count', 'total_count']),
     dailyStats: userRows('user_daily_stats', userId, ['stat_date', 'answered_count', 'correct_count']),
     sessions: queryJson(

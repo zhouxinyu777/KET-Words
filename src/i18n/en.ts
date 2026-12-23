@@ -332,6 +332,20 @@ export const en = {
     previousTitle: 'Previous question',
     nextTitle: (isLast: boolean): string =>
       isLast ? 'Finish and see results' : 'Next question',
+    reviewWordsLabel: 'Review Words',
+    reviewPass: (pass: number) => `Pass ${pass}`,
+    reviewProgress: 'Review progress',
+    reviewQuestionCounter: (index: number, total: number) =>
+      `Review question ${index} of ${total}`,
+    reviewStartTitle: 'Start Review Words',
+    reviewNextPassTitle: 'Next Review Words pass',
+    reviewStarted: (count: number) =>
+      `Review Words started: ${count} missed ${count === 1 ? 'word' : 'words'} to review.`,
+    reviewRequeued: (term: string, pass: number) =>
+      `${term} will come back in Review Words pass ${pass}.`,
+    reviewResultTitle: 'Review Words cleared',
+    reviewResultBody: (count: number) =>
+      `You reviewed ${count} missed ${count === 1 ? 'word' : 'words'} until each was correct. Review answers are not part of your official score.`,
     finishing: 'Finishing…',
     roundStatsAria: 'Round statistics',
     metricCorrect: 'Correct',
@@ -367,7 +381,7 @@ export const en = {
   },
   mistakes: {
     heading: 'Mistakes',
-    lead: 'Wrong answers stay here until you answer them correctly twice in a row.',
+    lead: 'Wrong answers stay here until you clear them with two consecutive correct answers in Mistakes re-tests.',
     activeCount: (count: number): string =>
       count === 1 ? 'active mistake' : 'active mistakes',
     retestLabel: 'Mistakes re-test',
@@ -375,19 +389,21 @@ export const en = {
     toReview: (count: number) => `${count} to review`,
     allClear: 'All clear',
     retestLead:
-      'A re-test runs every active mistake once. Answer an entry correctly twice in a row to mark it LEARNED and clear it from this list.',
+      'A re-test runs every active mistake once. Clear a mistake with two consecutive correct answers in Mistakes re-tests; a word marked LEARNED elsewhere still stays here until then, and a wrong answer resets its progress.',
     retestFooterMode: (modeName: string) => ` · ${modeName} · re-tests all active mistakes`,
     retestEmpty:
-      'No active mistakes right now. Wrong answers stay here until you answer them correctly twice in a row.',
+      'No active mistakes right now. Wrong answers stay here until you clear them with two consecutive correct answers in Mistakes re-tests.',
     listHeading: 'Active mistakes',
     listEntries: (count: number) => `${count} ${count === 1 ? 'entry' : 'entries'}`,
     nothingToReview: 'Nothing to review',
     emptyList:
-      "No active mistakes. Wrong answers will appear here until you've answered them correctly twice in a row.",
+      'No active mistakes. Wrong answers will appear here until you clear them with two consecutive correct answers in Mistakes re-tests.',
     missedOnce: 'Missed once',
     missedTimes: (count: number) => `Missed ${count} times`,
     openGroup: 'Open group',
     shuffleHint: 'Randomise the order of questions in this re-test',
+    learnedStillActive:
+      'Marked LEARNED, but still an active mistake until cleared with two consecutive correct answers in a Mistakes re-test.',
   },
   progress: {
     heading: 'Progress',
@@ -422,7 +438,7 @@ export const en = {
       `Review ${term}: ${gloss} in ${group}`,
     emptyFirstTest: 'Your review list will appear after your first test.',
     emptyNoMistakes:
-      'No active mistakes right now. Wrong answers stay here until you answer them correctly twice in a row.',
+      'No active mistakes right now. Wrong answers stay here until you clear them with two consecutive correct answers in Mistakes re-tests.',
     reviewAllMistakes: 'Review all mistakes',
     recentTests: 'Recent tests',
     totalTests: (count: string) => `${count} total`,

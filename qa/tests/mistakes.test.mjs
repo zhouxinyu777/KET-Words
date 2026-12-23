@@ -1,4 +1,8 @@
-// Mistake notebook verification (plan: MISTAKE-01..MISTAKE-05).
+// Mistake notebook verification (plan: MISTAKE-01, MISTAKE-03, MISTAKE-04,
+// MISTAKE-05; MISTAKE-02 is SUPERSEDED by R26/MISTAKE-07 and its old
+// "learned clears a mistake" test was removed in t62). Strict MISTAKES-only
+// removal, migration 006 and read surfaces are covered in
+// strict-mistakes.test.mjs (MISTAKE-06..MISTAKE-08).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -52,65 +56,44 @@ test('[MISTAKE-01] a wrong answer creates an active mistake with full Entry + pr
   assert.equal(progress.summary.learned, 0);
 });
 
-test('[MISTAKE-02] active mistakes = wrong-answered and not currently learned; second correct resolves it', async () => {
-  const { client, userId } = await registerUser('mist2');
-  const A = ENTRIES.abroad;
-  const B = ENTRIES.able;
-  await answerWrong(client, A, 'en-zh');
-  await answerWrong(client, B, 'en-zh');
-  let list = await getMistakes(client);
-  assert.deepEqual(list.map((m) => m.entryId).sort(), [A.id, B.id].sort());
-
-  // One correct keeps A active (not learned yet).
-  let body = await answerCorrect(client, A, 'en-zh');
-  assert.equal(body.mistakeActive, true);
-  list = await getMistakes(client);
-  assert.deepEqual(list.map((m) => m.entryId).sort(), [A.id, B.id].sort(), 'A stays active after a single correct');
-  assert.equal(Number(mistakeRow(userId, A.id).active), 1);
-  assert.equal(list.find((m) => m.entryId === A.id).progress.correctStreak, 1);
-
-  // Second consecutive correct: A becomes learned and leaves the active list.
-  body = await answerCorrect(client, A, 'zh-en');
-  assert.equal(body.progress.learned, true);
-  assert.equal(body.mistakeActive, false);
-  list = await getMistakes(client);
-  assert.deepEqual(list.map((m) => m.entryId), [B.id], 'learned entry A no longer listed; B remains');
-  const dbA = mistakeRow(userId, A.id);
-  assert.equal(Number(dbA.active), 0);
-  assert.ok(dbA.resolved_at, 'resolved_at set when learned');
-  assert.equal(Number(dbA.mistake_count), 1, 'history retained');
-  assert.equal(Number(mistakeRow(userId, B.id).active), 1);
-  // No active row is ever learned.
-  const leaked = countRows('user_mistakes', `WHERE user_id = ${lit(userId)} AND active = 1 AND entry_id = ${lit(A.id)}`);
-  assert.equal(leaked, 0);
-  const progress = await getProgress(client);
-  assert.equal(progress.summary.activeMistakes, 1);
-  assert.equal(progress.summary.learned, 1);
-  assert.equal(progress.entries[A.id].learned, true);
-  assert.equal(progress.entries[B.id].learned, false);
-});
-
-test('[MISTAKE-03] wrong on a learned entry reactivates it (incrementing mistakeCount) or creates a row', async () => {
+test('[MISTAKE-03] wrong on a learned entry reactivates it (incrementing mistakeCount) or creates a row; R26 resets the mistakes-only streak', async () => {
   const { client, userId } = await registerUser('mist3');
   const A = ENTRIES.abroad;
   const B = ENTRIES.able;
-  // A: wrong -> resolved -> reactivated (history row exists).
+  // A: wrong -> two MISTAKES-scoped corrects resolve it (R26) -> wrong reactivates.
   await answerWrong(client, A, 'en-zh');
-  await answerCorrect(client, A, 'en-zh');
-  await answerCorrect(client, A, 'en-zh');
+  assert.equal(Number(mistakeRow(userId, A.id).active), 1);
+  let s = await startSession(client, { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
+  assert.deepEqual(s.entryIds, [A.id]);
+  let body = await answer(client, {
+    entryId: A.id, mode: 'en-zh', answer: correctText(A, 'en-zh'), sessionId: s.id,
+  });
+  assert.equal(body.correct, true);
+  assert.equal(body.mistakeActive, true, 'one MISTAKES-scoped correct keeps A active');
+  assert.equal(Number(mistakeRow(userId, A.id).mistakes_correct_streak), 1);
+  assert.equal((await completeSession(client, s.id)).status, 200);
+  s = await startSession(client, { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
+  assert.deepEqual(s.entryIds, [A.id], 'A is still active after one MISTAKES-scoped correct');
+  body = await answer(client, {
+    entryId: A.id, mode: 'en-zh', answer: correctText(A, 'en-zh'), sessionId: s.id,
+  });
+  assert.equal(body.mistakeActive, false, 'second consecutive MISTAKES-scoped correct resolves A');
+  assert.equal((await completeSession(client, s.id)).status, 200);
   let row = mistakeRow(userId, A.id);
   assert.equal(Number(row.active), 0);
   assert.equal(Number(row.mistake_count), 1);
+  assert.equal(Number(row.mistakes_correct_streak), 0);
+  assert.ok(row.resolved_at, 'resolved_at set when the MISTAKES-scoped streak reaches 2');
   const firstTimes = { first: row.first_mistaken_at, resolved: row.resolved_at };
-  assert.ok(firstTimes.resolved);
   await sleep(20);
-  let body = await answerWrong(client, A, 'zh-en');
+  body = await answerWrong(client, A, 'zh-en');
   assert.equal(body.mistakeActive, true);
   assert.equal(body.progress.learned, false);
   assert.equal(body.progress.correctStreak, 0);
   row = mistakeRow(userId, A.id);
   assert.equal(Number(row.active), 1, 'reactivated');
   assert.equal(Number(row.mistake_count), 2, 'mistake_count incremented');
+  assert.equal(Number(row.mistakes_correct_streak), 0, 'wrong answer resets the mistakes-only streak');
   assert.equal(row.first_mistaken_at, firstTimes.first, 'first_mistaken_at preserved');
   assert.ok(row.last_mistaken_at >= row.first_mistaken_at);
   assert.equal(row.resolved_at, null, 'resolved_at cleared');
@@ -121,7 +104,7 @@ test('[MISTAKE-03] wrong on a learned entry reactivates it (incrementing mistake
   assert.equal(list[0].progress.learned, false);
   assert.equal(Number(progressRow(userId, A.id).learned), 0);
 
-  // B: learned with no prior mistake row -> a row is created on the later wrong answer.
+  // B: globally learned with no prior mistake row -> a row is created on the later wrong answer.
   await answerCorrect(client, B, 'en-zh');
   await answerCorrect(client, B, 'en-zh');
   assert.equal(mistakeRow(userId, B.id), undefined);
@@ -131,6 +114,7 @@ test('[MISTAKE-03] wrong on a learned entry reactivates it (incrementing mistake
   assert.ok(row, 'mistake row created');
   assert.equal(Number(row.active), 1);
   assert.equal(Number(row.mistake_count), 1);
+  assert.equal(Number(row.mistakes_correct_streak), 0);
   assert.equal(row.resolved_at, null);
   assert.equal(Number(progressRow(userId, B.id).learned), 0);
   list = await getMistakes(client);
@@ -139,7 +123,7 @@ test('[MISTAKE-03] wrong on a learned entry reactivates it (incrementing mistake
   assert.equal((await getProgress(client)).summary.learned, 0);
 });
 
-test('[MISTAKE-04] mistakes re-test runs all active mistakes (scope, library filter, resolve flow, NO_MISTAKES)', async () => {
+test('[MISTAKE-04] mistakes re-test runs all active mistakes including learned-but-active; two MISTAKES-scoped corrects resolve (R9, R26)', async () => {
   const { client, userId } = await registerUser('mist4');
   const A = ENTRIES.abroad; // units
   const B = ENTRIES.able; // units
@@ -149,37 +133,39 @@ test('[MISTAKE-04] mistakes re-test runs all active mistakes (scope, library fil
     await answerWrong(client, e, 'en-zh');
     await sleep(12);
   }
-  // Learn D (2 corrects) so it is a resolved mistake, not active.
+  // D: two corrects OUTSIDE Mistakes make it globally LEARNED but keep the
+  // active mistake (R26: global LEARNED never resolves a mistake).
   let b = await answerCorrect(client, D, 'en-zh');
   assert.equal(b.mistakeActive, true);
   b = await answerCorrect(client, D, 'en-zh');
-  assert.equal(b.mistakeActive, false);
+  assert.equal(b.progress.learned, true);
+  assert.equal(b.mistakeActive, true, 'global LEARNED does not clear the active mistake');
+  assert.equal(Number(mistakeRow(userId, D.id).mistakes_correct_streak), 0, 'outside corrects never advance the mistakes-only streak');
   let list = await getMistakes(client);
-  assert.deepEqual(list.map((m) => m.entryId).sort(), [A.id, B.id, C.id].sort(), 'D (learned) excluded, A/B/C active');
+  assert.deepEqual(list.map((m) => m.entryId).sort(), [A.id, B.id, C.id, D.id].sort(), 'all four stay active incl. learned-but-active D');
+  assert.equal(list.find((m) => m.entryId === D.id).progress.learned, true, 'D reports its real global learned state');
 
-  // plannedCount "all": exactly the active mistakes, newest mistake first.
+  // plannedCount "all": all active mistakes, including learned-but-active D, newest first.
   const s1 = await startSession(client, { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
   assert.equal(s1.scopeType, 'mistakes');
   assert.equal(s1.scopeId, 'mistakes');
   assert.equal(s1.libraryId, null);
   assert.equal(s1.groupId, null);
   assert.equal(s1.status, 'active');
-  assert.equal(s1.plannedCount, 3);
-  assert.deepEqual(s1.entryIds, [C.id, B.id, A.id], 'mistakes re-test includes exactly the active mistakes, newest first');
-  assert.ok(!s1.entryIds.includes(D.id), 'learned entry is not part of the re-test');
-  // plannedCount null is treated as all for the mistakes scope.
+  assert.equal(s1.plannedCount, 4);
+  assert.deepEqual(s1.entryIds, [D.id, C.id, B.id, A.id], 'mistakes re-test includes all active rows incl. learned-but-active D, newest first');
   const s1b = await startSession(client, { scopeType: 'mistakes', mode: 'zh-en', plannedCount: null });
-  assert.equal(s1b.plannedCount, 3);
-  assert.deepEqual([...s1b.entryIds].sort(), [A.id, B.id, C.id].sort());
+  assert.equal(s1b.plannedCount, 4);
+  assert.deepEqual([...s1b.entryIds].sort(), [A.id, B.id, C.id, D.id].sort());
 
-  // Optional libraryId filter.
+  // Optional libraryId filter (learned-but-active D is still in units).
   const sTopics = await startSession(client, { scopeType: 'mistakes', libraryId: 'topics', mode: 'en-zh', plannedCount: 'all' });
   assert.deepEqual(sTopics.entryIds, [C.id]);
   assert.equal(sTopics.plannedCount, 1);
   assert.equal(sTopics.libraryId, 'topics');
   const sUnits = await startSession(client, { scopeType: 'mistakes', libraryId: 'units', mode: 'en-zh', plannedCount: 'all' });
-  assert.deepEqual(sUnits.entryIds, [B.id, A.id]);
-  assert.equal(sUnits.plannedCount, 2);
+  assert.deepEqual(sUnits.entryIds, [D.id, B.id, A.id]);
+  assert.equal(sUnits.plannedCount, 3);
 
   // Invalid mistakes-session payloads.
   const countBefore = countRows('test_sessions', `WHERE user_id = ${lit(userId)}`);
@@ -196,43 +182,74 @@ test('[MISTAKE-04] mistakes re-test runs all active mistakes (scope, library fil
   }
   assert.equal(countRows('test_sessions', `WHERE user_id = ${lit(userId)}`), countBefore, 'rejected session requests create no rows');
 
-  // Re-test flow: C correct once -> still active; complete; re-test -> C again, second consecutive -> learned -> leaves.
+  // Re-test flow: C correct once in a MISTAKES-scoped session -> mistakes-only
+  // streak 1, still active. A second consecutive MISTAKES-scoped correct
+  // resolves C (and globally learns it).
   let r = await answer(client, { entryId: C.id, mode: 'en-zh', answer: correctText(C, 'en-zh'), sessionId: s1.id });
   assert.equal(r.correct, true);
   assert.equal(r.progress.correctStreak, 1);
-  assert.equal(r.mistakeActive, true, 'one correct keeps C active');
+  assert.equal(r.mistakeActive, true, 'one MISTAKES-scoped correct keeps C active');
+  assert.equal(Number(mistakeRow(userId, C.id).mistakes_correct_streak), 1);
   const c1 = await completeSession(client, s1.id);
   assert.equal(c1.status, 200);
   assert.equal(c1.body.session.correct, 1);
   assert.equal(c1.body.session.total, 1);
-  assert.deepEqual((await getMistakes(client)).map((m) => m.entryId).sort(), [A.id, B.id, C.id].sort());
+  assert.deepEqual((await getMistakes(client)).map((m) => m.entryId).sort(), [A.id, B.id, C.id, D.id].sort());
 
   const s2 = await startSession(client, { scopeType: 'mistakes', mode: 'zh-en', plannedCount: 'all' });
-  assert.ok(s2.entryIds.includes(C.id), 're-test again still includes C until learned');
+  assert.equal(s2.plannedCount, 4);
+  assert.ok(s2.entryIds.includes(C.id), 're-test again still includes C after one MISTAKES-scoped correct');
   r = await answer(client, { entryId: C.id, mode: 'zh-en', answer: correctText(C, 'zh-en'), sessionId: s2.id });
   assert.equal(r.progress.correctStreak, 2);
   assert.equal(r.progress.learned, true);
-  assert.equal(r.mistakeActive, false);
+  assert.equal(r.mistakeActive, false, 'second consecutive MISTAKES-scoped correct resolves C');
   assert.equal((await completeSession(client, s2.id)).status, 200);
+  const cRow = mistakeRow(userId, C.id);
+  assert.equal(Number(cRow.active), 0);
+  assert.equal(Number(cRow.mistakes_correct_streak), 0);
+  assert.ok(cRow.resolved_at);
   list = await getMistakes(client);
-  assert.deepEqual(list.map((m) => m.entryId).sort(), [A.id, B.id].sort(), 'C resolved after learning');
-  assert.equal(Number(mistakeRow(userId, C.id).active), 0);
+  assert.deepEqual(list.map((m) => m.entryId).sort(), [A.id, B.id, D.id].sort(), 'C resolved; A/B/D still active');
 
-  // Wrong on B during a re-test keeps it active and increments mistakeCount.
+  // Wrong on B during a re-test keeps it active, increments mistakeCount and
+  // resets the mistakes-only streak to 0; B becomes the newest mistake.
   const s3 = await startSession(client, { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
-  assert.deepEqual(s3.entryIds, [B.id, A.id]);
+  assert.deepEqual(s3.entryIds, [D.id, B.id, A.id]);
   r = await answerWrong(client, B, 'en-zh', s3.id);
   assert.equal(r.mistakeActive, true);
-  assert.equal(mistakeRow(userId, B.id).mistake_count, 2);
+  assert.equal(Number(mistakeRow(userId, B.id).mistake_count), 2);
+  assert.equal(Number(mistakeRow(userId, B.id).mistakes_correct_streak), 0);
   assert.equal((await completeSession(client, s3.id)).status, 200);
-  assert.deepEqual((await getMistakes(client)).map((m) => m.entryId).sort(), [A.id, B.id].sort());
+  const order = (await getMistakes(client)).map((m) => m.entryId);
+  assert.deepEqual(order, [B.id, D.id, A.id], 'wrong B is now the newest active mistake');
 
-  // Learn B and A (progress-only; each needs two consecutive correct answers).
-  for (const e of [B, A]) {
-    await answerCorrect(client, e, 'en-zh');
-    await answerCorrect(client, e, 'zh-en');
+  // First MISTAKES-scoped correct for B, D and A: streak 1, all remain active.
+  const s4 = await startSession(client, { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
+  assert.deepEqual(s4.entryIds, order);
+  for (const e of [B, D, A]) {
+    r = await answer(client, { entryId: e.id, mode: 'en-zh', answer: correctText(e, 'en-zh'), sessionId: s4.id });
+    assert.equal(r.correct, true);
+    assert.equal(r.mistakeActive, true, `one MISTAKES-scoped correct keeps ${e.id} active`);
+    assert.equal(Number(mistakeRow(userId, e.id).mistakes_correct_streak), 1);
+    assert.equal(Number(mistakeRow(userId, e.id).active), 1);
   }
-  assert.deepEqual(await getMistakes(client), [], 'no active mistakes after learning both');
+  assert.equal((await completeSession(client, s4.id)).status, 200);
+  assert.deepEqual((await getMistakes(client)).map((m) => m.entryId), order, 'all three remain active after one correct each');
+
+  // Second consecutive MISTAKES-scoped correct for B, D and A resolves all three.
+  const s5 = await startSession(client, { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
+  assert.deepEqual(s5.entryIds, order);
+  for (const e of [B, D, A]) {
+    r = await answer(client, { entryId: e.id, mode: 'en-zh', answer: correctText(e, 'en-zh'), sessionId: s5.id });
+    assert.equal(r.correct, true);
+    assert.equal(r.mistakeActive, false, `second consecutive MISTAKES-scoped correct resolves ${e.id}`);
+    const row = mistakeRow(userId, e.id);
+    assert.equal(Number(row.active), 0);
+    assert.equal(Number(row.mistakes_correct_streak), 0);
+    assert.ok(row.resolved_at);
+  }
+  assert.equal((await completeSession(client, s5.id)).status, 200);
+  assert.deepEqual(await getMistakes(client), [], 'no active mistakes after two MISTAKES-scoped corrects each');
   const empty = await client.post('/api/sessions', { scopeType: 'mistakes', mode: 'en-zh', plannedCount: 'all' });
   assert.equal(empty.status, 409, empty.text);
   assert.equal(empty.body?.error?.code, 'NO_MISTAKES');
@@ -242,6 +259,7 @@ test('[MISTAKE-04] mistakes re-test runs all active mistakes (scope, library fil
   assert.equal((await getProgress(client)).summary.activeMistakes, 0);
   assert.equal((await getProgress(client)).summary.learned, 4);
   assert.equal(Number(progressRow(userId, A.id).learned), 1);
+  assert.equal(Number(progressRow(userId, D.id).learned), 1);
 });
 
 test('[MISTAKE-05] mistakes list is strictly per user; empty list shape for users without mistakes', async () => {

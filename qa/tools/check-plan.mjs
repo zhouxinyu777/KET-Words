@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validate the QA plan documents:
 //   - requirements-matrix.md and acceptance-test-plan.md agree on the exact case-ID set
-//   - all requirements R1-R22 appear in both documents and every requirement is
+//   - all requirements R1-R26 appear in both documents and every requirement is
 //     covered by at least one detailed case (R1-R10 original changes; R11 global
 //     English/Chinese language switch; R12 account default test mode; R13 Word
 //     Garden motivation effects; R14 quiz priority selection; R15 quiz UX
@@ -15,7 +15,10 @@
 //     shared guest account entry and hidden signed-in email — v9, t34/t35/t36/t39,
 //     also verified without a browser; R23 the all-libraries topbar Start test /
 //     quiz scope (migration 004) and R24 the global Progress ranking — v10,
-//     t44/t45/t46, also verified without a browser)
+//     t44/t45/t46, also verified without a browser; R25 the Review Words
+//     follow-up phase and R26 strict MISTAKES-only mistake removal (separate
+//     mistakes-only streak, migration 006) — t50 contract, verified without a
+//     browser in the implementation phase)
 //   - every case heading carries at least one requirement tag, e.g. "(R2, R4)"
 //   - every edge case E01.. in the matrix maps to existing case IDs
 //   - every harness/lib file path mentioned in the docs exists
@@ -54,10 +57,10 @@ const REQUIRED_FILES = [
   'lib/verify.mjs',
 ];
 
-const PREFIXES = 'HARNESS|UI|DATA|AUTH|NAV|COUNT|ANS|COMBO|LEARN|MISTAKE|AUDIO|STREAK|SESS|PROG|API|GARDEN|FX|VOICE|GUEST|ALL|RANK';
+const PREFIXES = 'HARNESS|UI|DATA|AUTH|NAV|COUNT|ANS|COMBO|LEARN|MISTAKE|AUDIO|STREAK|SESS|PROG|API|GARDEN|FX|VOICE|GUEST|ALL|RANK|REVIEW';
 const CASE_RE = new RegExp(`\\b(${PREFIXES})-(\\d{2})\\b`, 'g');
 const RANGE_RE = /([A-Z]+)-(\d{2})\s*(?:…|\.\.\.)\s*(?:[A-Z]+-)?(\d{2})/g;
-const REQUIREMENT_RE = /\bR(2[0-4]|1[0-9]|[1-9])\b/g;
+const REQUIREMENT_RE = /\bR(2[0-6]|1[0-9]|[1-9])\b/g;
 
 /** Expand "UI-01…UI-08" / "AUTH-01…09" ranges into every ID they cover. */
 export function expandRanges(text) {
@@ -103,7 +106,7 @@ for (const h of headings) {
   const reqs = [...new Set([...tagMatch[1].matchAll(/R(\d+)/g)].map((m) => `R${m[1]}`))];
   if (reqs.length === 0) fail(`plan case ${h.id} tag has no valid requirement`);
   for (const r of reqs) {
-    if (!/^R([1-9]|1[0-9]|2[0-4])$/.test(r)) fail(`plan case ${h.id} references unknown requirement ${r}`);
+    if (!/^R([1-9]|1[0-9]|2[0-6])$/.test(r)) fail(`plan case ${h.id} references unknown requirement ${r}`);
   }
   reqByCase.set(h.id, reqs);
 }
@@ -117,7 +120,7 @@ const missingInMatrix = [...planIds].filter((id) => !matrixIdSet.has(id)).sort()
 if (missingInPlan.length) fail(`case IDs listed in the matrix but missing from the plan: ${missingInPlan.join(', ')}`);
 if (missingInMatrix.length) fail(`case IDs detailed in the plan but not referenced in the matrix: ${missingInMatrix.join(', ')}`);
 
-// 3. Requirements R1-R24 (R1-R10 original changes, R11 language switch, R12 default
+// 3. Requirements R1-R26 (R1-R10 original changes, R11 language switch, R12 default
 //    mode, R13 Word Garden motivation effects, R14 quiz priority selection,
 //    R15 quiz UX refinements — v6, t23; R16 phone quiz toolbar / FULL LIST language
 //    reveal controls / library Quick Test setup page — v7, t26/t27; R17 v8 Sensory
@@ -126,8 +129,10 @@ if (missingInMatrix.length) fail(`case IDs detailed in the plan but not referenc
 //    particles; R20 FULL LIST Chinese POS badge; R21 female-first voice; R22 shared
 //    guest entry + hidden signed-in email — v9, t34/t35/t36/t39, no browser;
 //    R23 all-libraries topbar Start test / quiz scope + migration 004; R24 global
-//    Progress ranking — v10, t44/t45/t46, no browser)
-const expectedReqs = Array.from({ length: 24 }, (_, i) => `R${i + 1}`);
+//    Progress ranking — v10, t44/t45/t46, no browser; R25 Review Words follow-up
+//    phase and R26 strict MISTAKES-only mistake removal (separate mistakes-only
+//    streak, migration 006) — t50 contract, no browser)
+const expectedReqs = Array.from({ length: 26 }, (_, i) => `R${i + 1}`);
 const matrixReqs = new Set(extractRequirements(matrixRaw));
 const planReqs = new Set(extractRequirements(planRaw));
 for (const r of expectedReqs) {

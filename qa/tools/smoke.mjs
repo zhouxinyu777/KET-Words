@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { readConfig } from '../lib/config.mjs';
 import { ApiClient } from '../lib/http.mjs';
 import { EXPECTED, loadVocab } from '../lib/fixtures.mjs';
-import { collectDbState, assertSeedCounts, orphanChecks } from '../lib/verify.mjs';
+import { collectDbState, assertSeedCounts, orphanChecks, learnedActiveMistakeCount } from '../lib/verify.mjs';
 
 function deepEqual(a, b) {
   if (a === b) return true;
@@ -168,7 +168,9 @@ export async function runSmoke({ baseUrl, cfg = readConfig() } = {}) {
     return res.text.slice(0, 160);
   });
 
-  // 5. Database state directly in MySQL
+  // 5. Database state directly in MySQL. `orphanChecks()` holds only true
+  // orphan/invariant counts (all must be 0). R26 learned-but-active mistakes are
+  // a valid, possibly non-zero state and are reported separately.
   await add(`MySQL ${cfg.db.name}: 3 libraries, 76 groups, 2843 entries, no orphans`, async () => {
     const state = collectDbState(cfg);
     assert(state.exists, `database ${cfg.db.name} does not exist`);
@@ -179,7 +181,9 @@ export async function runSmoke({ baseUrl, cfg = readConfig() } = {}) {
     const orphans = orphanChecks(cfg);
     const bad = Object.entries(orphans).filter(([, n]) => n !== 0);
     if (bad.length) throw new Error(`orphan rows: ${bad.map(([k, n]) => `${k}=${n}`).join(', ')}`);
-    return `libraries=${state.counts.libraries}, groups=${state.counts.groups}, entries=${state.counts.entries}, orphans=0`;
+    const learnedActive = learnedActiveMistakeCount(cfg);
+    assert(Number.isInteger(learnedActive) && learnedActive >= 0, `learned-but-active mistake count invalid: ${learnedActive}`);
+    return `libraries=${state.counts.libraries}, groups=${state.counts.groups}, entries=${state.counts.entries}, orphans=0, learnedButActiveMistakes=${learnedActive} (valid R26 state)`;
   });
 
   return { ok: checks.every((c) => c.ok), baseUrl: url, checks, database: cfg.db.name };

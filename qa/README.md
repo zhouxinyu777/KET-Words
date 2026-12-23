@@ -2,6 +2,36 @@
 
 Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 
+> **t62 addendum (2026-12-23 — independent verification of Review Words (R25) and strict
+> MISTAKES-only removal (R26), no Playwright):** QA frontend adds
+> `qa/frontend/t62-review-words.test.tsx` (10 tests: `[REVIEW-01]` ×4 — trigger after the
+> initial round, no-miss bypass, library zh-en/Word recall + all-libraries scopes,
+> mixed/spelling mode fidelity; `[REVIEW-02]` ×1 — re-queue loop/pass order/termination/fresh
+> options; `[REVIEW-03]` ×1 — official initial result vs review acknowledgment, sessionId on
+> initial answers vs no sessionId on review answers, strict unscoped-review mistake behavior,
+> no new endpoint; `[REVIEW-04]` ×1 — EN `Review Words` / 中文 `复习单词`, accessible
+> announcements, live language switch, Chinese results acknowledgment, never "Recall Words";
+> `[REVIEW-05]` ×3 — read-only revisit/navigation, feedback/combo/auto-advance/auto-play,
+> guest mistakes re-test with unscoped review not clearing the mistake) and
+> `qa/frontend/t62-strict-mistakes.test.tsx` (6 tests: `[MISTAKE-07]` ×2 — MockApi/API flow
+> for global LEARNED independence, inert outside/unscoped corrects, one-vs-two MISTAKES-scoped
+> corrects, wrong resets/reactivation, JSON key sets; `[MISTAKE-08]` ×4 — MISTAKES selection
+> incl. learned-but-active + library filter, Mistakes page learned-but-active display and
+> two re-tests to clear, Progress review list, EN/中文 strict copy). Final QA frontend suite
+> **11 files / 173 tests pass**. API/DB adds `qa/tests/strict-mistakes.test.mjs` (3 tests:
+> MISTAKE-06 migration 006 fresh/005-upgrade/idempotency/default-0/internal-only;
+> MISTAKE-07 strict streak across library/group/all-libraries/MISTAKES/unscoped scopes;
+> MISTAKE-08 read surfaces/selection/`mistakeActive`/JSON shapes) and updates stale QA
+> expectations for 006 and R26 in data/default-mode/guest/streak/answers-learned/mistakes/
+> priority/robustness/helpers (old MISTAKE-02 test removed as SUPERSEDED). Final API/DB
+> suite **16 files / 78 tests pass**, `ket_words` unchanged. Product `pnpm test` **21 files /
+> 246 tests pass**; `pnpm typecheck`, `pnpm typecheck:server`, `pnpm build` and
+> `git diff --check` exit 0; docs-contract **6 tests** pass; plan **26/26 requirements, 122
+> cases, E01–E37**; guards **28 checks**. No product defects found; no Playwright/browser
+> automation/e2e/screenshots; QA edits only in `qa/frontend/`, `qa/tests/`, `qa/reports/`
+> and QA READMEs. Evidence: `qa/reports/t62-review-words-strict-mistakes.md`,
+> `qa/artifacts/t62-*`.
+>
 > **v11 addendum (email removed from accounts):** registration/login now use username + password only; the User JSON has five keys (`id`, `username`, `autoPlayAudio`, `defaultMode`, `createdAt`); migration 005 removes the legacy email column and unique key; the account menu and auth screens have no email field. The v9 addenda below describe the earlier hidden-email phase and are superseded by v11. API/DB suite **15 files / 76 tests** and QA frontend **9 files / 157 tests** pass; product **18 files / 223 tests** pass; the full Playwright suite passed **67/67 runs, 1,079 checks, 152 screenshots**, with no product defects. All 45 documentation screenshots were refreshed from that run plus a light-theme pass (`node qa/tools/refresh-docs-screenshots.mjs`). See [qa/reports/v11-email-removal.md](reports/v11-email-removal.md).
 
 > **t46 addendum (2026-12-23 — independent verification of the all-libraries Start test and
@@ -156,8 +186,8 @@ Self-contained QA tooling for the KET Words v2 work. Owned by **qa-engineer**.
 >
 > **Compact quiz follow-up (2026-12-21):** the quiz prompt's POS/instruction meta line was removed (no `.prompt-meta`, `.prompt-hint`, `.pos-tag`), and correct/wrong feedback is now a fixed floating `.feedback` card (no `.feedback-slot` reserved height; click-through background, clickable OK button). Unit tests, QA traceability, UI-02/UI-03/UI-10 and ANS-01/ANS-02 assertions, and screenshots were updated to match; the browser suite remains **61 runs / 911 checks**.
 
-- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 24
-  requirements + 35 edge cases mapped to case IDs.
+- **[traceability/requirements-matrix.md](traceability/requirements-matrix.md)** — the 26
+  requirements + 37 edge cases mapped to case IDs.
 - **[traceability/acceptance-test-plan.md](traceability/acceptance-test-plan.md)** — the
   executable test plan (every case: type, priority, steps, expected result, evidence).
 - **[traceability/fixtures.md](traceability/fixtures.md)** — users, entries, groups,
@@ -269,7 +299,7 @@ Flags go directly after the command (no `--` separator): `.\qa\qa.cmd e2e --filt
 # Isolation guard self-test only:
 .\qa\qa.cmd guards
 
-# Validate the plan documents (R1-R24, case IDs, edge cases, referenced files):
+# Validate the plan documents (R1-R26, case IDs, edge cases, referenced files):
 .\qa\qa.cmd plan
 
 # API/DB acceptance suite (t7; no tests exist yet -> exits 1 with a clear message):

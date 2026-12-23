@@ -17,7 +17,7 @@ import {
 import { DailyProgressChart } from '../components/DailyProgressChart';
 import { Gloss } from '../components/Gloss';
 import { RankingCard } from '../components/RankingCard';
-import { StreakPips } from '../components/ProgressUi';
+import { StatusPill } from '../components/ProgressUi';
 import { LearnedSummary } from '../components/LearnedSummary';
 import { Metric } from '../components/Metric';
 import { SessionList } from '../components/SessionList';
@@ -192,13 +192,15 @@ export function ProgressPage() {
                         <span className="review-word">{entry.term}</span>
                         <Gloss pos={entry.pos} clue={entry.clue} className="review-meaning" />
                       </div>
-                      <StreakPips
-                        streak={mistake.progress.correctStreak}
-                        label={m.learn.streakEntryAria(
-                          entry.term,
-                          Math.min(mistake.progress.correctStreak, 2),
-                        )}
-                      />
+                      <span
+                        title={
+                          mistake.progress.learned
+                            ? m.mistakes.learnedStillActive
+                            : undefined
+                        }
+                      >
+                        <StatusPill status={mistake.progress.learned ? 'learned' : 'learning'} />
+                      </span>
                     </Link>
                   </li>
                 );

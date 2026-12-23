@@ -12,7 +12,11 @@ import type { MistakeRecord, ProgressState } from '../types';
 interface ProgressContextValue {
   /** Server progress for the signed-in user (GET /api/progress). */
   progress: ProgressState;
-  /** Active mistakes: wrong-answered entries that are not currently LEARNED. */
+  /**
+   * Active mistakes: rows not yet cleared by two consecutive correct answers in
+   * Mistakes re-tests. Independent of global LEARNED, so a learned entry can
+   * still be active here.
+   */
   mistakes: MistakeRecord[];
   /** Re-fetches progress and mistakes from the server. */
   refreshProgress: () => Promise<void>;

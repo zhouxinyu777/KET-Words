@@ -7,7 +7,8 @@
 //   - library 10/20/30/50 fill the same way; shuffle never changes the selected set at
 //     a tier boundary; zero-seen progress rows count as New
 //   - 30/50 use the actual numeric request (t34 / R18), not just the old 10/20 path
-//   - mistakes re-tests are unchanged: all active mistakes, newest-first
+//   - mistakes re-tests keep all active mistakes newest-first (R26 later amends
+//     active-mistake membership/removal; this ordering/shuffle behavior stays)
 //
 // Staging: the small group scenarios are created through the real answer API.
 // The library scenarios stage user_entry_progress rows directly in
@@ -348,7 +349,7 @@ test('[COUNT-09] group 30 uses the numeric request and fills New â†’ Learning â†
   assert.deepEqual(g30Again.entryIds, g30.entryIds, 'repeated 30 requests keep the tiered selection');
 });
 
-test('[COUNT-08] mistakes re-tests are unchanged: all active mistakes newest-first, never tiered', async () => {
+test('[COUNT-08] mistakes re-tests keep all active mistakes newest-first, never tiered (R26 membership/removal unchanged by ordering)', async () => {
   const { client } = await registerUser('prio-mist');
   const groupEntries = await entriesByGroup('units', 'unit-01');
   const [a, b, c, d] = groupEntries.slice(0, 4);

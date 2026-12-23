@@ -388,12 +388,19 @@ Fixtures: `ket_words_test` freshly prepared by HARNESS-01; counts in `fixtures.m
 - Type: DB. Priority: P0.
 - Steps: run `orphanChecks()` from `qa/lib/verify.mjs` (SQL left-join orphan checks for
   entries→groups, groups→libraries, progress→users/entries, mistakes→users/entries,
-  active-mistakes-that-are-learned invariant, sessions→users, session answers→sessions,
-  auth sessions→users), then try to create progress/answers for an unknown entry
-  (API → 4xx, no inserted row).
-- Expected: zero orphan rows and zero `active=1 AND learned=1` rows; unknown
-  entry/user/session IDs are rejected with 4xx and no partial writes.
-- Evidence: SQL counts all zero.
+  sessions→users, session answers→sessions, auth sessions→users) plus
+  `learnedActiveMistakeCount()` for the valid active-and-globally-learned state (R26:
+  active mistakes may legitimately be globally learned and stay active until cleared by two
+  MISTAKES-scoped corrects; this is reported separately and is not an orphan/invariant),
+  then try to create progress/answers for an unknown entry (API → 4xx, no inserted row).
+- Expected: zero orphan rows (every `orphanChecks()` value is 0); active mistakes that are
+  globally learned are allowed and reported as a valid count by
+  `learnedActiveMistakeCount()` (zero or non-zero); unknown entry/user/session IDs are
+  rejected with 4xx and no partial writes.
+- Evidence: SQL counts all zero; `qa/tests/data.test.mjs` (`[DATA-08]`) asserts all
+  `orphanChecks()` zero and `learnedActiveMistakeCount()` equal to the real SQL count;
+  `qa/tools/smoke.mjs` reports `learnedButActiveMistakes=<n> (valid R26 state)` without
+  failing; t65.
 
 ---
 
@@ -858,7 +865,10 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   in a later session correctly) to check persistence.
 - Expected: `correct` true; `learned` true; `status:"learned"`; `correctStreak` 2;
   DB `learned=1`, `correct_streak=2`, `learned_at` not null; `GET /api/progress`
-  marks it learned and `summary.learned` increments; `GET /api/mistakes` excludes it.
+  marks it learned and `summary.learned` increments; `GET /api/mistakes` excludes it
+  because this entry was never answered wrongly (no active mistake row). Under R26 a
+  learned entry that has an active mistake row is still listed (global LEARNED does not
+  resolve mistakes).
 - Evidence: response + DB row + progress excerpt.
 
 ### LEARN-03 — Correct → wrong → correct does not mark learned (R8)
@@ -876,8 +886,9 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   inspect response, DB, `GET /api/progress`, `GET /api/mistakes`.
 - Expected: `correct` false; `learned` false; `status:"learning"`; `correctStreak` 0;
   `mistakeActive` true; DB `learned=0`, `correct_streak=0`, `user_mistakes.active=1`
-  (row reactivated if it existed, created if not); `GET /api/mistakes` includes the
-  entry with incremented `mistakeCount`; progress `summary.learned` decrements.
+  (row reactivated if it existed, created if not; under R26 the mistakes-only streak is
+  reset to 0); `GET /api/mistakes` includes the entry with incremented `mistakeCount`;
+  progress `summary.learned` decrements.
 - Evidence: responses + DB rows.
 
 ### LEARN-05 — Learned is per user and per entry, and persists (R8)
@@ -917,40 +928,60 @@ Fixtures: `unit-01` has 58 entries; `unit-18` 61; `topic-07` 87; `prefixes` 19;
   to the cookie user only.
 - Evidence: response + DB row.
 
-### MISTAKE-02 — Active mistakes = wrong-answered, not currently learned (R8, R9)
-- Type: API + DB. Priority: P0.
-- Steps: 1. Create mistakes on two entries A and B (wrong once each). 2. Answer A
-  correctly once → still an active mistake (`mistakeActive` true, list still has A).
-  3. Answer A correctly a second consecutive time → learned; `GET /api/mistakes` must
-  drop A while B remains. 4. Check DB: no row with `active=1` whose progress is
-  `learned=1`; record A's active/resolved_at (expected active=0, resolved_at set per
-  schema contract; the API must exclude it either way).
-- Expected: A stays until learned, then leaves the active list; B remains; only active
-  (wrong-answered, not learned) entries are returned.
-- Evidence: response at each step + DB.
+### MISTAKE-02 — Active mistakes = wrong-answered, not currently learned — SUPERSEDED by R26/MISTAKE-07 (R8, R9)
+- Type: API + DB. Priority: P0. **SUPERSEDED (t50, R26):** the old rule below ("learned
+  removes the entry from active mistakes") is historical and is replaced by the strict
+  MISTAKES-only contract (R26 / MISTAKE-06…MISTAKE-08). Do not use this case as current
+  acceptance evidence; active mistakes stay active even when globally LEARNED and resolve
+  only after two fresh consecutive correct answers inside active MISTAKES-scoped sessions.
+- Historical steps (superseded): 1. Create mistakes on two entries A and B (wrong once
+  each). 2. Answer A correctly once → still an active mistake (`mistakeActive` true, list
+  still has A). 3. Answer A correctly a second consecutive time → learned;
+  `GET /api/mistakes` must drop A while B remains. 4. Check DB: no row with `active=1`
+  whose progress is `learned=1`; record A's active/resolved_at (expected active=0,
+  resolved_at set per schema contract; the API must exclude it either way).
+- Historical expected (superseded): A stays until learned, then leaves the active list;
+  B remains; only active (wrong-answered, not learned) entries are returned.
+- Evidence: historical t7 only; current replacement is MISTAKE-06…MISTAKE-08.
 
-### MISTAKE-03 — Wrong on a learned entry reactivates it (R9)
-- Type: API. Priority: P0.
-- Steps: learn entry B (two corrects), then answer B wrongly; `GET /api/mistakes`;
-  inspect DB `user_mistakes` row (active=1, mistake_count incremented).
-- Expected: B reappears in active mistakes immediately; learned is false; streak 0.
-- Evidence: responses + DB row.
+### MISTAKE-03 — Wrong on a learned entry reactivates it and resets the mistakes-only streak (R9, R26)
+- Type: API + DB. Priority: P0. (Amended by R26/t50.)
+- Steps: learn entry B (two corrects in any scope, so global learned=true), then answer B
+  wrongly (any scope, e.g. unscoped or in a session); `GET /api/mistakes`; inspect DB
+  `user_mistakes` row (active=1, resolved_at NULL, mistake_count incremented, mistakes-only
+  streak 0). Then check R26 coherence: a later correct answer in a non-MISTAKES scope does
+  not clear it, and only two consecutive corrects inside active MISTAKES-scoped sessions
+  resolve it (MISTAKE-07 covers the full matrix).
+- Expected: B reappears in active mistakes immediately (active=1, mistakes-only streak
+  reset to 0); global learned becomes false and global correctStreak 0 as before. If B was
+  already active while globally learned, a wrong answer still reactivates/resets it;
+  learned-but-active rows are valid under R26.
+- Evidence: responses + DB row; full strict semantics in MISTAKE-07.
 
-### MISTAKE-04 — Mistakes re-test runs all active mistakes (R9)
-- Type: API + UI. Priority: P0.
-- Steps: 1. With 3 active mistakes (and one learned entry that used to be a mistake),
-  start a mistakes re-test via `POST /api/sessions {scopeType:"mistakes",
+### MISTAKE-04 — Mistakes re-test runs all active mistakes including learned-but-active; two MISTAKES-scoped corrects resolve (R9, R26)
+- Type: API + DB + UI. Priority: P0. (Amended by R26/t50.)
+- Steps: 1. With 3 active mistakes — including at least one entry that is globally
+  LEARNED but still active — plus a globally learned entry that has no active mistake
+  row, start a mistakes re-test via `POST /api/sessions {scopeType:"mistakes",
   plannedCount:"all", mode}` (and via the UI button on Home/Progress/Mistakes page).
-  2. Inspect `session.entryIds`. 3. Answer the mistakes; those answered correctly twice
-  leave the active list; a mistake answered wrongly stays (and increments mistakeCount).
-  4. Re-test again until the active mistakes are empty; assert UI empty state and
-  `POST /api/sessions {scopeType:"mistakes"}` → 409 `NO_MISTAKES`.
-  5. Optional `libraryId` filter on the mistakes session restricts entryIds to that
-  library.
-- Expected: re-test includes exactly the active mistakes (3, never the learned one),
-  `plannedCount` = active mistake count; no daily-practice gate; empty → 409
-  `NO_MISTAKES` and friendly UI empty state.
-- Evidence: session entryIds, UI screenshots, final mistakes list.
+  2. Inspect `session.entryIds`: it includes all 3 active rows (including the
+  learned-but-active one) in newest-first order and excludes the non-active learned
+  entry. 3. Answer inside the MISTAKES-scoped session(s): an entry needs two consecutive
+  correct answers in active MISTAKES-scoped sessions to leave the active list; a wrong
+  answer (there or in any other scope/unscoped) keeps/reactivates it and resets the
+  mistakes-only streak; a correct answer in another scope/unscoped neither increments nor
+  clears that streak. Because a session's planned entries are fixed at start, start
+  further mistakes sessions for the remaining active entries as needed. 4. Re-test until
+  the active mistakes are empty; assert UI empty state and `POST /api/sessions
+  {scopeType:"mistakes"}` → 409 `NO_MISTAKES`. 5. Optional `libraryId` filter on the
+  mistakes session restricts entryIds to that library (still including learned-but-active
+  rows in that library).
+- Expected: re-test includes exactly all active mistakes (3, including learned-but-active,
+  never the non-active learned entry), `plannedCount` = active mistake count; only two
+  consecutive corrects inside active MISTAKES-scoped sessions resolve an entry; no
+  daily-practice gate; empty → 409 `NO_MISTAKES` and friendly UI empty state.
+- Evidence: session entryIds, DB rows, UI screenshots, final mistakes list; full strict
+  matrix in MISTAKE-06…MISTAKE-08.
 
 ### MISTAKE-05 — Mistakes list ownership, shape and empty state (R9)
 - Type: API + UI. Priority: P1.
@@ -1529,7 +1560,9 @@ Vitest/jsdom, CSS static tests and source review.
 - Expected: tier priority is applied to selection and ordering for library and group
   scopes, 10/20/All and both shuffle settings; shuffle never crosses tiers or changes
   the selection at a tier boundary; zero-seen rows count as New; mistakes re-tests keep
-  their previous semantics.
+  their newest-first/all-active ordering and shuffle semantics (R26 t50 later amends
+  which entries are active — learned-but-active stay active — while this ordering/shuffle
+  case remains valid for the active set).
 - Evidence: `qa/tests/priority.test.mjs` (`[COUNT-08]`, 4 tests, 4/4 pass),
   `qa/artifacts/logs/t23-api-full.log` (full suite 11 files / 55 tests pass),
   `qa/reports/t23-priority-quiz.md`.
@@ -2011,10 +2044,13 @@ Playwright/Chromium/e2e run, no screenshot refresh, no `docs/**` edit and no
    + all 18 Learning exactly (deterministic set), `shuffle:true` reorders only inside
    the tiers, and a repeated 30 request selects the same set. 5. Group All/null and
    group 10/20 behavior, shuffle inside tiers, and mistakes re-tests (all active
-   mistakes newest-first; shuffle randomizes the whole pool; learned/wrong rules) are
-   unchanged; `COUNT-05`, `COUNT-06`, `COUNT-08` remain green. 6. `server/API.md`
-   documents library 10/20/30/50, group 10/20/30/"all"/null, min(requested, size) and
-   the unchanged mistakes rules; no stale "10 or 20" rule remains.
+   mistakes newest-first; shuffle randomizes the whole pool; learned/wrong rules) were
+   unchanged at v9; `COUNT-05`, `COUNT-06`, `COUNT-08` remain green. R26 (t50) later
+   amends active-mistake membership (learned-but-active rows stay active) and removal
+   (two MISTAKES-scoped corrects) while newest-first order and whole-pool shuffle stay
+   unchanged. 6. `server/API.md` documents library 10/20/30/50, group 10/20/30/"all"/null,
+   min(requested, size) and the mistakes rules as they stood at v9; no stale "10 or 20"
+   rule remains.
 - Expected: the session API validates and resolves the new 30/50/30 counts from the
   actual request, fills New → Learning → Learned with caps and tier-local shuffle, and
   leaves all other scope/count rules untouched.
@@ -2305,7 +2341,9 @@ production-size account list) are noted in `qa/reports/t46-libraries-ranking.md`
   one wrong answer the re-test carries that entry with NULL library/group and
   `scopeId:"mistakes"`.
 - Expected: 004 widens only the scope-type CHECK and all pre-existing scopes/counts behave
-  exactly as before.
+  exactly as before (at v10; R26 t50 later amends active-mistake membership/removal so
+  learned-but-active rows stay active until two MISTAKES-scoped corrects, while the 004
+  CHECK, session row shape, optional library filter and newest-first order remain).
 - Evidence: `qa/tests/all-libraries.test.mjs` (`[ALL-02]` two tests);
   `qa/tests/data.test.mjs` and `qa/tests/guest.test.mjs` / `qa/tests/default-mode.test.mjs`
   updated for the fourth migration; logs `qa/artifacts/t46-*`.
@@ -2430,3 +2468,473 @@ production-size account list) are noted in `qa/reports/t46-libraries-ranking.md`
   `qa/reports/t46-libraries-ranking.md`.
 - No Playwright/Chromium/e2e run, no screenshot refresh, no product (`src/**`, `server/**`,
   `README.md`, `docs/**`) edits by QA, no commit; `ket_words` unchanged (runner snapshot).
+
+---
+
+## Review Words (R25) — t50 contract, implemented in t51, verified in t62/t63
+
+**Status: IMPLEMENTED (t51) AND VERIFIED (t62 QA; t63 review PASS).** This section is the
+t50 Review Words contract, now implemented in `src/lib/review.ts` / `src/pages/QuizPage.tsx`
+/ i18n and the product tests, and independently verified in t62 (QA) and t63 (review PASS)
+**without a browser**: product and QA-owned Vitest/jsdom (real app + MockApi), the existing
+API suite for the sessionId/no-sessionId accounting, `pnpm typecheck`/`pnpm build`. Final
+gates: product 21 files / 246 tests; QA frontend 11 files / 173 tests; API/DB 16 files / 78
+tests; docs-contract 6/6; plan 26/26 requirements / 122 cases / E01–E37; guards 28 checks;
+client + server typecheck/build passed. Evidence:
+`qa/frontend/t62-review-words.test.tsx` (10 tests), `qa/tests/strict-mistakes.test.mjs`,
+`qa/reports/t62-review-words-strict-mistakes.md`; no Playwright/Chromium/e2e run and no
+screenshot refresh.
+
+### Implemented contract decisions (normative)
+
+1. **Trigger and phase placement.** Review Words is a required follow-up phase **inside the
+   same quiz** after every initial planned question of the round has been answered. If at
+   least one initial attempt was wrong, the quiz enters Review Words before showing results;
+   there is no skip-review control. If the initial round has no wrong answers, the existing
+   results flow is unchanged (no review phase, no review labels).
+2. **First queue.** The review queue contains every entry whose **initial** attempt was
+   wrong, in **initial question order**, each using the **same mode as its initial
+   question** — a mixed session keeps each question's assigned mode (including spelling
+   questions) and pure spelling stays spelling. Entries answered correctly in the initial
+   round are never in the review queue.
+3. **Passes and re-queueing.** A review pass is one traversal of the current queue. A
+   review answer that is **wrong** is queued again for the **next** pass, after the current
+   pass has been traversed (it does not jump ahead of the remaining entries of the current
+   pass). A review answer that is **correct** is not queued again. Review continues through
+   successive passes until a pass has no wrong answers; a word therefore reappears until it
+   is answered correctly. Each queued entry appears once per pass. The first pass uses
+   initial question order; each later pass contains exactly the entries answered wrong in
+   the previous pass. A pass with no wrong answers ends the phase.
+4. **Official result vs review.** The initial round remains the official test result:
+   score, accuracy, the missed / "Worth another look" list and completion are based only on
+   the initial questions. Review attempts are never counted as additional official test
+   questions, score or accuracy, and the missed list stays the initially missed entries.
+   The results view must acknowledge the review phase when one occurred (for example a
+   reviewed/cleared state or summary); the exact copy and state design is left to
+   implementation. When no review phase occurred, the existing results view is unchanged.
+5. **Answer API accounting.** Initial answers continue to be submitted to the existing
+   `POST /api/answers` **with** `sessionId` (existing behavior). Review attempts use the
+   existing `POST /api/answers` **without** `sessionId`. Review therefore updates progress,
+   LEARNED state and daily/mode stats under the existing answer rules. Under R26 (t50), a
+   wrong review answer (any scope, including unscoped) activates/reactivates the mistake
+   and resets the mistakes-only streak to 0, while a correct review answer is unscoped (no
+   `sessionId`) and neither increments nor clears that streak — it cannot resolve an
+   active mistake even when it marks the entry globally LEARNED. Review does not change
+   the initial session's `test_sessions.answered_count` / `correct_count` or
+   `test_session_answers` rows, does not complete or alter the initial test session, and
+   creates no extra session. No server, schema or API change is in scope for Review Words
+   and no migration is expected for R25.
+6. **Labels and accessibility.** Review questions must be clearly labelled in English
+   (`Review Words`) and Chinese (`复习单词` or an approved equivalent), with accessible
+   announcements (for example a live region / status announcement on entering review, on a
+   wrong answer being re-queued and when review is cleared / results acknowledge review).
+   The label and announcements are localized and re-translated live when the language
+   switches; vocabulary content remains API data.
+7. **Scopes and modes.** The contract covers every quiz scope — library, group,
+   all-libraries and mistakes re-test — and every mode — en-zh, zh-en, spelling and mixed
+   (including each per-question mixed assignment and spelling).
+8. **Existing quiz behavior.** PREVIOUS/NEXT, OK, auto-advance, combo, audio/sound effects,
+   the learned badge and guest behavior remain coherent during review. Fresh options are
+   regenerated for every review appearance in multiple-choice modes (no reused option order
+   or selection from an earlier appearance).
+9. **Out of scope / verification.** No server/API/schema change, no migration, no
+   Playwright/browser automation/e2e and no screenshot refresh. The feature was implemented
+   in t51 and these cases are verified in t62 (QA) and t63 (review PASS) via product + QA
+   Vitest/jsdom and the existing API suite (final gates and evidence in the verification
+   run below).
+
+### REVIEW-01 — Trigger after the initial round, first queue, mode fidelity and all scopes/modes (R25)
+- Type: Vitest/jsdom (real app + MockApi) + source checks; session start through the existing API contract. Priority: P0. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. For every scope (library, group, all-libraries, mistakes re-test) and every
+  mode (en-zh, zh-en, spelling, mixed), answer all initial planned questions correctly:
+  results appear directly and no `Review Words` phase/label/queue is shown (existing
+  results flow unchanged). 2. Repeat each scope/mode with at least one initial wrong
+  answer (mixed includes at least one spelling-assigned question): the review phase starts
+  only after the last initial planned question is answered, never while initial questions
+  remain; it appears before results and cannot be skipped to results. 3. The first review
+  queue equals the initially wrong entry ids in initial question order; entries answered
+  correctly initially are absent. 4. Every review question uses the mode of that entry's
+  initial question: en-zh/zh-en show the corresponding multiple-choice prompt, spelling
+  shows the spelling input, and mixed keeps each entry's assigned mode (including spelling
+  entries). 5. Initial round counters/progress are not mixed with review progress in the
+  UI.
+- Expected: review is entered exactly when the initial round has at least one wrong answer
+  and all initial questions are answered, with the first queue and per-entry modes exactly
+  as defined above for all scopes and modes.
+- Evidence: t51 implementation (`src/lib/review.ts`, `src/pages/QuizPage.tsx`,
+  `src/reviewWords.test.tsx`); t62 QA `qa/frontend/t62-review-words.test.tsx`
+  (`[REVIEW-01]` ×4); t63 review PASS; `qa/reports/t62-review-words-strict-mistakes.md`;
+  no Playwright.
+
+### REVIEW-02 — Re-queue loop, pass order, termination and fresh options (R25)
+- Type: Vitest/jsdom (real app + MockApi) + source checks. Priority: P0. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. On a first pass with several entries, answer one entry wrong and the rest
+  correct: the wrong entry is not repeated immediately before the remaining current-pass
+  entries; after the pass ends, the next pass contains exactly that entry. 2. Answer that
+  entry wrong again in the next pass: it reappears in the following pass; continue until
+  it is answered correctly; after a pass with no wrong answers review ends and results
+  (with the review acknowledgment) appear. 3. Across passes with mixed correct/wrong
+  answers: correct review answers never reappear; wrong ones reappear only in the next
+  pass; no entry appears twice in one pass; each pass contains exactly the previous pass's
+  wrong entries. 4. A single-entry queue keeps repeating on wrong answers and terminates
+  as soon as it is answered correctly; a pass with no wrong answers ends immediately (no
+  empty extra pass). 5. Each review appearance in a multiple-choice mode (en-zh, zh-en,
+  including mixed multiple-choice entries) regenerates fresh options (the option
+  order/selection is not reused from an earlier appearance and the answer area remounts as
+  for a new question); spelling review shows a fresh empty input as for a new question. 6.
+  No duplicate submissions or double-advance at pass boundaries.
+- Expected: the queue behaves as successive passes of exactly the entries still wrong,
+  never loses or duplicates an entry within a pass, terminates on a clean pass, and each
+  multiple-choice appearance gets fresh options.
+- Evidence: t51 implementation + product `src/reviewWords.test.tsx` (re-queue loop);
+  t62 QA `qa/frontend/t62-review-words.test.tsx` (`[REVIEW-02]`); t63 review PASS;
+  `qa/reports/t62-review-words-strict-mistakes.md`; no Playwright.
+
+### REVIEW-03 — Official initial result vs review attempts; sessionId and API accounting (R25)
+- Type: Vitest/jsdom + existing answer/session API (real backend + `ket_words_test` for the accounting checks); no new server behavior. Priority: P0. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. Initial answers: every initial answer request carries `sessionId`; the initial
+  session's answer rows/counters update as today. Start a round with at least one wrong
+  initial answer. 2. Review answers: every review request to the existing
+  `POST /api/answers` omits `sessionId` (the key is absent/undefined); review creates no
+  new session and the existing endpoint accepts the review answers. 3. After the initial
+  round and after every review pass: `test_sessions.answered_count`/`correct_count` and
+  `test_session_answers` remain exactly the initial-round values (one row per initial
+  answered entry; no review rows), and the initial session is neither completed nor
+  altered by review. 4. Progress/stats: review updates `user_entry_progress` (including
+  `correctStreak`/LEARNED under the existing two-consecutive-correct rule), daily stats and
+  mode stats under the existing answer rules; a review correct can mark an entry LEARNED
+  and a review wrong resets it and reactivates the mistake. For `user_mistakes` under R26:
+  a wrong review answer (unscoped) activates/reactivates the mistake and resets the
+  mistakes-only streak to 0, while a correct review answer (no `sessionId`) neither
+  increments nor clears the mistakes-only streak and never resolves an active mistake,
+  even when it makes the entry globally LEARNED. 5. Results: official score and
+  accuracy equal initial correct answers / initial planned questions; the missed /
+  "Worth another look" list contains the initially missed entries only; review attempts do
+  not change the official score, accuracy, missed list, question count or completion; the
+  results view acknowledges the review phase when it occurred (e.g. reviewed/cleared
+  state) without counting review attempts as official test questions; with no initial
+  wrong answers the results view is unchanged. 6. Contract guard: no new API endpoint,
+  request field, response field, schema column/table or migration is introduced; the
+  implementation relies only on the existing answer API with/without `sessionId`.
+- Expected: initial round accounting is untouched by review, review answers use no
+  sessionId and update only the existing progress/mistakes/daily/mode paths, the official
+  result is initial-only, and the results view acknowledges review without inflating
+  official counts.
+- Evidence: t51 implementation + product `src/reviewWords.test.tsx`; t62 QA
+  `qa/frontend/t62-review-words.test.tsx` (`[REVIEW-03]`) and API/DB suite
+  (`qa/tests/strict-mistakes.test.mjs`, 16 files / 78 tests); t63 review PASS;
+  `qa/reports/t62-review-words-strict-mistakes.md`; no Playwright.
+
+### REVIEW-04 — EN/中文 labels, accessible announcements and results acknowledgment (R25)
+- Type: Vitest/jsdom (real app + MockApi) + source checks. Priority: P0/P1. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. English: every review question (all passes, all scopes/modes) displays the
+  review phase label `Review Words`, visually and programmatically distinguishable from
+  the initial round; if a review counter/pass indicator is shown it is review-specific and
+  never implies review attempts are official test questions (exact copy design is left to
+  implementation). 2. Chinese: the review label is `复习单词` or an approved equivalent;
+  switching EN/中文 live re-translates the review label, phase announcement, re-queue and
+  cleared state and the results review acknowledgment; vocabulary content remains as
+  served by the API. 3. Accessibility: entering the review phase is announced through an
+  accessible live region / status (or equivalent), a wrong review answer being re-queued
+  is announced, and review cleared / the results acknowledgment is announced; the review
+  label is associated with the question (heading/aria, not color-only); existing
+  correct/wrong feedback and OK/NEXT accessible names stay intact. 4. Results
+  acknowledgment: present when a review phase occurred and clearly separated from the
+  official score/accuracy/missed list; absent when no initial wrong answers occurred.
+  5. The review label appears for every scope (library, group, all-libraries, mistakes
+  re-test) and mode (en-zh, zh-en, spelling, mixed); mixed review shows the mode-specific
+  prompt under the review label.
+- Expected: review is clearly and accessibly labelled in both languages, announcements
+  cover phase start, re-queue and cleared/results states, and the results view
+  acknowledges review without presenting it as extra official questions.
+- Evidence: t51 i18n/ARIA implementation + product `src/reviewWords.test.tsx`; t62 QA
+  `qa/frontend/t62-review-words.test.tsx` (`[REVIEW-04]`); t63 review PASS;
+  `qa/reports/t62-review-words-strict-mistakes.md`; no Playwright.
+
+### REVIEW-05 — Existing navigation, feedback, combo, audio/sound effects, learned badge and guest coherence (R25)
+- Type: Vitest/jsdom (real app + MockApi; audio/speech mocked at the browser boundary where
+  needed) + source checks. Priority: P0/P1. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. PREVIOUS/NEXT on review questions: NEXT is disabled until the current review
+  question is answered and PREVIOUS is disabled at the first review question (existing
+  boundary rules); results cannot be reached while the review queue is unresolved; the
+  initial round's official answers cannot be changed or re-submitted from review
+  navigation; revisiting an answered review question shows its recorded feedback
+  read-only without another POST, a new re-queue or a re-armed auto-advance timer. 2. OK
+  and auto-advance: a correct review answer shows success feedback and auto-advances after
+  the existing delay; a wrong review answer shows the error sign and correct answer and
+  waits for OK or NEXT (no auto-advance); timers do not double-advance at pass boundaries
+  or into results. 3. Combo: consecutive correct review answers increment/reset the combo
+  under the existing rules; a wrong review answer resets it; revisits, language switches
+  and pass transitions neither double-count nor retrigger celebrations. 4. Audio and sound
+  effects: en-zh review auto-play obeys the user's autoPlayAudio setting; manual word
+  audio stays available; feedback sounds follow the existing sound preferences/profile
+  without duplicate cues at phase or pass transitions; reduced-motion behavior is intact.
+  5. Learned badge: review answers update the server progress used by the learned/learning
+  badge (LEARNED after the existing consecutive-correct rule; wrong resets it), and the
+  initial-round UI state is not corrupted. 6. Guest: review works for the shared guest
+  account with the same accounting and no private-account data shown; spelling review
+  accepts input and follows the existing submit/feedback/OK/auto-advance flow; mixed review
+  keeps each question's mode; library, group, all-libraries and mistakes re-test scopes all
+  behave the same for review mechanics.
+- Expected: review integrates into the existing quiz interactions without bypassing the
+  required phase, duplicating submissions, double-advancing or breaking combo, audio,
+  learned-badge or guest behavior, and fresh multiple-choice options are regenerated per
+  review appearance.
+- Evidence: t51 implementation + product `src/reviewWords.test.tsx`; t62 QA
+  `qa/frontend/t62-review-words.test.tsx` (`[REVIEW-05]` ×3); t63 review PASS;
+  `qa/reports/t62-review-words-strict-mistakes.md`; no Playwright.
+
+### Review Words verification run (t51 implementation; t62 QA; t63 review)
+
+- **Implemented in t51** under `src/**` only: `src/lib/review.ts`, `src/pages/QuizPage.tsx`,
+  i18n and product tests (`src/reviewWords.test.tsx` 10 tests, `src/lib/review.test.ts`).
+  No server/API/schema change or migration for Review Words.
+- **Verified in t62 (QA) and t63 (review PASS) without a browser**: QA frontend
+  `qa/frontend/t62-review-words.test.tsx` (10 tests: REVIEW-01 ×4, REVIEW-02 ×1,
+  REVIEW-03 ×1, REVIEW-04 ×1, REVIEW-05 ×3) plus product `pnpm test` and the existing
+  API/DB suite. Final gates: product **21 files / 246 tests**; QA frontend **11 files / 173
+  tests**; API/DB **16 files / 78 tests**; docs-contract **6/6**; plan **26/26
+  requirements / 122 cases / E01–E37**; guards **28 checks**; `pnpm typecheck`,
+  `pnpm typecheck:server` and `pnpm build` passed; `git diff --check` passed.
+- t63 review verdict: **PASS**, 0 blocker/high product defects. No Playwright/Chromium/e2e
+  run and no screenshot refresh. Evidence:
+  `qa/reports/t62-review-words-strict-mistakes.md`; logs `qa/artifacts/t62-*`.
+- Scope guard: Review Words changes no server/API/schema or migration; REVIEW-03's
+  request-body assertions prove initial answers carry `sessionId` and review answers do
+  not.
+
+---
+
+## Strict MISTAKES-only mistake removal (R26) — t50 contract, implemented in t60/t61, verified in t62/t63
+
+**Status: IMPLEMENTED (t60 backend + migration 006; t61 frontend mocks/UI/copy/product
+tests) AND VERIFIED (t62 QA; t63 review PASS).** This section is the t50 strict
+MISTAKES-only contract, now implemented (server migration `006_mistakes_streak.sql` with
+internal `user_mistakes.mistakes_correct_streak INT UNSIGNED NOT NULL DEFAULT 0`;
+answer/mistakes/session/progress internals; MockApi/UI/copy) and independently verified in
+t62/t63 **without a browser**: API/DB tests against the real backend + isolated
+`ket_words_test` (including scratch 005→006/fresh migration DBs), QA/product Vitest/jsdom
+for read surfaces/UI, `pnpm typecheck`/`pnpm build`. Final gates: product 21 files / 246
+tests; QA frontend 11 files / 173 tests; API/DB 16 files / 78 tests; docs-contract 6/6;
+plan 26/26 requirements / 122 cases / E01–E37; guards 28 checks; client + server
+typecheck/build passed. Evidence: `qa/tests/strict-mistakes.test.mjs` (4 tests),
+`qa/frontend/t62-strict-mistakes.test.tsx` (6 tests),
+`qa/reports/t62-review-words-strict-mistakes.md`; no Playwright/Chromium/e2e run and no
+screenshot refresh.
+
+### Implemented contract decisions (normative)
+
+1. **Separate mistakes-only streak.** A persistent **mistakes-only consecutive-correct
+   streak** is stored per `(user_id, entry_id)` on `user_mistakes`, completely independent
+   of the global `user_entry_progress.correct_streak` / `learned`. It defaults to 0 for
+   every existing and new row. It is internal only and is never added to any request or
+   response; existing JSON key sets stay unchanged.
+2. **LEARNED no longer removes a mistake.** Active mistakes remain active (`active=1`)
+   even when the entry is globally LEARNED (`user_entry_progress.learned=1`). A word that
+   is already globally LEARNED — whether learned before the wrong answer or learned again
+   by subsequent correct answers — still needs **two fresh consecutive MISTAKES-scoped
+   correct answers** before it leaves the active mistakes list.
+3. **Increment and resolution.** A correct answer increments the mistakes-only streak
+   **only** when it belongs to a valid **active MISTAKES-scoped session** for that caller
+   (`sessionId` refers to an existing `test_sessions` row owned by the caller with
+   `scope_type='mistakes'` and `status='active'`, and the entry is in the session's planned
+   entries under existing validation) and the entry has an active mistake row:
+   - first consecutive MISTAKES-scoped correct: streak 1, entry stays active
+     (`active=1`, `resolved_at` NULL, `mistakeActive:true`); global progress/LEARNED
+     updates normally;
+   - second consecutive MISTAKES-scoped correct: entry is **resolved** (`active=0`,
+     `resolved_at` set, `mistakeActive:false`) regardless of whether it is globally
+     LEARNED. A resolved entry stays resolved through later correct answers; a later wrong
+     answer reactivates it with a freshly reset streak 0.
+   Correct answers for an entry without an active mistake row never create a mistake row,
+   never increment the streak and never resolve anything.
+4. **Wrong answer anywhere activates/reactivates and resets.** A wrong answer in **any
+   scope** — library, group, all-libraries, mistakes, or unscoped answers without
+   `sessionId` (including Review Words attempts) — creates or reactivates the active
+   mistake (`active=1`, `resolved_at` cleared, `mistake_count` incremented) and resets the
+   mistakes-only streak to **0**. It also resets the global streak/LEARNED as before
+   (R8 unchanged).
+5. **Correct answers outside MISTAKES are inert for this streak.** Correct answers in
+   Unit/Topic/Roots & Affixes sessions, all-libraries sessions, or unscoped answers (no
+   `sessionId`, including Review Words attempts) **neither increment nor clear** the
+   mistakes-only streak, even when they mark the entry globally LEARNED; they never
+   resolve an active mistake. If the streak was 1, such a correct answer leaves it at 1
+   (so a later MISTAKES-scoped correct can still resolve). Only a wrong answer resets it
+   (to 0) or a MISTAKES-scoped correct increments it.
+6. **Read surfaces and status semantics.**
+   - `GET /api/mistakes` returns every active row regardless of global learned, with the
+     entry's real `progress.learned` / `progress.correctStreak` and the existing Mistake
+     JSON keys.
+   - `GET /api/progress` `summary.activeMistakes` counts all active rows, including
+     learned-but-active ones.
+   - `POST /api/sessions` with `scopeType="mistakes"` selects **all** active mistakes,
+     including learned-but-active rows (existing newest-first order and optional
+     `libraryId` filter unchanged; `plannedCount` = active count; `409 NO_MISTAKES` only
+     when there are no active rows, never merely because all active rows are globally
+     learned). Because a session's planned `entryIds` are fixed at start and unique, a
+     second MISTAKES-scoped correct for the same entry normally requires starting another
+     active MISTAKES-scoped session (or continuing within an already planned multi-step
+     flow where the entry is still planned); the implementation must not add an
+     unplanned/duplicate entry path.
+   - `POST /api/answers` `mistakeActive` reflects the DB `active` status for that entry
+     after the answer — `true` while the row is active, including when the entry is
+     globally LEARNED; `false` after resolution or when no active row exists. It is no
+     longer computed as `active && !learned`. Response keys stay exactly
+     `{correct, correctAnswer, entryId, mistakeActive, mode, progress}`; no
+     `mistakeStreak` or other field is added.
+7. **Migration 006.** A new idempotent, additive migration `server/migrations/006_*.sql`
+   adds the internal integer mistakes-only streak column to `user_mistakes` with
+   `NOT NULL DEFAULT 0` (existing rows become 0; exact column name is finalized by the
+   implementation and documented). It is guarded (for example via
+   `information_schema.COLUMNS`) so hand-running the SQL again or rerunning
+   `pnpm db:migrate` is a no-op; it is recorded once in `schema_migrations` with a
+   checksum; a fresh database applies 001–006 and records 006 once; a database already at
+   005 applies only 006 and changes no existing row values beyond the new column default;
+   no other table, column, row, API field or endpoint is added or changed, and no
+   migration from global progress data is performed (all existing mistake rows start at
+   0).
+8. **Verification scope.** Verified in t62 (QA) and t63 (review PASS): API/DB tests against
+   the real backend + isolated `ket_words_test` (including scratch 001–005→006
+   upgrade/rerun checks), QA-owned and product Vitest/jsdom for the existing read
+   surfaces/UI, `pnpm typecheck`/`pnpm typecheck:server`/`pnpm build`. No
+   Playwright/browser automation/e2e and no screenshot refresh. t65 updated
+   `qa/lib/verify.mjs` / `qa/tools/smoke.mjs` so learned-but-active rows are a valid state
+   and committed the concurrent-resolution regression (see the verification run below).
+
+### MISTAKE-06 — Migration 006: separate mistakes-only streak column, defaults, upgrade/idempotency and no API surface change (R26)
+- Type: API/DB + MySQL schema/migration checks (scratch DBs). Priority: P0. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. On an isolated scratch database built at 001–005 (or a reset
+  `ket_words_test`), seed at least one active and one resolved `user_mistakes` row, then
+  run the migration runner: `schema_migrations` records `006_*` exactly once with a
+  sha-256 checksum; `user_mistakes` has the new internal integer streak column,
+  `NOT NULL`, default 0; the pre-existing active/resolved rows have streak 0; no other
+  table, column or row value changed. 2. A fresh database applies 001–006 in order and
+  records 006 once; a 005 database applies only 006 (001–005 are skipped) and leaves all
+  data unchanged apart from the new column default. 3. Hand-run the 006 SQL again and
+  rerun `pnpm db:migrate`: both are no-ops (one column, same default, recorded once, 0
+  migrations applied, data unchanged), proving the idempotency guard. 4. Existing
+  `user_mistakes` rows get streak 0 and nothing is backfilled from global
+  `user_entry_progress.correct_streak`/`learned` (an entry with global learned=1 and
+  streak … starts this streak at 0). 5. No new request/response field or endpoint: the
+  existing User, Mistake, Progress, answer-result and Session JSON key sets are unchanged
+  and no new route is registered. 6. Re-run the migration after the strict semantics have
+  written nonzero streaks: existing streak values are preserved (the migration does not
+  reset them on a no-op rerun).
+- Expected: 006 adds exactly one internal column with default 0, is fully idempotent and
+  upgrade-safe from 005/fresh, preserves existing data/streaks, and introduces no API or
+  response change.
+- Evidence: t60 migration `006_mistakes_streak.sql`; t62 QA
+  `qa/tests/strict-mistakes.test.mjs` (`[MISTAKE-06]`; scratch
+  `ket_words_test_m6fresh` / `ket_words_test_m6upgrade` dropped afterwards); t63 review
+  PASS; `qa/reports/t62-review-words-strict-mistakes.md`; no Playwright.
+
+### MISTAKE-07 — Strict MISTAKES-only streak semantics across scopes: two fresh MISTAKES-scoped corrects, global learned independence, wrong resets, other-scope inertness (R26)
+- Type: API/DB (real backend + `ket_words_test`). Priority: P0. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. **Wrong anywhere activates/reactivates and resets.** For a fresh user, answer
+  A wrongly in each of: an active library session, group session, all-libraries session,
+  mistakes session (where A is planned), and unscoped (no `sessionId`, including a Review
+  Words-style review attempt); repeat on a resolved A. Each wrong answer yields
+  `user_mistakes.active=1`, `resolved_at` NULL, `mistake_count` incremented, mistakes-only
+  streak 0, global correctStreak 0/learned false. 2. **Global LEARNED does not resolve.**
+  (a) Wrong A (unscoped) → active=1, streak 0. Answer A correctly twice unscoped or in
+  library/group/all-libraries sessions → global learned=1, but `user_mistakes.active`
+  stays 1, `resolved_at` NULL, streak stays 0. (b) Make B globally LEARNED first (two
+  corrects in any scope) with no mistake row; then answer B wrongly → active=1, streak 0,
+  global learned=false; answer B correctly twice outside MISTAKES (e.g. unscoped or in a
+  library session) → global learned=1 again, active still 1, streak still 0. Both still
+  require two fresh MISTAKES-scoped corrects. 3. **Only active MISTAKES-scoped corrects
+  increment/resolve.** Start an active `POST /api/sessions {scopeType:"mistakes",
+  plannedCount:"all", mode}` session whose `entryIds` include A; answer A correctly with
+  that `sessionId` → streak 1, active stays 1, `resolved_at` NULL, `mistakeActive:true`,
+  global progress/LEARNED update as normal. Start another active mistakes session (the
+  entry is still active) and answer A correctly with that `sessionId` → streak 2, A is
+  resolved (`active=0`, `resolved_at` set, `mistakeActive:false`), `GET /api/mistakes`
+  excludes it and `summary.activeMistakes` decrements, regardless of global learned. 4.
+  **Interleavings.** MISTAKES correct (streak 1) → correct in a library/group/
+  all-libraries/unscoped answer → streak remains 1 and active remains 1; a subsequent
+  MISTAKES correct resolves (streak 2). MISTAKES correct (streak 1) → wrong in any scope
+  (library/unscoped/etc.) → active=1 and streak resets to 0; two fresh consecutive
+  MISTAKES corrects are again required. MISTAKES correct → wrong in MISTAKES → reset 0.
+  5. **Inert corrects never create/resolve.** Correct answers for an entry with no
+  `user_mistakes` row (or only a resolved inactive row) do not create a row, do not
+  increment and do not resolve; a correct answer with a completed/invalid mistakes
+  session is rejected by existing session validation (409 `SESSION_NOT_ACTIVE` etc.) and
+  changes no streak; correct answers with a non-MISTAKES `sessionId` or no `sessionId`
+  never increment/clear. 6. **Global LEARNED unchanged.** Global `learned` still equals
+  global `correctStreak >= 2` (R8); wrong resets both the global and mistakes-only
+  streaks; a resolved mistake can coexist with global learned=true/false independently.
+- Expected: the strict rule holds for every scope/interleaving — active mistakes persist
+  across global LEARNED, only two consecutive corrects inside active MISTAKES-scoped
+  sessions resolve an entry, wrong answers anywhere activate/reactivate and reset the
+  streak to 0, and all other correct answers are inert for this streak.
+- Evidence: t60 backend implementation; t61 MockApi/UI; t62 QA
+  `qa/tests/strict-mistakes.test.mjs` (`[MISTAKE-07]` ×2, including the two-simultaneous-
+  MISTAKES-corrects concurrency regression) and `qa/frontend/t62-strict-mistakes.test.tsx`
+  (`[MISTAKE-07]` ×2); t63 review PASS; `qa/reports/t62-review-words-strict-mistakes.md`;
+  no Playwright.
+
+### MISTAKE-08 — Read surfaces, session selection, `mistakeActive` status and existing UI coherence (R26)
+- Type: API/DB + Vitest/jsdom (real app + MockApi/existing responses). Priority: P0/P1. **Status: IMPLEMENTED (t51/t60/t61) AND VERIFIED (t62 QA; t63 review PASS).**
+- Steps: 1. **`GET /api/mistakes`:** seed A active-and-globally-LEARNED (wrong then two
+  corrects outside MISTAKES, or learned before wrong then re-learned). The response
+  includes A with the existing Mistake keys `{entryId, mistakeCount, firstMistakenAt,
+  lastMistakenAt, entry, progress}` and real `progress.learned=true`,
+  `progress.correctStreak>=2`; no entry is filtered out because of learned. No new keys.
+  2. **`GET /api/progress`:** `summary.activeMistakes` counts A (learned-but-active)
+  together with other active rows; it decrements only when A is resolved by its second
+  consecutive MISTAKES-scoped correct; the progress payload key sets stay unchanged. 3.
+  **MISTAKES session selection:** `POST /api/sessions {scopeType:"mistakes",
+  plannedCount:"all", mode}` includes A in `entryIds` alongside all active rows in the
+  existing newest-first order; `plannedCount` equals the active count; an optional
+  `libraryId` filter still includes learned-but-active rows in that library; a user whose
+  only active mistake is learned-but-active gets 201, not 409 `NO_MISTAKES`; 409/empty
+  state only when no active rows exist. 4. **`POST /api/answers` `mistakeActive`:**
+  returns true for A while active regardless of global learned (wrong anywhere, a first
+  MISTAKES-scoped correct, or a correct answer in another scope when A is already
+  learned); false after the second consecutive MISTAKES-scoped correct; false for an
+  entry with no active mistake row; true after a wrong answer reactivates a resolved row.
+  The answer JSON keys remain exactly `{correct, correctAnswer, entryId, mistakeActive,
+  mode, progress}` and no mistakes streak value is exposed. 5. **UI (Vitest/jsdom):** the
+  real app renders learned-but-active mistakes from the API/MockApi in the Mistakes page
+  and progress review list with their real learned state (not filtered out because
+  learned); the Mistakes re-test launcher and the started session include them; after
+  the quiz resolves one via two MISTAKES-scoped corrects, it leaves the list and
+  `activeMistakes`/empty state update consistently; guest account behavior and existing
+  mistake copy/aria remain coherent. 6. **No surface creep:** no new endpoint, no new
+  request/response field, existing JSON key sets unchanged; implementation may update
+  MockApi/QA fixtures only to mirror the strict status.
+- Expected: all read surfaces, session selection, status flags and the existing UI treat
+  learned-but-active mistakes as active with their real learned state, and status
+  changes only through the R26 streak rule.
+- Evidence: t60 backend read surfaces; t61 frontend mocks/UI/copy; t62 QA
+  `qa/tests/strict-mistakes.test.mjs` (`[MISTAKE-08]`),
+  `qa/frontend/t62-strict-mistakes.test.tsx` (`[MISTAKE-08]` ×4), product
+  `src/strictMistakes.test.tsx`; t63 review PASS;
+  `qa/reports/t62-review-words-strict-mistakes.md`; no Playwright.
+
+### Strict MISTAKES-only verification run (t60/t61 implementation; t62 QA; t63 review)
+
+- **Implemented in t60** (backend: `server/migrations/006_mistakes_streak.sql`,
+  `answers.ts`, `mistakes.ts`, `progress.ts`, `sessions.ts`, `server/API.md`) and
+  **t61** (frontend: MockApi, Mistakes/Progress UI/copy, `src/strictMistakes.test.tsx`
+  7 tests). Migration 006 is additive/idempotent, adds internal
+  `user_mistakes.mistakes_correct_streak INT UNSIGNED NOT NULL DEFAULT 0`, and introduces
+  no new request/response field or endpoint.
+- **Verified in t62 (QA) and t63 (review PASS) without a browser**: QA API/DB
+  `qa/tests/strict-mistakes.test.mjs` (4 tests: MISTAKE-06 migration fresh 001–006 /
+  005→006 / idempotency / default 0; MISTAKE-07 strict streak across
+  library/group/all-libraries/MISTAKES/unscoped scopes and two simultaneous MISTAKES-scoped
+  corrects resolving exactly once; MISTAKE-08 read surfaces/selection/`mistakeActive`/JSON
+  keys) and QA frontend `qa/frontend/t62-strict-mistakes.test.tsx` (6 tests). Final gates:
+  product **21 files / 246 tests**; QA frontend **11 files / 173 tests**; API/DB **16
+  files / 78 tests**; docs-contract **6/6**; plan **26/26 requirements / 122 cases /
+  E01–E37**; guards **28 checks**; `pnpm typecheck`, `pnpm typecheck:server` and
+  `pnpm build` passed; `git diff --check` passed.
+- t63 review verdict: **PASS**, 0 blocker/high product defects. No Playwright/Chromium/e2e
+  run and no screenshot refresh. Evidence:
+  `qa/reports/t62-review-words-strict-mistakes.md`; logs `qa/artifacts/t62-*`.
+- t65 follow-up: `qa/lib/verify.mjs` / `qa/tools/smoke.mjs` now treat
+  `learnedActiveMistakeCount()` as a valid (possibly non-zero) state rather than a
+  zero-expected orphan; the concurrent-resolution regression is committed in
+  `qa/tests/strict-mistakes.test.mjs`. Scope guard: migration 006 is additive/internal
+  only; no new request/response fields or endpoints.

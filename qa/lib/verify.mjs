@@ -75,7 +75,14 @@ export function tableCount(table, cfg = readConfig()) {
   return sqlNumber(`SELECT COUNT(*) FROM \`${table}\``, { database: cfg.db.name, cfg });
 }
 
-/** Check for orphan rows; returns an object of check → count (all must be 0). */
+/**
+ * Check for orphan rows; returns an object of check → count (all must be 0).
+ *
+ * R26 (migration 006): an active mistake that is also globally LEARNED is a
+ * valid state (it stays active until two consecutive correct answers in active
+ * MISTAKES-scoped sessions) and is deliberately NOT an orphan/invariant check.
+ * Use learnedActiveMistakeCount() for that valid, potentially non-zero count.
+ */
 export function orphanChecks(cfg = readConfig()) {
   const db = cfg.db.name;
   const q = (sql) => sqlNumber(sql, { database: db, cfg });
@@ -90,15 +97,26 @@ export function orphanChecks(cfg = readConfig()) {
     progressWithoutEntry: q('SELECT COUNT(*) FROM user_entry_progress p LEFT JOIN entries e ON e.id = p.entry_id WHERE e.id IS NULL'),
     mistakesWithoutUser: q('SELECT COUNT(*) FROM user_mistakes m LEFT JOIN users u ON u.id = m.user_id WHERE u.id IS NULL'),
     mistakesWithoutEntry: q('SELECT COUNT(*) FROM user_mistakes m LEFT JOIN entries e ON e.id = m.entry_id WHERE e.id IS NULL'),
-    activeMistakesThatAreLearned: q(
-      'SELECT COUNT(*) FROM user_mistakes m JOIN user_entry_progress p ON p.user_id = m.user_id AND p.entry_id = m.entry_id WHERE m.active = 1 AND p.learned = 1',
-    ),
     sessionsWithoutUser: q('SELECT COUNT(*) FROM test_sessions s LEFT JOIN users u ON u.id = s.user_id WHERE u.id IS NULL'),
     sessionAnswersWithoutSession: q(
       'SELECT COUNT(*) FROM test_session_answers a LEFT JOIN test_sessions s ON s.id = a.session_id WHERE s.id IS NULL',
     ),
     authSessionsWithoutUser: q('SELECT COUNT(*) FROM auth_sessions a LEFT JOIN users u ON u.id = a.user_id WHERE u.id IS NULL'),
   };
+}
+
+/**
+ * Valid R26 state count: active mistakes whose entry is also globally LEARNED.
+ * This may legitimately be non-zero (learned-but-active rows stay in the active
+ * mistake list until cleared by two MISTAKES-scoped corrects) and is reported
+ * for visibility, never treated as an orphan/invariant violation.
+ */
+export function learnedActiveMistakeCount(cfg = readConfig()) {
+  return sqlNumber(
+    'SELECT COUNT(*) FROM user_mistakes m JOIN user_entry_progress p ' +
+      'ON p.user_id = m.user_id AND p.entry_id = m.entry_id WHERE m.active = 1 AND p.learned = 1',
+    { database: cfg.db.name, cfg },
+  );
 }
 
 /** Columns in the test DB whose names look like a day-streak / practice-day field. */

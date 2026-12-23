@@ -29,6 +29,7 @@ interface AnswerEntryRow extends RowDataPacket {
 interface SessionLockRow extends RowDataPacket {
   id: string;
   status: string;
+  scope_type: string;
   entry_ids: unknown;
 }
 
@@ -43,6 +44,7 @@ interface ProgressRow extends RowDataPacket {
 
 interface MistakeStateRow extends RowDataPacket {
   active: number | boolean;
+  mistakes_correct_streak?: number | string | null;
 }
 
 function toEvaluationEntry(row: AnswerEntryRow): EvaluationEntry {
@@ -61,13 +63,23 @@ function toEvaluationEntry(row: AnswerEntryRow): EvaluationEntry {
  * One call records exactly one answer for the signed-in user and atomically
  * updates every derived table:
  *   user_entry_progress  streak/learned/counters
- *   user_mistakes        active mistake on a wrong answer; resolved on LEARNED
+ *   user_mistakes        active mistake on a wrong answer; cleared only by the
+ *                        separate strict MISTAKES-only streak (migration 006)
  *   user_mode_stats      accuracy per library + practice mode
  *   user_daily_stats     per-UTC-day answered/correct totals
  *   test_sessions        answered/correct counters (+ test_session_answers)
  *
  * LEARNED rule: learned === (correctStreak >= 2). A wrong answer resets the
  * streak to 0, clears learned, and (re)activates the entry as a mistake.
+ *
+ * Mistake rule (separate from global LEARNED): a wrong answer in any scope
+ * (including unscoped answers) activates/reactivates the `user_mistakes` row,
+ * increments mistake_count, clears resolved_at, and resets the internal
+ * `mistakes_correct_streak` to 0. Only a correct answer in an active
+ * MISTAKES-scoped session increments that streak; the second consecutive one
+ * resolves the mistake (`active = 0`, resolved_at set, streak reset to 0).
+ * Correct answers outside MISTAKES and unscoped answers leave the mistake row
+ * and its streak untouched, even when they make the entry globally LEARNED.
  */
 export function createAnswersRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
@@ -139,9 +151,10 @@ export function createAnswersRouter(pool: Pool, config: AppConfig): Router {
 
         // 2. Optional session bookkeeping. Every check runs before any write so
         //    a rejected answer changes nothing at all.
+        let mistakesSession = false;
         if (sessionId !== undefined) {
           const [sessionRows] = await connection.query<SessionLockRow[]>(
-            'SELECT `id`, `status`, `entry_ids` FROM `test_sessions` ' +
+            'SELECT `id`, `status`, `scope_type`, `entry_ids` FROM `test_sessions` ' +
               'WHERE `id` = ? AND `user_id` = ? FOR UPDATE',
             [sessionId, auth.user.id],
           );
@@ -153,6 +166,9 @@ export function createAnswersRouter(pool: Pool, config: AppConfig): Router {
           if (!jsonStringArray(session.entry_ids).includes(entryRow.id)) {
             throw new ApiError(400, 'ENTRY_NOT_IN_SESSION', 'This entry is not part of the test session.');
           }
+          // Only a correct answer inside an active MISTAKES-scoped session may
+          // advance the separate mistakes-only streak.
+          mistakesSession = session.scope_type === 'mistakes';
           try {
             await connection.query(
               'INSERT INTO `test_session_answers` ' +
@@ -226,32 +242,63 @@ export function createAnswersRouter(pool: Pool, config: AppConfig): Router {
           ],
         );
 
-        // 4. Mistake notebook.
-        //    wrong  -> active mistake, count increments, resolved_at cleared (reactivation)
-        //    LEARNED-> active mistake resolved
-        //    otherwise untouched (a first correct answer leaves it active until learned)
+        // 4. Mistake notebook (strict MISTAKES-only clearing, migration 006).
+        //    wrong   -> active mistake, count increments, resolved_at cleared,
+        //               mistakes-only streak reset to 0 (in every scope,
+        //               including unscoped answers such as review attempts).
+        //    correct -> only an active MISTAKES-scoped session advances the
+        //               separate mistakes-only streak; the second consecutive
+        //               one resolves the row. Correct answers in library/group/
+        //               all-libraries sessions and unscoped answers leave the
+        //               row and its streak untouched, even when the entry
+        //               becomes globally LEARNED.
+        //    Global LEARNED is never used to resolve a mistake.
         if (!correct) {
           await connection.query(
             'INSERT INTO `user_mistakes` ' +
-              '(`user_id`, `entry_id`, `active`, `mistake_count`, `first_mistaken_at`, `last_mistaken_at`, `resolved_at`) ' +
-              'VALUES (?, ?, 1, 1, ?, ?, NULL) AS new ' +
+              '(`user_id`, `entry_id`, `active`, `mistakes_correct_streak`, `mistake_count`, ' +
+              '`first_mistaken_at`, `last_mistaken_at`, `resolved_at`) ' +
+              'VALUES (?, ?, 1, 0, 1, ?, ?, NULL) AS new ' +
               'ON DUPLICATE KEY UPDATE `active` = 1, ' +
+              '`mistakes_correct_streak` = 0, ' +
               '`mistake_count` = `user_mistakes`.`mistake_count` + 1, ' +
               '`last_mistaken_at` = new.`last_mistaken_at`, `resolved_at` = NULL',
             [auth.user.id, entryRow.id, now, now],
           );
-        } else if (learned) {
-          await connection.query(
-            'UPDATE `user_mistakes` SET `active` = 0, `resolved_at` = ? ' +
-              'WHERE `user_id` = ? AND `entry_id` = ? AND `active` = 1',
-            [now, auth.user.id, entryRow.id],
+        } else if (mistakesSession) {
+          // Lock the mistake row so concurrent MISTAKES-scoped answers cannot
+          // both read the same streak and double-increment (or lose a resolve).
+          const [mistakeRows] = await connection.query<MistakeStateRow[]>(
+            'SELECT `active`, `mistakes_correct_streak` FROM `user_mistakes` ' +
+              'WHERE `user_id` = ? AND `entry_id` = ? FOR UPDATE',
+            [auth.user.id, entryRow.id],
           );
+          const mistakeRow = mistakeRows[0];
+          if (mistakeRow && Boolean(mistakeRow.active)) {
+            const mistakeStreak = Number(mistakeRow.mistakes_correct_streak ?? 0) + 1;
+            if (mistakeStreak >= 2) {
+              await connection.query(
+                'UPDATE `user_mistakes` SET `active` = 0, `resolved_at` = ?, ' +
+                  '`mistakes_correct_streak` = 0 ' +
+                  'WHERE `user_id` = ? AND `entry_id` = ? AND `active` = 1',
+                [now, auth.user.id, entryRow.id],
+              );
+            } else {
+              await connection.query(
+                'UPDATE `user_mistakes` SET `mistakes_correct_streak` = ? ' +
+                  'WHERE `user_id` = ? AND `entry_id` = ? AND `active` = 1',
+                [mistakeStreak, auth.user.id, entryRow.id],
+              );
+            }
+          }
         }
         const [mistakeRows] = await connection.query<MistakeStateRow[]>(
           'SELECT `active` FROM `user_mistakes` WHERE `user_id` = ? AND `entry_id` = ? LIMIT 1',
           [auth.user.id, entryRow.id],
         );
-        const mistakeActive = Boolean(mistakeRows[0]?.active) && !learned;
+        // The real row state: true while active, including when the entry is
+        // globally LEARNED. Global LEARNED no longer clears a mistake.
+        const mistakeActive = Boolean(mistakeRows[0]?.active);
 
         // 5. Accuracy by library + practice mode.
         await connection.query(

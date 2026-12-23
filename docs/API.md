@@ -217,15 +217,32 @@ All comparison is server-side; the client sends what the learner chose/typed.
   Correct: `+1`. Wrong: reset to `0`.
 - `learned` is exactly `correctStreak >= 2`. `status` is `"learned"` when
   learned, otherwise `"learning"` (progress rows only exist after an answer).
-- Correct answer with `learned` now true: the entry's mistake row, if any, is
-  resolved (`active = 0`, `resolved_at` set). A single correct answer after a
-  wrong one does **not** resolve the mistake yet (`learned` is still false).
-- Wrong answer: resets streak, sets `learned = false`, and (re)activates the
-  entry in `user_mistakes` (`active = 1`, `mistake_count + 1`,
-  `last_mistaken_at = now`, `resolved_at = NULL`; first row sets
-  `first_mistaken_at`).
-- **Active mistakes** are always exactly the entries with `active = 1` that are
-  not currently learned (i.e. wrong-answered entries not currently learned).
+  This global logic is unchanged.
+- Wrong answer: resets the global streak, sets `learned = false`, and in **any
+  scope** — library, group, all-libraries, mistakes, or an unscoped answer
+  without `sessionId` (including Review Words attempts) — creates or reactivates
+  the entry in `user_mistakes` (`active = 1`, `mistake_count + 1`,
+  `last_mistaken_at = now`, `resolved_at = NULL`, `mistakes_correct_streak = 0`;
+  the first row sets `first_mistaken_at`).
+- **Strict MISTAKES-only mistake clearing** (migration
+  `006_mistakes_streak.sql`): `user_mistakes` carries its own internal
+  `mistakes_correct_streak`, completely independent of the global
+  `correctStreak` / `learned` and never returned by any endpoint. Only a correct
+  answer that carries a `sessionId` for an active session owned by the caller
+  with `scope_type = 'mistakes'` and has an active mistake row increments this
+  streak: the first consecutive correct leaves the row active with streak 1, and
+  the second consecutive correct resolves it (`active = 0`, `resolved_at = now`,
+  streak reset to 0). A wrong answer resets the streak to 0 as above. Correct
+  answers in library/group/all-libraries sessions and unscoped answers **neither
+  increment nor clear** the streak and never resolve an active mistake, even
+  when they make the entry globally LEARNED. A correct answer for an entry with
+  no active mistake row never creates a row, increments, or resolves anything.
+- **Active mistakes** are exactly the `user_mistakes` rows with `active = 1`.
+  They are independent of global LEARNED: an entry can be globally learned while
+  its row stays active, and it remains visible in `GET /api/mistakes`, counted
+  by `summary.activeMistakes`, and selected by `scopeType: "mistakes"` sessions.
+  A resolved row (`active = 0`) is kept for history; a later wrong answer
+  reactivates it with a fresh streak 0. Global LEARNED alone never clears it.
 - `learned_at` is set when an entry becomes learned and cleared when it stops
   being learned.
 
@@ -270,8 +287,10 @@ Success: `200`
 }
 ```
 
-`mistakeActive` is true while the entry is an active mistake. There are no
-day-streak fields in this or any response.
+`mistakeActive` is true while the entry's `user_mistakes` row is active
+(`active = 1`), including when the entry is globally LEARNED; it is false after
+the second consecutive MISTAKES-scoped correct answer (or when no active row
+exists). There are no day-streak fields in this or any response.
 
 ## GET `/api/progress`
 
@@ -319,10 +338,11 @@ Requires auth. Returns only the caller's data.
 - `accuracy` is a rounded integer percentage `0-100`, or `null` when no answers exist.
 - `totalAnswers`/`correctAnswers` are sums of per-entry `seen`/`correct`.
 - `today` uses the **UTC** date and carries today's `answered`/`correct` totals and the chart's end date. There is no daily-goal setting or `dailyGoal` field.
-- `activeMistakes` counts active mistakes; `testsCompleted` counts completed test sessions.
+- `activeMistakes` counts every active mistake row (`active = 1`), including
+  learned-but-active rows; `testsCompleted` counts completed test sessions.
 - `modeStats` is zero-filled for every library (`units`, `topics`, `roots`) and practice mode (`en-zh`, `zh-en`, `spelling`).
 - `dailyStats` is ascending by date and includes only days with answers.
-- **There is deliberately no day-streak data.** No `streak`, `dayStreak`, `practiceDays`, or similar key exists in any response or database column. The only streak is the per-entry `correctStreak` (2 consecutive correct = LEARNED).
+- **There is deliberately no day-streak data.** No `streak`, `dayStreak`, `practiceDays`, or similar key exists in any response. The only streaks are the per-entry `correctStreak` (2 consecutive correct = LEARNED) and the internal `user_mistakes.mistakes_correct_streak` (strict MISTAKES-only clearing; never exposed; migration 006).
 
 ## GET `/api/ranking`
 
@@ -362,7 +382,9 @@ parameters. Returns the Progress-page leaderboard across **all** libraries:
 
 ## GET `/api/mistakes`
 
-Requires auth. Returns the caller's **active** mistakes (newest `last_mistaken_at` first):
+Requires auth. Returns **all** of the caller's active mistakes
+(`user_mistakes.active = 1`), newest `last_mistaken_at` first, regardless of the
+entries' global LEARNED state:
 
 ```json
 {
@@ -373,14 +395,24 @@ Requires auth. Returns the caller's **active** mistakes (newest `last_mistaken_a
       "firstMistakenAt": "2026-12-20T14:20:00.000Z",
       "lastMistakenAt": "2026-12-20T14:20:00.000Z",
       "entry": { "id": "topics:topic-05:maths-mathematics", "bank": "topics", "groupId": "topic-05", "term": "maths/mathematics", "variants": ["maths/mathematics", "maths", "mathematics"], "pos": ["n"], "clue": "数学" },
-      "progress": { "learned": false, "correctStreak": 0, "seen": 2, "correct": 1, "wrong": 1 }
+      "progress": { "learned": true, "correctStreak": 2, "seen": 4, "correct": 3, "wrong": 1 }
     }
   ]
 }
 ```
 
-`entry` is the full app `Entry`. Resolved mistakes (`active = 0`) are kept in the
-database for history but are never returned here.
+`entry` is the full app `Entry`. The response key set is unchanged: no
+mistakes-only streak value or other new field is returned.
+
+- `progress` carries the entry's real global values, so `learned` may be `true`
+  (`correctStreak >= 2`) while the mistake row is still active. Active rows are
+  never filtered out because the entry is globally learned.
+- Active rows include learned-but-active entries. A mistake is cleared only by
+  two consecutive correct answers inside active MISTAKES-scoped sessions (see
+  "LEARNED and mistake rules"); correct answers in other scopes and unscoped
+  answers leave it active.
+- Resolved mistakes (`active = 0`) are kept in the database for history but are
+  never returned here. A later wrong answer reactivates the row.
 
 ## Sessions
 
@@ -424,7 +456,7 @@ Unknown fields -> `400 VALIDATION_ERROR`.
 | `library` | required, must exist | must be omitted/null | `en-zh`/`zh-en`/`spelling`/`mixed` | `10`, `20`, `30`, or `50` only; `"all"`, `null`, missing -> 400 | all entries of the library; ordered New (unseen) -> Learning (seen, not learned) -> Learned. A numeric selection (10/20/30/50) fills New first, then Learning, then Learned, taking lower tiers only to reach the size; picks randomly within each tier, and selection does not depend on `shuffle`. Size = min(requested, pool size); saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true |
 | `group` | required, must exist | required, must exist in the library | same | `10`, `20`, `30`, `"all"`, or `null` (`null`/`"all"` = every entry in the group); missing/other -> 400 | entries of that group; 10/20/30 use the same New -> Learning -> Learned priority selection; All selects every entry and orders them New -> Learning -> Learned; saved order follows the tier order, with each tier in source order when `shuffle` is false and randomized within its tier when true; size = min(requested, group size) or full group size |
 | `libraries` | must be absent or `null`; any non-null value -> 400 | must be absent or `null`; any non-null value -> 400 | same | `10`, `20`, `30`, or `50` only; missing/`"all"`/`null`/other -> 400 | one test over **all** entries of all three libraries (units, topics, roots). Same New -> Learning -> Learned tier priority and fill-to-requested-count behavior as `library`; picks randomly within each tier and size = min(requested, pool size). Saved order follows tier order, with each tier in source order when `shuffle` is false (source order = library order units, topics, roots, then entry order within each library) and randomized within its tier when true. Session row: `scope_type = 'libraries'`, `library_id = NULL`, `group_id = NULL`; the Session view has `scopeType: "libraries"`, `libraryId: null`, `groupId: null`, `scopeId: "all"` |
-| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/numeric/other -> 400 | every active mistake for the caller (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
+| `mistakes` | optional library filter (must exist if given) | must be omitted/null | same | `"all"` or `null` only; missing/numeric/other -> 400 | every active mistake row for the caller, including globally learned-but-active entries (optionally filtered to `libraryId`); saved order is newest mistake first when `shuffle` is false and randomized when true; empty -> `409 NO_MISTAKES` |
 
 - `shuffle` (optional boolean): when `true`, the saved question order is
   randomized **within each learning tier** for library/group/all-libraries
@@ -482,7 +514,7 @@ Requires auth. No body required.
 - Sessions are revoked server-side on logout and on password change; expired `auth_sessions` rows are rejected by the lookup (`expires_at > now`).
 - There is no login rate limiter in this app; put a proxy/rate limit in front of a public deployment.
 - The vocabulary and health endpoints are public; every user-owned endpoint requires the session cookie.
-- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / password `12345678`); it adds no table, column, or endpoint. `server/migrations/004_libraries_scope.sql` only replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` so `scope_type` may also be `libraries`; it adds no table or column. `server/migrations/005_remove_email.sql` only removes the legacy contact column and its unique key; it adds no table or endpoint. No table or column stores a day streak.
+- The `users`, `auth_sessions`, `user_entry_progress`, `user_mistakes`, `user_mode_stats`, `user_daily_stats`, `test_sessions`, and `test_session_answers` tables are defined in `server/migrations/001_initial_schema.sql`. `users.default_mode` (and its `chk_users_default_mode` CHECK constraint) is added by `server/migrations/002_default_mode.sql`. `server/migrations/003_guest_account.sql` only inserts the single shared guest account (`guest` / password `12345678`); it adds no table, column, or endpoint. `server/migrations/004_libraries_scope.sql` only replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` so `scope_type` may also be `libraries`; it adds no table or column. `server/migrations/005_remove_email.sql` only removes the legacy contact column and its unique key; it adds no table or endpoint. `server/migrations/006_mistakes_streak.sql` only adds the internal `user_mistakes.mistakes_correct_streak` column (`NOT NULL DEFAULT 0`) used for strict MISTAKES-only mistake clearing; it adds no table, endpoint, or API field. No table or column stores a day streak.
 
 ## Database migrations and runbook
 
@@ -498,6 +530,7 @@ command is run; the migrator creates the database when it is missing.
 | `003_guest_account.sql` | Provisions the shared guest account when no account with username `guest` exists: id `b33293d5-21fc-4a30-927b-a9a2d167e16c`, username `guest`, bcrypt (cost 10) hash of `12345678`, `auto_play_audio = 0`, `default_mode = 'en-zh'`. An existing guest-named account is left untouched. The legacy contact value inserted by this historical migration is removed by 005 in the same run. It only inserts that one row; no schema or API change. |
 | `004_libraries_scope.sql` | Replaces the `chk_sessions_scope_type` CHECK constraint on `test_sessions` with one that also allows `scope_type = 'libraries'` (`library`, `group`, `libraries`, `mistakes`). `chk_sessions_scope_columns` already forces `group_id` to be NULL for non-group scopes, and the API forces `library_id` to be NULL for all-libraries sessions. No table, column, or row is added or changed. |
 | `005_remove_email.sql` | Drops the legacy `users.email` column and its `uq_users_email` unique key, guarded by `information_schema` so it is safe to rerun. Username is the sole login identifier and unique account key; no other column, row, progress, session, or setting is changed. |
+| `006_mistakes_streak.sql` | Adds the internal `user_mistakes.mistakes_correct_streak INT UNSIGNED NOT NULL DEFAULT 0` column (after `active`) for the strict MISTAKES-only consecutive-correct streak, guarded by `information_schema` so rerunning is safe. Existing mistake rows start at 0; nothing is backfilled from global progress. No other table, column, row, endpoint, or API field is added or changed. |
 
 Idempotency and safety:
 
@@ -530,6 +563,11 @@ Idempotency and safety:
   re-running `pnpm db:migrate`, leaves the schema unchanged. It never deletes or
   rewrites session rows, and existing `library`/`group`/`mistakes` sessions
   remain valid.
+- `006_mistakes_streak.sql` is self-idempotent: the `ADD COLUMN` is guarded by an
+  `information_schema.COLUMNS` check, so hand-running the SQL again or
+  re-running `pnpm db:migrate` is a no-op and preserves any non-zero streak
+  values already written. It adds only the one column and never resets or
+  deletes a mistake row.
 - `pnpm db:seed` upserts vocabulary from `src/data/generated.ts` and verifies
   3 libraries / 76 groups / 2,843 entries. It does not touch `users`, sessions,
   progress, or settings, so re-running it is safe and preserves every account's
@@ -561,22 +599,23 @@ Upgrade runbook (database already at `001_initial_schema` with existing accounts
 
 Shared guest account (`003_guest_account.sql`): on an existing database, run
 `pnpm db:migrate` again after deploying the migration. A database at 001 + 002
-applies 003, 004 and 005 in one run (`3 migration(s) applied, 2 already
-applied`); a database at 001-003 applies 004 and 005. The migration only inserts
-the guest row (or does nothing when an account with username `guest` already
-exists) and never touches other accounts, progress, or settings. After all five
-migrations, verify:
+applies 003, 004, 005 and 006 in one run (`4 migration(s) applied, 2 already
+applied`); a database at 001-003 applies 004, 005 and 006. The migration only
+inserts the guest row (or does nothing when an account with username `guest`
+already exists) and never touches other accounts, progress, or settings. After
+all six migrations, verify:
 
 - `SHOW COLUMNS FROM users LIKE 'email';` -> no rows: migration 005 removed the
   legacy contact column.
 - `SELECT id, username, auto_play_audio, default_mode FROM users WHERE username = 'guest';`
   -> one row: `b33293d5-21fc-4a30-927b-a9a2d167e16c`, `guest`, `0`, `en-zh`.
-- `SELECT version FROM schema_migrations ORDER BY version;` -> includes all five
-  migrations, including `003_guest_account` and `005_remove_email`.
+- `SELECT version FROM schema_migrations ORDER BY version;` -> includes all six
+  migrations, including `003_guest_account`, `005_remove_email`, and
+  `006_mistakes_streak`.
 - `POST /api/auth/login` with `{"identifier":"guest","password":"12345678"}` ->
   `200` with the normal session cookie and `user.defaultMode: "en-zh"`,
   `user.autoPlayAudio: false`.
-- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 5 already applied`.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 6 already applied`.
 
 If migration 003 fails on a duplicate-key conflict (for example the fixed guest
 id or a legacy contact value owned by another account), it made no changes;
@@ -587,8 +626,8 @@ is a no-op and does not insert a second row.
 All-libraries scope (`004_libraries_scope.sql`): on a database already at
 `001`-`003`, deploy the new server code and run `pnpm db:migrate`. Expected
 output: `Applied migration 004_libraries_scope.sql` and
-`2 migration(s) applied, 3 already applied` (004 plus the email-removal
-migration). Only the `test_sessions` scope CHECK constraint is replaced; no
+`3 migration(s) applied, 3 already applied` (004, 005 and 006). Only the
+`test_sessions` scope CHECK constraint is replaced; no
 table, column, or row is added or changed. Verify:
 
 - `SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'chk_sessions_scope_type';`
@@ -600,7 +639,27 @@ table, column, or row is added or changed. Verify:
   `scopeType: "libraries"`, `libraryId: null`, `scopeId: "all"`; the stored
   `test_sessions` row has `scope_type = 'libraries'`, `library_id IS NULL`, and
   `group_id IS NULL`.
-- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 5 already applied`.
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 6 already applied`.
+
+Strict MISTAKES-only streak (`006_mistakes_streak.sql`): on a database already
+at `001`-`005`, deploy the new server code and run `pnpm db:migrate`. Expected
+output: `Applied migration 006_mistakes_streak.sql` and
+`1 migration(s) applied, 5 already applied`. Only the internal
+`user_mistakes.mistakes_correct_streak` column is added; existing mistake rows
+default to 0 and nothing is copied from global progress. No request/response
+field or endpoint changes. Verify:
+
+- `SHOW COLUMNS FROM user_mistakes LIKE 'mistakes_correct_streak';` -> one row:
+  `int unsigned`, `NO`, default `0`.
+- `SELECT COUNT(*) FROM user_mistakes WHERE mistakes_correct_streak <> 0;` -> 0
+  immediately after the upgrade (no backfill from global progress).
+- `SELECT version FROM schema_migrations ORDER BY version;` -> includes
+  `006_mistakes_streak`.
+- Answer flow: an active mistake stays active after a correct answer in a
+  library/group/all-libraries session or an unscoped answer; only two
+  consecutive correct answers with active `scopeType: "mistakes"` sessions
+  clear it (`active = 0`, `resolved_at` set, streak back to 0).
+- Re-running `pnpm db:migrate` reports `0 migration(s) applied, 6 already applied`.
 
 Fresh database: run `pnpm db:setup` (or `pnpm db:migrate` then `pnpm db:seed`).
 The migrator creates the database when it is missing and both steps are
@@ -617,6 +676,13 @@ back by resetting the database.
 Migration `005_remove_email.sql` is destructive for the legacy contact values;
 they are gone after it runs. Restore from a backup if those values must be
 recovered. Re-adding the column and unique key would not restore the data.
+
+Rolling back only the strict MISTAKES-only streak
+(`006_mistakes_streak.sql`): deploy the previous server code, then run
+`ALTER TABLE user_mistakes DROP COLUMN mistakes_correct_streak; DELETE FROM schema_migrations WHERE version = '006_mistakes_streak';`.
+Dropping the column discards the internal mistake streaks (so mistakes would
+again be resolved by global LEARNED); `active`/`resolved_at` values and all
+global progress are untouched. No other migration needs to be rolled back.
 
 Rolling back only the all-libraries scope (`004_libraries_scope.sql`): the
 endpoint and UI must stop creating `libraries` sessions first, then any rows

@@ -201,7 +201,7 @@ test('[GUEST-01] re-running the migration runner is a no-op after guest changes'
   const usersBefore = countRows('users');
 
   try {
-    // Re-run the real migration command: all five migrations are already
+    // Re-run the real migration command: all six migrations are already
     // recorded, so nothing is replayed and the row/count stay identical.
     const result = await runBackendStep('migrate', {
       cfg: { ...CONFIG, db: { ...CONFIG.db, name: DB_NAME } },
@@ -210,8 +210,8 @@ test('[GUEST-01] re-running the migration runner is a no-op after guest changes'
     assert.equal(result.code, 0, `migrate rerun failed: ${result.stderr || result.stdout}`);
     assert.match(
       `${result.stdout}\n${result.stderr}`,
-      /0 migration\(s\) applied, 5 already applied/,
-      'the migration runner must report all 5 migrations already applied',
+      /0 migration\(s\) applied, 6 already applied/,
+      'the migration runner must report all 6 migrations already applied',
     );
     const afterRunner = guestRow();
     assert.deepEqual(afterRunner, before, 'migration runner rerun must leave the guest row untouched');
@@ -264,7 +264,8 @@ function scratchConfig(name) {
  * Create a fresh ket_words_test_<suffix> database migrated only through 002
  * (the app's schema_migrations bookkeeping is reproduced with the same
  * checksums as server/src/db/migrate.ts), then optionally insert a pre-existing
- * conflicting account. 003 (and 004_libraries_scope) are left pending.
+ * conflicting account. 003, 004_libraries_scope, 005_remove_email and
+ * 006_mistakes_streak are left pending.
  */
 function prepareScratchDb(name, extraSql) {
   const cfg = scratchConfig(name);
@@ -421,10 +422,11 @@ test('[GUEST-01] migrations apply once on a clean 001/002 database and later rer
     const first = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
     assert.equal(first.code, 0, `fresh 003 apply failed: ${first.stderr || first.stdout}`);
     assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 003_guest_account\.sql/);
-    // From a 001/002 database the runner now applies 003, 004 and 005.
-    assert.match(`${first.stdout}\n${first.stderr}`, /3 migration\(s\) applied, 2 already applied/);
+    // From a 001/002 database the runner now applies 003, 004, 005 and 006.
+    assert.match(`${first.stdout}\n${first.stderr}`, /4 migration\(s\) applied, 2 already applied/);
     assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 004_libraries_scope\.sql/);
     assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 005_remove_email\.sql/);
+    assert.match(`${first.stdout}\n${first.stderr}`, /Applied migration 006_mistakes_streak\.sql/);
     assert.equal(scratchMigrationCount(cfg), 1, '003 recorded exactly once');
     assert.equal(
       sqlNumber(`SELECT COUNT(*) FROM schema_migrations WHERE version = '004_libraries_scope'`, {
@@ -433,6 +435,14 @@ test('[GUEST-01] migrations apply once on a clean 001/002 database and later rer
       }),
       1,
       '004 recorded exactly once',
+    );
+    assert.equal(
+      sqlNumber(`SELECT COUNT(*) FROM schema_migrations WHERE version = '006_mistakes_streak'`, {
+        database: cfg.db.name,
+        cfg,
+      }),
+      1,
+      '006 recorded exactly once',
     );
     assert.equal(scratchUserCount(cfg), 1, 'only the guest row was added');
     const guest = readScratchUser(cfg, GUEST.id);
@@ -460,7 +470,7 @@ test('[GUEST-01] migrations apply once on a clean 001/002 database and later rer
     const changed = readScratchUser(cfg, GUEST.id);
     const rerun = await runBackendStep('migrate', { cfg, logFile: SCRATCH_CFG_LOG });
     assert.equal(rerun.code, 0, `rerun failed: ${rerun.stderr || rerun.stdout}`);
-    assert.match(`${rerun.stdout}\n${rerun.stderr}`, /0 migration\(s\) applied, 5 already applied/);
+    assert.match(`${rerun.stdout}\n${rerun.stderr}`, /0 migration\(s\) applied, 6 already applied/);
     assert.deepEqual(readScratchUser(cfg, GUEST.id), changed, 'rerun preserves the guest\'s later changes');
     assert.equal(scratchUserCount(cfg), 1, 'rerun does not add another guest');
   } finally {

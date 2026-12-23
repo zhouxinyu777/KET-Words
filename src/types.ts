@@ -118,7 +118,12 @@ export interface ProgressState {
   sessions: SessionRecord[];
 }
 
-/** One active mistake returned by GET /api/mistakes. */
+/**
+ * One active mistake returned by GET /api/mistakes. Active mistakes are
+ * independent of global LEARNED: `progress.learned` is the entry's real
+ * global state and may be true while it is still listed until cleared by two
+ * consecutive correct answers in Mistakes re-tests.
+ */
 export interface MistakeRecord {
   entryId: string;
   mistakeCount: number;
@@ -126,7 +131,7 @@ export interface MistakeRecord {
   lastMistakenAt: string;
   entry: Entry;
   progress: {
-    learned: false;
+    learned: boolean;
     correctStreak: number;
     seen: number;
     correct: number;

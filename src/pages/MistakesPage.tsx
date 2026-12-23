@@ -13,14 +13,16 @@ import { normalizeDefaultMode } from '../lib/modes';
 import { AudioButton } from '../components/AudioButton';
 import { ModeIcon } from '../components/BankIcon';
 import { Gloss } from '../components/Gloss';
-import { StreakPips } from '../components/ProgressUi';
+import { StatusPill } from '../components/ProgressUi';
 import { ToggleSwitch } from '../components/ToggleSwitch';
 
 /**
- * Review page for active mistakes (wrong-answered entries that are not yet
- * LEARNED). "Re-test all mistakes" starts a server session over every active
- * mistake; entries answered correctly twice in a row leave this list.
+ * Review page for active mistakes. A mistake is cleared only by two consecutive
+ * correct answers in Mistakes re-tests — not by answering correctly elsewhere
+ * or by reaching LEARNED. The server returns every active row, including
+ * globally learned-but-active entries; the list shows their real learned status.
  *
+ * "Re-test all mistakes" starts a server session over every active mistake.
  * The re-test mode starts from the account's default mode and follows it until
  * the learner explicitly picks a different mode for this re-test.
  */
@@ -146,13 +148,15 @@ export function MistakesPage() {
                         ? m.mistakes.missedOnce
                         : m.mistakes.missedTimes(mistake.mistakeCount)}
                     </span>
-                    <StreakPips
-                      streak={mistake.progress.correctStreak}
-                      label={m.learn.streakEntryAria(
-                        entry.term,
-                        Math.min(mistake.progress.correctStreak, 2),
-                      )}
-                    />
+                    <span
+                      title={
+                        mistake.progress.learned
+                          ? m.mistakes.learnedStillActive
+                          : undefined
+                      }
+                    >
+                      <StatusPill status={mistake.progress.learned ? 'learned' : 'learning'} />
+                    </span>
                     <Link className="text-link" to={groupPathTo}>
                       {group?.title ?? m.mistakes.openGroup}
                     </Link>

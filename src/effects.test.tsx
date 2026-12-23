@@ -408,8 +408,14 @@ describe('Effects in the quiz', () => {
       }
     }
 
-    // 9 of 10 = 90% → the "great" tier.
+    // The wrong last answer opens Review Words before the official results.
     await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Review Words')).toBeInTheDocument();
+    await user.click(correctOptionFor(entryAt(9)));
+    await waitFor(() => expect(document.querySelector('.feedback')).toHaveTextContent('Correct!'));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    // 9 of 10 = 90% official → the "great" tier; the review answer is not scored.
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Outstanding work!' }),
     ).toBeInTheDocument();

@@ -137,7 +137,14 @@ test('[DATA-09] migration 002: default_mode column/default/CHECK, DB-level valid
   assert.equal(countRows('schema_migrations'), migrationCountBefore);
   assert.deepEqual(
     queryJson("SELECT JSON_OBJECT('version', version) AS x FROM schema_migrations ORDER BY version", { database: DB_NAME }).map((r) => r.version),
-    ['001_initial_schema', '002_default_mode', '003_guest_account', '004_libraries_scope', '005_remove_email'],
+    [
+      '001_initial_schema',
+      '002_default_mode',
+      '003_guest_account',
+      '004_libraries_scope',
+      '005_remove_email',
+      '006_mistakes_streak',
+    ],
   );
 
   // 4. Upgrade path: build a database at migration 001 with 005's email removal applied,

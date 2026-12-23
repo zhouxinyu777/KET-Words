@@ -174,6 +174,17 @@ describe('ranking card styling', () => {
   });
 });
 
+describe('Review Words styling', () => {
+  it('styles a review-specific phase band and a separate results acknowledgment in both themes', () => {
+    expect(css).toMatch(/\.review-phase\s*\{/);
+    expect(css).toMatch(/\.review-phase__label\s*\{/);
+    expect(css).toMatch(/\.review-phase \+ \.quiz-progress-wrap\s*\{[^}]*margin-top:\s*4px;/);
+    expect(css).toMatch(/\.review-result\s*\{/);
+    expect(css).toContain("html[data-theme='light'] .review-phase");
+    expect(css).toContain("html[data-theme='light'] .review-result");
+  });
+});
+
 describe('v8 sensory effects layer styling', () => {
   it('keeps the decorative layers fixed, non-blocking and capped off the layout', () => {
     expect(css).toMatch(/\.sensory-layer\s*\{[^}]*position:\s*fixed;[^}]*pointer-events:\s*none;/);

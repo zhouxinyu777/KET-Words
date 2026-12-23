@@ -168,5 +168,8 @@ test('[API-01] malformed/oversized/wrong-type/unknown-field bodies are rejected 
 });
 
 function afterOrphans() {
+  // R26 learned-but-active mistakes are a valid state reported separately
+  // (learnedActiveMistakeCount), never part of orphanChecks(); every remaining
+  // orphan/invariant count must be zero.
   return Object.values(orphanChecks(CONFIG)).reduce((a, b) => a + b, 0);
 }

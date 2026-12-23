@@ -33,7 +33,11 @@ test('[STREAK-03] no day-streak / practice-days fields in API responses or schem
     "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND (COLUMN_NAME LIKE '%streak%' OR COLUMN_NAME LIKE '%practice%day%') ORDER BY TABLE_NAME, COLUMN_NAME",
     { database: DB_NAME },
   ).map(([t, c]) => `${t}.${c}`);
-  assert.deepEqual(streakCols, ['user_entry_progress.correct_streak'], 'the only streak column is the per-entry consecutive-correct counter');
+  assert.deepEqual(
+    streakCols,
+    ['user_entry_progress.correct_streak', 'user_mistakes.mistakes_correct_streak'],
+    'only the per-entry global correct_streak and the internal R26 mistakes-only streak exist',
+  );
   const streakTables = queryRows(
     "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND (TABLE_NAME LIKE '%streak%' OR TABLE_NAME LIKE '%practice_day%')",
     { database: DB_NAME },

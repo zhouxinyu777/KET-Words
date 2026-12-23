@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { allEntries } from '../lib/fixtures.mjs';
-import { orphanChecks } from '../lib/verify.mjs';
 import {
   DB_NAME, CONFIG, registerUser, loginClient, answer, answerCorrect, answerWrong, postAnswer, startSession,
   completeSession, getProgress, getMistakes, getSessions, snapshotUserState, snapshotUserData, progressRow, mistakeRow,
@@ -342,7 +341,7 @@ test('[LEARN-03] correct -> wrong -> correct never reaches learned (streak reset
   assert.equal(progress.entries[abroad.id].learned, false);
 });
 
-test('[LEARN-04] wrong answer resets learned/streak and reactivates the mistake; learning resolves it', async () => {
+test('[LEARN-04] wrong answer resets learned/streak and reactivates the mistake; global learning does not resolve it (R26)', async () => {
   const { client, userId } = await registerUser('learn4');
   const abroad = ENTRIES.abroad;
   // wrong -> active mistake
@@ -355,20 +354,26 @@ test('[LEARN-04] wrong answer resets learned/streak and reactivates the mistake;
   assert.equal(body.mistakeActive, true);
   assert.equal(Number(mistakeRow(userId, abroad.id).active), 1);
   assert.equal((await getMistakes(client)).length, 1);
-  // second consecutive correct: learned, mistake resolved
+  // second consecutive correct (unscoped): global LEARNED, but R26/006 keeps
+  // the active mistake until two corrects inside active MISTAKES-scoped sessions.
   body = await answerCorrect(client, abroad, 'zh-en');
   assert.equal(body.progress.learned, true);
   assert.equal(body.progress.correctStreak, 2);
-  assert.equal(body.mistakeActive, false);
-  const resolved = mistakeRow(userId, abroad.id);
-  assert.equal(Number(resolved.active), 0, 'learned entry is deactivated as a mistake');
-  assert.ok(resolved.resolved_at, 'resolved_at set');
-  assert.equal(Number(resolved.mistake_count), 1);
-  assert.deepEqual(await getMistakes(client), []);
+  assert.equal(body.mistakeActive, true, 'global LEARNED does not resolve an active mistake');
+  const stillActive = mistakeRow(userId, abroad.id);
+  assert.equal(Number(stillActive.active), 1, 'active mistake stays active after global LEARNED');
+  assert.equal(stillActive.resolved_at, null, 'resolved_at stays null');
+  assert.equal(Number(stillActive.mistakes_correct_streak), 0, 'unscoped corrects do not advance the mistakes-only streak');
+  assert.equal(Number(stillActive.mistake_count), 1);
+  let mistakeList = await getMistakes(client);
+  assert.equal(mistakeList.length, 1);
+  assert.equal(mistakeList[0].entryId, abroad.id);
+  assert.equal(mistakeList[0].progress.learned, true, 'mistake list reports real global learned state');
+  assert.equal(mistakeList[0].progress.correctStreak, 2);
   let progress = await getProgress(client);
   assert.equal(progress.entries[abroad.id].learned, true);
   assert.equal(progress.summary.learned, 1);
-  assert.equal(progress.summary.activeMistakes, 0);
+  assert.equal(progress.summary.activeMistakes, 1, 'learned-but-active mistake is counted');
 
   // wrong after learned: learned cleared, streak 0, mistake reactivated
   body = await answerWrong(client, abroad, 'spelling');
@@ -456,7 +461,7 @@ test('[LEARN-05] learned state is per user and per entry; persists across fresh 
   assert.equal(Object.keys(bobAfter.entries).length, 1);
 });
 
-test('[LEARN-06] streak/learned/totals persisted in MySQL columns; active=1 never coexists with learned=1', async () => {
+test('[LEARN-06] streak/learned/totals persisted in MySQL columns; mistake active state is independent of global learned', async () => {
   const { client, userId } = await registerUser('learn6');
   const abroad = ENTRIES.abroad;
   await answerCorrect(client, abroad, 'en-zh');
@@ -496,7 +501,10 @@ test('[LEARN-06] streak/learned/totals persisted in MySQL columns; active=1 neve
   assert.equal(daily.length, 1);
   assert.equal(daily[0].answered_count, 3);
   assert.equal(daily[0].correct_count, 2);
-  // Global invariant: no active mistake is currently learned.
-  assert.equal(orphanChecks(CONFIG).activeMistakesThatAreLearned, 0);
+  // R26: mistake active state and the mistakes-only streak are independent of
+  // global learned; here the wrong answer left this user's row active with
+  // global learned=0 and mistakes-only streak 0.
+  assert.equal(Number(mistake.active), 1);
+  assert.equal(Number(mistake.mistakes_correct_streak), 0);
   assert.equal(countRows('user_mistakes', `WHERE user_id = ${lit(userId)} AND active = 1 AND entry_id = ${lit(abroad.id)}`), 1);
 });

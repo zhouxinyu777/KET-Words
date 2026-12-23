@@ -279,6 +279,19 @@ function compareUsernames(a: string, b: string): number {
 const RANKING_TOP_LIMIT = 10;
 
 /**
+ * Internal mistake row. `mistakesCorrectStreak` mirrors migration 006: it is
+ * independent of the global correctStreak/learned and is never returned by the
+ * API, so only the MockApi (and product tests) can inspect it.
+ */
+export interface MockMistakeRow {
+  active: boolean;
+  mistakeCount: number;
+  firstMistakenAt: string;
+  lastMistakenAt: string;
+  mistakesCorrectStreak: number;
+}
+
+/**
  * In-memory stand-in for the MySQL/Express backend, wired into `fetch` so
  * component tests exercise the real API client, AuthProvider, route guards,
  * AuthedApp and progress contexts end to end without a server.
@@ -290,7 +303,7 @@ export class MockApi {
   modeStats: BankModeStats;
   dailyStats: DailyStat[];
   sessions: SessionRecord[];
-  mistakes: Map<string, { mistakeCount: number; firstMistakenAt: string; lastMistakenAt: string }>;
+  mistakes: Map<string, MockMistakeRow>;
   calls: ApiCall[] = [];
   private failure: MockFailure | null = null;
   private sessionAnswers = new Map<string, Set<string>>();
@@ -333,7 +346,13 @@ export class MockApi {
     this.mistakes = new Map();
     const now = new Date().toISOString();
     for (const entryId of options.mistakes ?? []) {
-      this.mistakes.set(entryId, { mistakeCount: 1, firstMistakenAt: now, lastMistakenAt: now });
+      this.mistakes.set(entryId, {
+        active: true,
+        mistakeCount: 1,
+        firstMistakenAt: now,
+        lastMistakenAt: now,
+        mistakesCorrectStreak: 0,
+      });
     }
     for (const session of this.sessions) this.sessionAnswers.set(session.id, new Set());
   }
@@ -359,7 +378,11 @@ export class MockApi {
   }
 
   private activeMistakeIds(): string[] {
-    return [...this.mistakes.keys()].filter((entryId) => !this.entries[entryId]?.learned);
+    // Active rows are independent of global LEARNED: a learned-but-active entry
+    // stays here until the strict MISTAKES-only streak resolves it.
+    return [...this.mistakes.entries()]
+      .filter(([, row]) => row.active)
+      .map(([entryId]) => entryId);
   }
 
   progressResponse(): ProgressState {
@@ -416,18 +439,20 @@ export class MockApi {
   mistakesResponse(): MistakeRecord[] {
     const result: MistakeRecord[] = [];
     for (const [entryId, info] of this.mistakes) {
+      if (!info.active) continue;
       const entry = ENTRY_MAP.get(entryId);
       if (!entry) continue;
       const row = this.entries[entryId];
-      if (row?.learned) continue;
       result.push({
         entryId,
         mistakeCount: info.mistakeCount,
         firstMistakenAt: info.firstMistakenAt,
         lastMistakenAt: info.lastMistakenAt,
         entry,
+        // The response carries the entry's real global progress: learned may be
+        // true while the mistake row stays active. No mistakes-only streak is exposed.
         progress: {
-          learned: false,
+          learned: row?.learned ?? false,
           correctStreak: row?.correctStreak ?? 0,
           seen: row?.seen ?? 0,
           correct: row?.correct ?? 0,
@@ -939,15 +964,32 @@ export class MockApi {
       this.dailyStats.push({ date: todayKey, answered: 1, correct: correct ? 1 : 0 });
     }
 
+    // Strict MISTAKES-only mistake clearing (mirrors migration 006 / t60):
+    // - a wrong answer anywhere activates/reactivates the row and resets its
+    //   mistakes-only streak to 0;
+    // - only a correct answer inside an active MISTAKES-scoped session with an
+    //   active row increments that streak; reaching 2 resolves the row;
+    // - correct answers in other scopes / unscoped (including Review Words)
+    //   leave the row and its streak untouched, even when globally LEARNED.
     if (!correct) {
       const existing = this.mistakes.get(entryId);
       this.mistakes.set(entryId, {
+        active: true,
         mistakeCount: (existing?.mistakeCount ?? 0) + 1,
         firstMistakenAt: existing?.firstMistakenAt ?? now,
         lastMistakenAt: now,
+        mistakesCorrectStreak: 0,
       });
-    } else if (learned) {
-      this.mistakes.delete(entryId);
+    } else if (session?.scopeType === 'mistakes') {
+      const existing = this.mistakes.get(entryId);
+      if (existing?.active) {
+        const mistakesCorrectStreak = existing.mistakesCorrectStreak + 1;
+        this.mistakes.set(entryId, {
+          ...existing,
+          active: mistakesCorrectStreak < 2,
+          mistakesCorrectStreak: mistakesCorrectStreak >= 2 ? 0 : mistakesCorrectStreak,
+        });
+      }
     }
 
     if (session && sessionId !== undefined) {
@@ -964,7 +1006,8 @@ export class MockApi {
         mode,
         correctAnswer: { term: entry.term, clue: entry.clue, pos: entry.pos },
         progress,
-        mistakeActive: this.mistakes.has(entryId) && !learned,
+        // Actual active state, including a globally learned-but-active row.
+        mistakeActive: this.mistakes.get(entryId)?.active === true,
       },
     };
   }

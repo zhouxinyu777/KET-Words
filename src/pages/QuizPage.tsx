@@ -42,6 +42,15 @@ import { bankPath, groupPath, isBankId } from '../lib/banks';
 import { getComboTier } from '../lib/effects';
 import { shouldCelebrateCombo } from '../lib/garden';
 import { buildQuizQuestions, letterShape, type QuizOption, type QuizQuestion } from '../lib/quiz';
+import {
+  buildInitialRound,
+  buildReviewPass,
+  getReviewPassPosition,
+  initialReviewSources,
+  reviewPassWrongSources,
+  type ReviewSource,
+  type RoundQuestion,
+} from '../lib/review';
 import { useEffects } from '../hooks/useEffects';
 import {
   isSessionMode,
@@ -307,6 +316,9 @@ interface QuizSessionProps {
 interface QuizStart {
   session: SessionRecord;
   questions: QuizQuestion[];
+  /** Entries of the current scope/library, used to build fresh review options. */
+  scopeEntries: readonly Entry[];
+  bankEntries: readonly Entry[];
 }
 
 type StartState =
@@ -410,7 +422,7 @@ function QuizSession({ bank, scope, scopeId, mode, requestedCount, shuffle }: Qu
         const session = await api.createSession(input);
         const entries = resolveSessionEntries(store, session.entryIds);
         const questions = buildQuizQuestions({ entries, scopeEntries, bankEntries, mode });
-        return { session, questions };
+        return { session, questions, scopeEntries, bankEntries };
       })();
       cache.set(key, request);
     }
@@ -468,6 +480,8 @@ function QuizSession({ bank, scope, scopeId, mode, requestedCount, shuffle }: Qu
         hasGroupScope={Boolean(group)}
         session={state.start.session}
         questions={state.start.questions}
+        scopeEntries={state.start.scopeEntries}
+        bankEntries={state.start.bankEntries}
         onRestart={() => setAttempt((current) => current + 1)}
       />
     );
@@ -528,6 +542,13 @@ interface AnswerRecord {
 
 type AnswerMap = Record<number, AnswerRecord>;
 
+type ReviewAnnouncement =
+  | { kind: 'started'; count: number }
+  | { kind: 'requeued'; term: string; pass: number };
+
+/** Where the NEXT button / auto-advance leads from the current occurrence. */
+type NextTarget = 'question' | 'start-review' | 'next-pass' | 'finish';
+
 interface QuizRoundProps {
   bank: BankId | null;
   scope: QuizScope;
@@ -539,6 +560,8 @@ interface QuizRoundProps {
   hasGroupScope: boolean;
   session: SessionRecord;
   questions: QuizQuestion[];
+  scopeEntries: readonly Entry[];
+  bankEntries: readonly Entry[];
   onRestart: () => void;
 }
 
@@ -553,6 +576,8 @@ function QuizRound({
   hasGroupScope,
   session,
   questions,
+  scopeEntries,
+  bankEntries,
   onRestart,
 }: QuizRoundProps) {
   const { m, formatError } = useI18n();
@@ -562,7 +587,13 @@ function QuizRound({
   const { backgroundSound, toggleBackgroundSound } = usePreferences();
   const { emit: emitEffect } = useEffects();
 
+  // The initial planned round is fixed; review occurrences are appended later.
+  const initialCount = questions.length;
+  const [occurrences, setOccurrences] = useState<RoundQuestion[]>(() =>
+    buildInitialRound(questions),
+  );
   const [index, setIndex] = useState(0);
+  // Answers and drafts are keyed by occurrence index across initial + review.
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [finished, setFinished] = useState(false);
@@ -573,6 +604,9 @@ function QuizRound({
   const [audioError, setAudioError] = useState<unknown | null>(null);
   const [savingAudio, setSavingAudio] = useState(false);
   const [autoAdvanceIndex, setAutoAdvanceIndex] = useState<number | null>(null);
+  // Number of initially missed words that entered Review Words (0 when bypassed).
+  const [reviewInitialCount, setReviewInitialCount] = useState(0);
+  const [reviewAnnouncement, setReviewAnnouncement] = useState<ReviewAnnouncement | null>(null);
   // `index` is the question whose answer earned the combo celebration; `streak`
   // is the achieved run (10, 20, 30, ...) shown in the ribbon.
   const [celebration, setCelebration] = useState<{
@@ -583,6 +617,8 @@ function QuizRound({
 
   const pendingRef = useRef(false);
   const finishingRef = useRef(false);
+  // Stops a double NEXT / auto-advance from appending the same review pass twice.
+  const advanceKeyRef = useRef<string | null>(null);
   // Milestones (10, 20, ...) already celebrated in the current correct streak.
   // Cleared when a wrong answer breaks the streak, so the next 10 can celebrate.
   const celebratedMilestonesRef = useRef<Set<number>>(new Set());
@@ -592,19 +628,18 @@ function QuizRound({
   const okRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
-  // Questions already displayed once (auto-play speaks once per new en-zh question).
+  // Questions already displayed once (auto-play speaks once per en-zh occurrence).
   const spokenRef = useRef<Set<string>>(new Set());
 
   // All-library learned count shown in the round metrics.
   const overview = useMemo(() => getOverview(store.allEntries, progress), [store, progress]);
 
-  const question = questions[index];
+  const occurrence = occurrences[index];
+  const question = occurrence.question;
   const entry = question.entry;
+  const isReview = occurrence.phase === 'review';
   const current = answers[index];
   const isAnswered = current !== undefined;
-  const isLast = index === questions.length - 1;
-  const answeredCount = Object.keys(answers).length;
-  const correctCount = Object.values(answers).filter((record) => record.correct).length;
   const wasCorrect = current?.correct ?? false;
   const selectedValue = current?.selected ?? null;
   const busy = submitting || completing;
@@ -613,18 +648,33 @@ function QuizRound({
   const showAutoPlay = mode === 'en-zh' || mode === 'mixed';
   const autoPlayEnabled = Boolean(user?.autoPlayAudio);
 
-  // Combo = consecutive correct answers in this session; a wrong answer resets it.
+  // Official counters always come from the initial planned questions only.
+  let initialAnswered = 0;
+  let initialCorrect = 0;
+  for (let cursor = 0; cursor < initialCount; cursor += 1) {
+    const record = answers[cursor];
+    if (!record) continue;
+    initialAnswered += 1;
+    if (record.correct) initialCorrect += 1;
+  }
+
+  // Combo = consecutive correct answers across the whole quiz, review included;
+  // a wrong answer resets it.
   let combo = 0;
-  for (let cursor = 0; cursor < questions.length; cursor += 1) {
+  for (let cursor = 0; cursor < occurrences.length; cursor += 1) {
     const record = answers[cursor];
     if (!record) break;
     combo = record.correct ? combo + 1 : 0;
   }
 
   const runningAccuracy =
-    answeredCount > 0 ? getSessionAccuracy(correctCount, answeredCount) : null;
-  const roundProgress = Math.min(index + 1, questions.length);
-  const accuracy = getSessionAccuracy(correctCount, questions.length);
+    initialAnswered > 0 ? getSessionAccuracy(initialCorrect, initialAnswered) : null;
+  const initialProgress = Math.min(index + 1, initialCount);
+  const accuracy = getSessionAccuracy(initialCorrect, initialCount);
+  const reviewPosition = getReviewPassPosition(occurrences, index);
+  // PREVIOUS is disabled at the first review question so the official initial
+  // answers cannot be reopened or re-submitted from Review Words.
+  const canGoPrevious = index > 0 && index !== initialCount;
   const missedQuestions = finished
     ? questions.filter((_, questionIndex) => {
         const record = answers[questionIndex];
@@ -632,14 +682,59 @@ function QuizRound({
       })
     : [];
 
+  // Where NEXT / auto-advance leads: next question, into the first review pass,
+  // into a later review pass, or to the results.
+  let nextTarget: NextTarget = 'finish';
+  if (!isReview) {
+    if (index < initialCount - 1) {
+      nextTarget = 'question';
+    } else {
+      nextTarget = initialReviewSources(occurrences, answers).length > 0 ? 'start-review' : 'finish';
+    }
+  } else if (index < occurrences.length - 1) {
+    nextTarget = 'question';
+  } else {
+    nextTarget =
+      reviewPassWrongSources(occurrences, answers, occurrence.pass).length > 0
+        ? 'next-pass'
+        : 'finish';
+  }
+
+  const nextButtonTitle =
+    nextTarget === 'start-review'
+      ? m.quiz.reviewStartTitle
+      : nextTarget === 'next-pass'
+        ? m.quiz.reviewNextPassTitle
+        : m.quiz.nextTitle(nextTarget === 'finish');
+
+  // The review phase label is review-specific; the initial round keeps its own copy.
+  const scopeTitle =
+    scope === 'bank' ? (bank ? m.banks[bank].title : m.quiz.libraryFallback) : scopeLabel;
+  const reviewAnnouncementText =
+    reviewAnnouncement?.kind === 'started'
+      ? m.quiz.reviewStarted(reviewAnnouncement.count)
+      : reviewAnnouncement?.kind === 'requeued'
+        ? m.quiz.reviewRequeued(reviewAnnouncement.term, reviewAnnouncement.pass)
+        : '';
+
   const scoreMessage = getScoreMessage(accuracy, m);
 
   useDocumentTitle(
-    finished ? m.quiz.resultsTitle : `${scopeLabel} · ${m.modes[question.mode].name}`,
+    finished
+      ? m.quiz.resultsTitle
+      : isReview
+        ? `${m.quiz.reviewWordsLabel} · ${scopeLabel}`
+        : `${scopeLabel} · ${m.modes[question.mode].name}`,
   );
 
   useEffect(() => {
     scrollToTop();
+  }, [index]);
+
+  // A new occurrence (initial or review) may be advanced again; this also keeps
+  // a deliberate revisit of an answered review question navigable.
+  useEffect(() => {
+    advanceKeyRef.current = null;
   }, [index]);
 
   useEffect(() => {
@@ -709,9 +804,10 @@ function QuizRound({
     });
   }, [finished, accuracy, toneBank, emitEffect, session.id]);
 
-  // Correct answers auto-advance after a short delay (last question -> results).
-  // The 10-combo celebration holds that advance a little longer. Any manual
-  // navigation clears autoAdvanceIndex first, which cancels this timer.
+  // Correct answers auto-advance after a short delay: to the next question, into
+  // Review Words, into the next review pass, or to the results. The 10-combo
+  // celebration holds that advance a little longer. Any manual navigation clears
+  // autoAdvanceIndex first, which cancels this timer.
   useEffect(() => {
     if (finished || autoAdvanceIndex === null) return;
     if (autoAdvanceIndex !== index) return;
@@ -722,11 +818,7 @@ function QuizRound({
     const timer = window.setTimeout(() => {
       setAutoAdvanceIndex(null);
       setCelebration(null);
-      if (index >= questions.length - 1) {
-        void finishRound();
-      } else {
-        setIndex(index + 1);
-      }
+      advanceRound();
     }, celebrating ? COMBO_CELEBRATION_ADVANCE_MS : AUTO_ADVANCE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -737,7 +829,8 @@ function QuizRound({
     answers,
     submitting,
     completing,
-    questions.length,
+    occurrences,
+    initialCount,
     celebration,
   ]);
 
@@ -749,12 +842,12 @@ function QuizRound({
     setSubmitting(true);
     setActionError(null);
     try {
-      const result = await api.answer({
-        entryId: entry.id,
-        mode: question.mode,
-        answer: response,
-        sessionId: session.id,
-      });
+      // Review Words answers omit sessionId so the initial session's counters
+      // and answer rows stay exactly the official initial round.
+      const answerInput = { entryId: entry.id, mode: question.mode, answer: response };
+      const result = await api.answer(
+        isReview ? answerInput : { ...answerInput, sessionId: session.id },
+      );
       const record: AnswerRecord = {
         entryId: entry.id,
         mode: question.mode,
@@ -772,7 +865,7 @@ function QuizRound({
         emitEffect({
           type: 'answer.correct',
           tone: toneBank,
-          key: `answer:${session.id}:${index}`,
+          key: `answer:${session.id}:${occurrence.key}`,
         });
         setAutoAdvanceIndex(index);
         if (
@@ -790,7 +883,7 @@ function QuizRound({
             type: 'combo.milestone',
             combo: nextCombo,
             tone: toneBank,
-            key: `combo:${session.id}:${nextCombo}`,
+            key: `combo:${session.id}:${occurrence.key}:${nextCombo}`,
           });
         }
       } else {
@@ -798,10 +891,19 @@ function QuizRound({
         emitEffect({
           type: 'answer.wrong',
           tone: toneBank,
-          key: `answer:${session.id}:${index}`,
+          key: `answer:${session.id}:${occurrence.key}`,
         });
         celebratedMilestonesRef.current.clear();
         setAutoAdvanceIndex(null);
+        if (isReview) {
+          // The wrong review word is queued for the next pass; announce it with
+          // the pass number so a repeated re-queue is announced again.
+          setReviewAnnouncement({
+            kind: 'requeued',
+            term: entry.term,
+            pass: occurrence.pass + 1,
+          });
+        }
       }
       // Reconcile progress/mistakes in the background; feedback never waits on it.
       void refreshProgress().catch(() => undefined);
@@ -836,7 +938,7 @@ function QuizRound({
   }
 
   function handlePrevious() {
-    if (finished || busy || pendingRef.current || index === 0) return;
+    if (finished || busy || pendingRef.current || !canGoPrevious) return;
     setAutoAdvanceIndex(null);
     setCelebration(null);
     setActionError(null);
@@ -855,6 +957,7 @@ function QuizRound({
     } catch (error) {
       finishingRef.current = false;
       setCompleting(false);
+      advanceKeyRef.current = null;
       if (isApiError(error) && error.status === 401) {
         expireSession();
         return;
@@ -873,6 +976,65 @@ function QuizRound({
     setFinished(true);
   }
 
+  /** Appends the first Review Words pass (initial misses, same modes). */
+  function beginReview(sources: ReviewSource[]) {
+    const firstPass = buildReviewPass(sources, 1, scopeEntries, bankEntries);
+    const firstIndex = occurrences.length;
+    setOccurrences((previous) => [...previous, ...firstPass]);
+    setIndex(firstIndex);
+    setReviewInitialCount(sources.length);
+    setReviewAnnouncement({ kind: 'started', count: sources.length });
+  }
+
+  /** Appends the next review pass from the previous pass's still-wrong entries. */
+  function beginNextReviewPass(sources: ReviewSource[], pass: number) {
+    const nextPass = buildReviewPass(sources, pass, scopeEntries, bankEntries);
+    const firstIndex = occurrences.length;
+    setOccurrences((previous) => [...previous, ...nextPass]);
+    setIndex(firstIndex);
+  }
+
+  /**
+   * SINGLE advance path for NEXT, OK and auto-advance. It moves within the
+   * initial round, enters Review Words when the last initial answer was wrong,
+   * traverses built review passes, appends the next pass when needed and only
+   * finishes after a review pass with no wrong answers (or a clean initial run).
+   */
+  function advanceRound() {
+    if (finished) return;
+    // Guard against two rapid NEXT/auto-advance calls appending the same pass.
+    if (advanceKeyRef.current === occurrence.key) return;
+    advanceKeyRef.current = occurrence.key;
+
+    if (!isReview) {
+      if (index < initialCount - 1) {
+        setIndex(index + 1);
+        return;
+      }
+      // Every initial question is answered at this point.
+      const initialMisses = initialReviewSources(occurrences, answers);
+      if (initialMisses.length > 0) {
+        beginReview(initialMisses);
+        return;
+      }
+      void finishRound();
+      return;
+    }
+
+    if (index < occurrences.length - 1) {
+      setIndex(index + 1);
+      return;
+    }
+
+    // End of the latest built review pass: re-queue exactly its wrong entries.
+    const passMisses = reviewPassWrongSources(occurrences, answers, occurrence.pass);
+    if (passMisses.length > 0) {
+      beginNextReviewPass(passMisses, occurrence.pass + 1);
+      return;
+    }
+    void finishRound();
+  }
+
   function handleNext() {
     if (finished || busy || pendingRef.current) return;
     // NEXT only advances once the current question has been answered.
@@ -880,11 +1042,7 @@ function QuizRound({
     setAutoAdvanceIndex(null);
     setCelebration(null);
     setActionError(null);
-    if (index >= questions.length - 1) {
-      void finishRound();
-      return;
-    }
-    setIndex(index + 1);
+    advanceRound();
   }
 
   async function handleAutoPlayToggle() {
@@ -939,7 +1097,7 @@ function QuizRound({
               <div className="score-ring__inner">
                 <strong>{accuracy}%</strong>
                 <span>
-                  {correctCount} / {questions.length}
+                  {initialCorrect} / {initialCount}
                 </span>
               </div>
             </div>
@@ -953,7 +1111,7 @@ function QuizRound({
               <p className="results-hero__meta">
                 {m.quiz.resultsAnswered.before(m.modes[mode].name)}
                 <strong>
-                  {m.quiz.resultsAnswered.strong(correctCount, questions.length)}
+                  {m.quiz.resultsAnswered.strong(initialCorrect, initialCount)}
                 </strong>
                 {m.quiz.resultsAnswered.after(m.modes[mode].name)}
               </p>
@@ -974,6 +1132,18 @@ function QuizRound({
               )}
             </div>
           </div>
+
+          {reviewInitialCount > 0 && (
+            <div className="review-result" role="status">
+              <span className="review-result__icon" aria-hidden="true">
+                <RotateCcw size={20} />
+              </span>
+              <div>
+                <h2>{m.quiz.reviewResultTitle}</h2>
+                <p>{m.quiz.reviewResultBody(reviewInitialCount)}</p>
+              </div>
+            </div>
+          )}
 
           <div className="results-review">
             {missedQuestions.length > 0 ? (
@@ -1014,23 +1184,52 @@ function QuizRound({
         <>
           <h1 className="sr-only">
             {m.quiz.srTestHeading(
-              scope === 'bank' ? (bank ? m.banks[bank].title : m.quiz.libraryFallback) : scopeLabel,
+              isReview ? `${m.quiz.reviewWordsLabel} · ${scopeTitle}` : scopeTitle,
               m.modes[question.mode].name,
             )}
           </h1>
 
-          <section className="quiz-stage" aria-busy={submitting || undefined}>
+          {reviewAnnouncement && (
+            <div
+              className="review-announcement sr-only"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {reviewAnnouncementText}
+            </div>
+          )}
+
+          <section
+            className="quiz-stage"
+            data-phase={isReview ? 'review' : 'initial'}
+            data-review-pass={isReview ? occurrence.pass : undefined}
+            data-occurrence={occurrence.key}
+            aria-busy={submitting || undefined}
+          >
+            {isReview && (
+              <div className="review-phase">
+                <span className="review-phase__label">
+                  <RotateCcw size={13} aria-hidden="true" /> {m.quiz.reviewWordsLabel}
+                </span>
+                <span className="review-phase__meta">
+                  {m.quiz.reviewPass(occurrence.pass)} · {m.modes[question.mode].name}
+                </span>
+              </div>
+            )}
+
             <div className="quiz-progress-wrap">
               <div className="quiz-progress-label">
-                <span>{m.quiz.roundProgress}</span>
+                <span>{isReview ? m.quiz.reviewProgress : m.quiz.roundProgress}</span>
                 <span>
-                  {roundProgress} / {questions.length}
+                  {reviewPosition ? reviewPosition.position : initialProgress} /{' '}
+                  {reviewPosition ? reviewPosition.length : initialCount}
                 </span>
               </div>
               <ProgressBar
-                value={roundProgress}
-                max={questions.length}
-                label={m.quiz.roundProgress}
+                value={reviewPosition ? reviewPosition.position : initialProgress}
+                max={reviewPosition ? reviewPosition.length : initialCount}
+                label={isReview ? m.quiz.reviewProgress : m.quiz.roundProgress}
               />
             </div>
 
@@ -1133,7 +1332,7 @@ function QuizRound({
                 </p>
 
                 <form
-                  key={`spelling-form-${index}`}
+                  key={`spelling-form-${occurrence.key}`}
                   className="spelling-form"
                   onSubmit={handleSpellingSubmit}
                   noValidate
@@ -1142,7 +1341,7 @@ function QuizRound({
                     {m.quiz.spellingLabel}
                   </label>
                   <input
-                    key={`spelling-input-${index}`}
+                    key={`spelling-input-${occurrence.key}`}
                     ref={inputRef}
                     id="spelling-answer"
                     className={`spelling-input${
@@ -1187,9 +1386,9 @@ function QuizRound({
 
                   return (
                     <button
-                      // Remount every option on each new question: no focus,
-                      // hover or selected styling can carry over from the last one.
-                      key={`q${index}-${option.value}-${optionIndex}`}
+                      // Remount every option on each new occurrence (including a
+                      // new review appearance): no focus, hover or selection carries over.
+                      key={`${occurrence.key}-${option.value}-${optionIndex}`}
                       type="button"
                       className={`answer${isCorrectOption ? ' is-correct' : ''}${
                         isWrongOption ? ' is-wrong' : ''
@@ -1227,7 +1426,9 @@ function QuizRound({
             )}
 
             <div className="question-mark">
-              {m.quiz.questionCounter(index + 1, questions.length)}
+              {reviewPosition
+                ? m.quiz.reviewQuestionCounter(reviewPosition.position, reviewPosition.length)
+                : m.quiz.questionCounter(index + 1, initialCount)}
             </div>
 
             <div className="quiz-nav" role="group" aria-label={m.quiz.questionNavAria}>
@@ -1235,7 +1436,7 @@ function QuizRound({
                 type="button"
                 className="btn-ghost quiz-nav__button"
                 onClick={handlePrevious}
-                disabled={index === 0 || busy}
+                disabled={!canGoPrevious || busy}
                 title={m.quiz.previousTitle}
               >
                 <ChevronLeft size={17} aria-hidden="true" /> {m.quiz.previous}
@@ -1246,7 +1447,7 @@ function QuizRound({
                 className="btn-primary quiz-nav__button"
                 onClick={() => void handleNext()}
                 disabled={!isAnswered || busy}
-                title={m.quiz.nextTitle(isLast)}
+                title={nextButtonTitle}
               >
                 {completing ? m.quiz.finishing : m.quiz.next}
                 <ChevronRight size={17} aria-hidden="true" />
@@ -1255,7 +1456,7 @@ function QuizRound({
           </section>
 
           <section className="metrics-panel metrics-panel--four" aria-label={m.quiz.roundStatsAria}>
-            <Metric value={String(correctCount)} label={m.quiz.metricCorrect} />
+            <Metric value={String(initialCorrect)} label={m.quiz.metricCorrect} />
             <Metric
               value={runningAccuracy === null ? '—' : `${runningAccuracy}%`}
               label={m.quiz.metricAccuracy}

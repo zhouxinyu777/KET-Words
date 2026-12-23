@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { queryRows, queryJson, snapshotProtectedDb, diffSnapshots } from '../lib/mysql.mjs';
 import { runBackendStep, startBackend, isPortListening } from '../lib/backend.mjs';
-import { collectDbState, assertSeedCounts, orphanChecks, TABLES } from '../lib/verify.mjs';
+import { collectDbState, assertSeedCounts, orphanChecks, learnedActiveMistakeCount, TABLES } from '../lib/verify.mjs';
 import { EXPECTED, loadVocab } from '../lib/fixtures.mjs';
 import {
   BASE_URL, CONFIG, DB_NAME, newClient, registerUser, loginClient, answer, answerCorrect, answerWrong,
@@ -25,14 +25,21 @@ test('[DATA-01] seeded ket_words_test: 3 libraries, 76 groups (30/43/3), 2,843 e
   for (const table of Object.values(TABLES)) assert.ok(state.tables.includes(table), `table ${table} exists`);
   assert.equal(
     state.counts.schema_migrations,
-    5,
-    'exactly five migrations applied (001_initial_schema, 002_default_mode, 003_guest_account, 004_libraries_scope, 005_remove_email)',
+    6,
+    'exactly six migrations applied (001_initial_schema, 002_default_mode, 003_guest_account, 004_libraries_scope, 005_remove_email, 006_mistakes_streak)',
   );
   const migrationVersions = queryRows('SELECT version FROM schema_migrations ORDER BY version', { database: DB_NAME }).map((r) => r[0]);
   assert.deepEqual(
     migrationVersions,
-    ['001_initial_schema', '002_default_mode', '003_guest_account', '004_libraries_scope', '005_remove_email'],
-    'all five migrations recorded in schema_migrations',
+    [
+      '001_initial_schema',
+      '002_default_mode',
+      '003_guest_account',
+      '004_libraries_scope',
+      '005_remove_email',
+      '006_mistakes_streak',
+    ],
+    'all six migrations recorded in schema_migrations',
   );
   assert.equal(
     queryRows(
@@ -353,9 +360,32 @@ test('[DATA-07] data is served from MySQL: a brand-new backend process on 3102 r
 
 test('[DATA-08] referential integrity: zero orphan rows; unknown entry writes nothing', async () => {
   const orphans = orphanChecks(CONFIG);
-  const bad = Object.entries(orphans).filter(([, n]) => n !== 0);
-  assert.deepEqual(bad, [], 'no orphan rows / invariant violations');
-  assert.equal(orphans.activeMistakesThatAreLearned, 0);
+  // Every orphanChecks() value is a true orphan/invariant count and must be 0.
+  assert.deepEqual(
+    Object.entries(orphans).filter(([, n]) => n !== 0),
+    [],
+    'no orphan rows / invariant violations',
+  );
+  // R26 (migration 006): active mistakes may legitimately be globally learned.
+  // That is a valid, possibly non-zero state reported separately (t65), never
+  // part of orphanChecks().
+  assert.equal(
+    Object.hasOwn(orphans, 'activeMistakesThatAreLearned'),
+    false,
+    'learned-but-active mistakes are not an orphan check',
+  );
+  const learnedActive = learnedActiveMistakeCount(CONFIG);
+  const expectedLearnedActive = Number(
+    queryRows(
+      "SELECT COUNT(*) FROM user_mistakes m JOIN user_entry_progress p ON p.user_id = m.user_id AND p.entry_id = m.entry_id WHERE m.active = 1 AND p.learned = 1",
+      { database: DB_NAME },
+    )[0][0],
+  );
+  assert.equal(
+    learnedActive,
+    expectedLearnedActive,
+    'learned-but-active mistakes are reported as a valid count',
+  );
 
   const { client, userId } = await registerUser('orphan');
   await answerCorrect(client, ENTRIES.abroad, 'en-zh');
@@ -368,5 +398,15 @@ test('[DATA-08] referential integrity: zero orphan rows; unknown entry writes no
   assert.equal(badSession.status, 404);
   assert.equal(badSession.body?.error?.code, 'GROUP_NOT_FOUND');
   assert.deepEqual(snapshotUserState(userId), before, 'failed session start changes nothing');
-  assert.deepEqual(Object.entries(orphanChecks(CONFIG)).filter(([, n]) => n !== 0), [], 'still no orphans after rejected writes');
+  const orphansAfter = orphanChecks(CONFIG);
+  assert.deepEqual(
+    Object.entries(orphansAfter).filter(([, n]) => n !== 0),
+    [],
+    'still no orphans after rejected writes',
+  );
+  assert.equal(
+    learnedActiveMistakeCount(CONFIG),
+    learnedActive,
+    'rejected writes do not change the valid learned-but-active mistake count',
+  );
 });

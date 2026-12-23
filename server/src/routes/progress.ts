@@ -63,8 +63,14 @@ export interface ProgressEntryView {
  *
  * Per-entry progress plus aggregated counts, today's answered/correct totals,
  * mode accuracy, daily totals, and recent completed tests for the signed-in
- * user. There is deliberately no day-streak / practice-day field: the only
- * streak is per-entry `correctStreak` (two in a row = LEARNED).
+ * user. There is deliberately no day-streak / practice-day field. The only
+ * streaks are per-entry `correctStreak` (two in a row = LEARNED) and the
+ * internal, never-exposed `user_mistakes.mistakes_correct_streak` (strict
+ * MISTAKES-only mistake clearing; migration 006).
+ *
+ * `summary.activeMistakes` counts every `user_mistakes` row with active = 1,
+ * including entries that are globally LEARNED (active mistakes are independent
+ * of global LEARNED).
  */
 export function createProgressRouter(pool: Pool, config: AppConfig): Router {
   const router = Router();
@@ -96,9 +102,7 @@ export function createProgressRouter(pool: Pool, config: AppConfig): Router {
         ),
         pool.query<CountRow[]>('SELECT COUNT(*) AS `n` FROM `entries`'),
         pool.query<CountRow[]>(
-          'SELECT COUNT(*) AS `n` FROM `user_mistakes` m ' +
-            'LEFT JOIN `user_entry_progress` p ON p.`user_id` = m.`user_id` AND p.`entry_id` = m.`entry_id` ' +
-            'WHERE m.`user_id` = ? AND m.`active` = 1 AND COALESCE(p.`learned`, 0) = 0',
+          'SELECT COUNT(*) AS `n` FROM `user_mistakes` WHERE `user_id` = ? AND `active` = 1',
           [userId],
         ),
         pool.query<CountRow[]>(
