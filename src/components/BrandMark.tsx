@@ -2,11 +2,14 @@ interface BrandMarkProps {
   className?: string;
 }
 
-/** The gradient "K" tile used in the top bar and on the account screens. */
+/** The app icon tile used in the top bar and on the account screens. */
 export function BrandMark({ className = '' }: BrandMarkProps) {
   return (
-    <span className={`brand-mark ${className}`.trim()} aria-hidden="true">
-      K
-    </span>
+    <img
+      src="./app-icon.png"
+      alt=""
+      className={`brand-mark ${className}`.trim()}
+      aria-hidden="true"
+    />
   );
 }
